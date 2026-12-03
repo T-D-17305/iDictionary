@@ -605,6 +605,19 @@ const data = {
 render();
 loadOnline();
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./admin-sw.js")
+      .then(() => {
+        console.log("管理端离线功能已启用");
+      })
+      .catch(error => {
+        console.error("管理端离线功能注册失败：", error);
+      });
+  });
+}
+</script>
 
 </body>
 </html>
