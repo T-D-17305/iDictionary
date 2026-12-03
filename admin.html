@@ -491,7 +491,7 @@ $("importFile").addEventListener("change", async event => {
     }
 
     entries = imported;
-    version = Number(data.version) || "0.0.0";
+    version = String(data.version) || "0.0.0";
     updatedAt = data.updatedAt || "";
 
     entries.sort((a,b) =>
