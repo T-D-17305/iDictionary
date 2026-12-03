@@ -1,0 +1,535 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f6f8">
+<title>iDictionary - 管理中心</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f5f6f8;
+  color: #20232a;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+header {
+  background: white;
+  padding: 24px 18px;
+}
+
+.header-inner, main {
+  max-width: 760px;
+  margin: auto;
+}
+
+h1 { margin: 0 0 6px; font-size: 25px; }
+.subtitle { color: #858b96; font-size: 13px; }
+
+main { padding: 20px 15px 50px; }
+
+.panel {
+  background: white;
+  border-radius: 15px;
+  padding: 17px;
+  margin-bottom: 15px;
+}
+
+.panel-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #e1e4e9;
+  border-radius: 9px;
+  font-size: 15px;
+  margin-bottom: 11px;
+  font-family: inherit;
+  background: #fafbfc;
+}
+
+textarea { min-height: 90px; resize: vertical; }
+
+button {
+  border: none;
+  border-radius: 9px;
+  padding: 12px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary { background: #376dcc; color: white; }
+.secondary { background: #edf0f4; color: #333b49; }
+.danger { background: #fff0f0; color: #c43d3d; }
+.button-row { display: flex; gap: 9px; flex-wrap: wrap; }
+.button-row button { flex: 1; }
+
+.search { margin-bottom: 13px; }
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.entry:last-child { border-bottom: none; }
+
+.entry-code {
+  background: #edf2fc;
+  color: #3768bd;
+  border-radius: 9px;
+  min-width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.entry-info { flex: 1; min-width: 0; }
+.entry-name { font-weight: 650; }
+.entry-desc {
+  color: #858b96;
+  font-size: 12px;
+  margin-top: 5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.entry-actions { display: flex; gap: 5px; }
+.entry-actions button { padding: 9px; }
+
+.count {
+  color: #858b96;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.status {
+  color: #858b96;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 12px;
+}
+
+.empty {
+  text-align: center;
+  padding: 25px;
+  color: #999;
+  font-size: 14px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 7px;
+}
+
+.hidden { display: none !important; }
+
+@media(max-width: 420px) {
+  .entry { flex-wrap: wrap; }
+  .entry-actions { width: 100%; justify-content: flex-end; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>iDictionary</h1>
+    <div class="subtitle">Dictionary Management · 管理中心</div>
+  </div>
+</header>
+
+<main>
+
+  <section class="panel">
+    <div class="panel-title">词典状态</div>
+    <div id="status">正在读取词典……</div>
+    <div class="status">
+      修改内容会暂存在当前页面中。完成后请导出 JSON，
+      再通过 GitHub 更新正式词典。
+    </div>
+    <div class="button-row" style="margin-top:14px">
+      <button class="secondary" onclick="loadOnline()">
+        重新读取线上词典
+      </button>
+      <button class="secondary" onclick="document.getElementById('importFile').click()">
+        导入 JSON
+      </button>
+    </div>
+    <input id="importFile" type="file"
+      accept=".json,application/json"
+      class="hidden">
+  </section>
+
+  <section class="panel">
+    <div class="panel-title" id="formTitle">新增词条</div>
+
+    <label class="form-label" for="code">数字代码</label>
+    <input id="code" type="text"
+      placeholder="例如：10" inputmode="numeric">
+
+    <label class="form-label" for="name">词条名称</label>
+    <input id="name" type="text"
+      placeholder="例如：食物">
+
+    <label class="form-label" for="description">详细含义</label>
+    <textarea id="description"
+      placeholder="填写这个代码对应的完整含义"></textarea>
+
+    <div class="button-row">
+      <button class="primary" onclick="saveEntry()"
+        id="saveButton">添加词条</button>
+      <button class="secondary" onclick="resetForm()">
+        清空
+      </button>
+    </div>
+    <div class="status" id="formStatus"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">词典内容</div>
+    <div class="count" id="count">共 0 个词条</div>
+
+    <input id="search" class="search"
+      type="search" placeholder="搜索代码或词条名称">
+
+    <div id="entries"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">发布词典</div>
+    <p style="font-size:13px;color:#858b96;line-height:1.8">
+      导出后会生成完整的 dictionary.json 文件。
+      请使用这个文件替换 GitHub 仓库中的旧词典，
+      提交后朋友端即可获取新版本。
+    </p>
+
+    <div class="button-row">
+      <button class="primary" onclick="exportJSON()">
+        导出 dictionary.json
+      </button>
+    </div>
+
+    <div class="status" id="exportStatus"></div>
+  </section>
+
+</main>
+
+<script>
+let entries = [];
+let version = 1;
+let updatedAt = "";
+let editingIndex = -1;
+
+const $ = id => document.getElementById(id);
+
+function updateStatus(message) {
+  $("status").textContent = message;
+}
+
+function render() {
+  const keyword = $("search").value.trim().toLowerCase();
+
+  const filtered = entries
+    .map((item, index) => ({...item, originalIndex:index}))
+    .filter(item =>
+      String(item.code).toLowerCase().includes(keyword) ||
+      item.name.toLowerCase().includes(keyword) ||
+      (item.description || "").toLowerCase().includes(keyword)
+    );
+
+  $("count").textContent =
+    "共 " + entries.length + " 个词条 · 当前显示 " +
+    filtered.length + " 个";
+
+  const container = $("entries");
+  container.replaceChildren();
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "没有找到词条";
+    container.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "entry";
+
+    const code = document.createElement("div");
+    code.className = "entry-code";
+    code.textContent = item.code;
+
+    const info = document.createElement("div");
+    info.className = "entry-info";
+
+    const name = document.createElement("div");
+    name.className = "entry-name";
+    name.textContent = item.name;
+
+    const desc = document.createElement("div");
+    desc.className = "entry-desc";
+    desc.textContent = item.description || "";
+
+    info.append(name, desc);
+
+    const actions = document.createElement("div");
+    actions.className = "entry-actions";
+
+    const edit = document.createElement("button");
+    edit.className = "secondary";
+    edit.textContent = "编辑";
+    edit.addEventListener("click", () =>
+      editEntry(item.originalIndex)
+    );
+
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.textContent = "删除";
+    del.addEventListener("click", () =>
+      deleteEntry(item.originalIndex)
+    );
+
+    actions.append(edit, del);
+    row.append(code, info, actions);
+    container.appendChild(row);
+  });
+}
+
+function resetForm() {
+  $("code").value = "";
+  $("name").value = "";
+  $("description").value = "";
+  editingIndex = -1;
+  $("formTitle").textContent = "新增词条";
+  $("saveButton").textContent = "添加词条";
+  $("formStatus").textContent = "";
+}
+
+function saveEntry() {
+  const code = $("code").value.trim();
+  const name = $("name").value.trim();
+  const description = $("description").value.trim();
+
+  if (!/^\d+$/.test(code)) {
+    alert("数字代码必须是正整数形式的数字。");
+    return;
+  }
+
+  if (!name) {
+    alert("请填写词条名称。");
+    return;
+  }
+
+  const duplicate = entries.findIndex((item, index) =>
+    item.code === code && index !== editingIndex
+  );
+
+  if (duplicate !== -1) {
+    alert("这个数字代码已经存在，请检查词典。");
+    return;
+  }
+
+  const newEntry = { code, name, description };
+
+  if (editingIndex === -1) {
+    entries.push(newEntry);
+  } else {
+    entries[editingIndex] = newEntry;
+  }
+
+  entries.sort((a,b) =>
+    Number(a.code) - Number(b.code)
+  );
+
+  resetForm();
+  render();
+
+  $("formStatus").textContent =
+    "修改已暂存在当前页面，请记得导出 JSON。";
+}
+
+function editEntry(index) {
+  const item = entries[index];
+
+  $("code").value = item.code;
+  $("name").value = item.name;
+  $("description").value = item.description || "";
+
+  editingIndex = index;
+  $("formTitle").textContent = "编辑词条";
+  $("saveButton").textContent = "保存修改";
+
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function deleteEntry(index) {
+  const item = entries[index];
+
+  if (!confirm("确定删除代码 " + item.code +
+    "（" + item.name + "）吗？")) {
+    return;
+  }
+
+  entries.splice(index, 1);
+  resetForm();
+  render();
+
+  $("formStatus").textContent =
+    "删除已暂存在当前页面，请记得导出 JSON。";
+}
+
+async function loadOnline() {
+  updateStatus("正在读取线上词典……");
+
+  try {
+    const response = await fetch(
+      "./dictionary.json?t=" + Date.now(),
+      {cache:"no-store"}
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.entries)) {
+      throw new Error("词典格式不正确");
+    }
+
+    entries = data.entries.map(item => ({
+      code: String(item.code),
+      name: String(item.name),
+      description: String(item.description || "")
+    }));
+
+    version = Number(data.version) || 1;
+    updatedAt = data.updatedAt || "";
+
+    entries.sort((a,b) =>
+      Number(a.code) - Number(b.code)
+    );
+
+    render();
+    resetForm();
+
+    updateStatus(
+      "读取成功 · 版本 " + version +
+      " · 更新时间 " + updatedAt
+    );
+
+  } catch(error) {
+    updateStatus(
+      "读取失败：" + error.message +
+      "。请确认 dictionary.json 已存在，并且页面通过网站访问。"
+    );
+  }
+}
+
+$("search").addEventListener("input", render);
+
+$("importFile").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    const data = JSON.parse(await file.text());
+
+    if (!Array.isArray(data.entries)) {
+      throw new Error("缺少 entries 数组");
+    }
+
+    const imported = data.entries.map(item => {
+      if (!item || item.code === undefined ||
+          typeof item.name !== "string") {
+        throw new Error("存在格式不正确的词条");
+      }
+
+      return {
+        code: String(item.code),
+        name: item.name,
+        description: String(item.description || "")
+      };
+    });
+
+    const codes = imported.map(item => item.code);
+
+    if (new Set(codes).size !== codes.length) {
+      throw new Error("存在重复数字代码");
+    }
+
+    entries = imported;
+    version = Number(data.version) || 1;
+    updatedAt = data.updatedAt || "";
+
+    entries.sort((a,b) =>
+      Number(a.code) - Number(b.code)
+    );
+
+    resetForm();
+    render();
+    updateStatus("JSON 导入成功，共 " + entries.length + " 个词条。");
+
+  } catch(error) {
+    alert("导入失败：" + error.message);
+  }
+
+  event.target.value = "";
+});
+
+function exportJSON() {
+  const codes = entries.map(item => item.code);
+
+  if (new Set(codes).size !== codes.length) {
+    alert("存在重复数字代码，请先检查。");
+    return;
+  }
+
+  const data = {
+    version: version + 1,
+    updatedAt: new Date().toISOString().slice(0,10),
+    entries: entries
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(data, null, 2)],
+    {type:"application/json;charset=utf-8"}
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "dictionary.json";
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  $("exportStatus").textContent =
+    "已生成新版词典文件，版本号：" + data.version;
+}
+
+render();
+loadOnline();
+</script>
+
+</body>
+</html>
