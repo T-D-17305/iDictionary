@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#f7f8fa">
+<meta name="theme-color" content="#f5f6f8">
 <title>iDictionary - 数字密码词典</title>
 
 <style>
@@ -135,6 +135,7 @@ input:focus {
   color: #858b96;
   font-size: 13px;
   margin-top: 5px;
+  line-height: 1.5;
 }
 
 .arrow {
@@ -187,6 +188,13 @@ input:focus {
   font-size: 14px;
 }
 
+.status {
+  font-size: 12px;
+  color: #858b96;
+  margin-top: 14px;
+  text-align: center;
+}
+
 footer {
   text-align: center;
   padding: 30px 15px;
@@ -201,26 +209,30 @@ footer {
 <header>
   <div class="header-content">
     <h1>iDictionary</h1>
-    <div class="subtitle">数字密码词典 · Digital Dictionary</div>
+    <div class="subtitle">
+      数字密码词典 · Digital Dictionary
+    </div>
   </div>
 </header>
 
 <main>
   <div class="search-box">
     <label for="searchInput">搜索词典</label>
+
     <input
       id="searchInput"
       type="search"
       placeholder="输入数字代码或汉字含义"
       autocomplete="off"
     >
+
     <div class="hint">
       支持数字 → 含义，也支持含义 → 数字
     </div>
   </div>
 
   <div class="section-title" id="resultTitle">
-    基础词条
+    正在加载词典……
   </div>
 
   <div class="results" id="results"></div>
@@ -228,76 +240,47 @@ footer {
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
     <div class="detail-name" id="detailName"></div>
-    <div class="detail-description" id="detailDescription"></div>
+    <div class="detail-description"
+         id="detailDescription"></div>
+
     <button class="close-button" onclick="closeDetail()">
       收起详情
     </button>
   </div>
+
+  <div class="status" id="status">
+    正在连接词典数据……
+  </div>
 </main>
 
 <footer>
-  iDictionary · Offline Digital Dictionary
+  iDictionary · Digital Dictionary
 </footer>
 
 <script>
-const dictionary = [
-  {
-    code: "1",
-    name: "问候",
-    description: "问候、示好、表达无恶意。"
-  },
-  {
-    code: "2",
-    name: "警示",
-    description: "警示、提醒、表达危险。"
-  },
-  {
-    code: "3",
-    name: "召唤",
-    description: "召唤、寻求回应。"
-  },
-  {
-    code: "4",
-    name: "分享",
-    description: "分享、给予、表达共同拥有。"
-  },
-  {
-    code: "5",
-    name: "告知",
-    description: "告知、传递外界信息。"
-  },
-  {
-    code: "6",
-    name: "请求",
-    description: "请求、索取、寻求帮助。"
-  },
-  {
-    code: "7",
-    name: "感受",
-    description: "表达自身感受或状态。"
-  },
-  {
-    code: "8",
-    name: "肯定",
-    description: "肯定、认可、接受。"
-  },
-  {
-    code: "9",
-    name: "否定",
-    description: "否定、拒绝、不接受。"
-  }
-];
+let dictionary = [];
 
-const searchInput = document.getElementById("searchInput");
-const results = document.getElementById("results");
-const resultTitle = document.getElementById("resultTitle");
+const searchInput =
+  document.getElementById("searchInput");
+
+const results =
+  document.getElementById("results");
+
+const resultTitle =
+  document.getElementById("resultTitle");
+
+const statusText =
+  document.getElementById("status");
+
 
 function render(items) {
-  results.innerHTML = "";
+  results.replaceChildren();
 
   if (items.length === 0) {
-    results.innerHTML =
-      '<div class="empty">没有找到相关词条</div>';
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "没有找到相关词条";
+    results.appendChild(empty);
     return;
   }
 
@@ -318,7 +301,7 @@ function render(items) {
 
     const description = document.createElement("div");
     description.className = "result-description";
-    description.textContent = item.description;
+    description.textContent = item.description || "";
 
     const arrow = document.createElement("div");
     arrow.className = "arrow";
@@ -339,6 +322,7 @@ function render(items) {
   });
 }
 
+
 function showDetail(item) {
   document.getElementById("detailCode").textContent =
     item.code;
@@ -347,9 +331,10 @@ function showDetail(item) {
     item.name;
 
   document.getElementById("detailDescription").textContent =
-    item.description;
+    item.description || "暂无详细说明";
 
-  document.getElementById("detail").style.display = "block";
+  document.getElementById("detail").style.display =
+    "block";
 
   document.getElementById("detail").scrollIntoView({
     behavior: "smooth",
@@ -357,32 +342,99 @@ function showDetail(item) {
   });
 }
 
+
 function closeDetail() {
-  document.getElementById("detail").style.display = "none";
+  document.getElementById("detail").style.display =
+    "none";
 }
 
-searchInput.addEventListener("input", () => {
-  const keyword = searchInput.value.trim().toLowerCase();
+
+function searchDictionary() {
+  const keyword = searchInput.value
+    .trim()
+    .toLowerCase();
 
   closeDetail();
 
   if (!keyword) {
-    resultTitle.textContent = "基础词条";
+    resultTitle.textContent = "全部词条";
     render(dictionary);
     return;
   }
 
   const matched = dictionary.filter(item =>
-    item.code.includes(keyword) ||
-    item.name.toLowerCase().includes(keyword) ||
-    item.description.toLowerCase().includes(keyword)
+    String(item.code).toLowerCase().includes(keyword) ||
+    String(item.name).toLowerCase().includes(keyword) ||
+    String(item.description || "")
+      .toLowerCase().includes(keyword)
   );
 
-  resultTitle.textContent = "搜索结果";
-  render(matched);
-});
+  resultTitle.textContent =
+    "搜索结果（" + matched.length + "）";
 
-render(dictionary);
+  render(matched);
+}
+
+
+async function loadDictionary() {
+  try {
+    const response = await fetch(
+      "./dictionary.json?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.entries)) {
+      throw new Error("词典数据格式不正确");
+    }
+
+    dictionary = data.entries.filter(item =>
+      item &&
+      item.code !== undefined &&
+      typeof item.name === "string"
+    );
+
+    if (dictionary.length === 0) {
+      throw new Error("词典中没有有效词条");
+    }
+
+    searchDictionary();
+
+    statusText.textContent =
+      "词典版本：" + data.version +
+      " · 更新日期：" + data.updatedAt;
+
+  } catch (error) {
+    console.error(error);
+
+    resultTitle.textContent = "词典加载失败";
+
+    results.replaceChildren();
+
+    const message = document.createElement("div");
+    message.className = "empty";
+    message.textContent =
+      "暂时无法读取词典数据，请检查网络或稍后重试。";
+
+    results.appendChild(message);
+
+    statusText.textContent =
+      "错误信息：" + error.message;
+  }
+}
+
+
+searchInput.addEventListener(
+  "input",
+  searchDictionary
+);
+
+loadDictionary();
 </script>
 
 </body>
