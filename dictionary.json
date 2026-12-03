@@ -1,0 +1,52 @@
+
+{
+  "version": 1,
+  "updatedAt": "2026-12-03",
+  "entries": [
+    {
+      "code": "1",
+      "name": "问候",
+      "description": "问候、示好、表达无恶意。"
+    },
+    {
+      "code": "2",
+      "name": "警示",
+      "description": "警示、提醒、表达危险。"
+    },
+    {
+      "code": "3",
+      "name": "召唤",
+      "description": "召唤、寻求回应。"
+    },
+    {
+      "code": "4",
+      "name": "分享",
+      "description": "分享、给予、表达共同拥有。"
+    },
+    {
+      "code": "5",
+      "name": "告知",
+      "description": "告知、传递外界信息。"
+    },
+    {
+      "code": "6",
+      "name": "请求",
+      "description": "请求、索取、寻求帮助。"
+    },
+    {
+      "code": "7",
+      "name": "感受",
+      "description": "表达自身感受或状态。"
+    },
+    {
+      "code": "8",
+      "name": "肯定",
+      "description": "肯定、认可、接受。"
+    },
+    {
+      "code": "9",
+      "name": "否定",
+      "description": "否定、拒绝、不接受。"
+    }
+  ]
+}
