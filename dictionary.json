@@ -1,11 +1,11 @@
 {
-  "version": "0.0.6",
+  "version": "0.0.8",
   "updatedAt": "2026-12-03",
   "entries": [
     {
       "code": "1",
       "name": "问候",
-      "description": "问候、示好、表达无恶意。测试仪器"
+      "description": "问候、示好、表达无恶意。"
     },
     {
       "code": "2",
@@ -47,10 +47,5 @@
       "name": "否定",
       "description": "否定、拒绝、不接受。"
     },
-    {
-      "code": "21",
-      "name": "Hdb",
-      "description": "Dhsjs"
-    }
   ]
 }
