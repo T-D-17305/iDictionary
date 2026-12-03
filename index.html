@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f8fa">
+<title>iDictionary - 数字密码词典</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f6f8;
+  color: #20232a;
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
+
+header {
+  padding: 30px 22px 20px;
+  background: white;
+}
+
+.header-content {
+  max-width: 720px;
+  margin: auto;
+}
+
+h1 {
+  font-size: 27px;
+  margin: 0 0 7px;
+}
+
+.subtitle {
+  color: #858b96;
+  font-size: 14px;
+}
+
+main {
+  max-width: 720px;
+  margin: 25px auto;
+  padding: 0 18px;
+}
+
+.search-box {
+  background: white;
+  padding: 18px;
+  border-radius: 16px;
+  box-shadow: 0 3px 15px rgba(0,0,0,0.035);
+}
+
+.search-box label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #e2e5ea;
+  border-radius: 11px;
+  font-size: 17px;
+  outline: none;
+  background: #fafbfc;
+}
+
+input:focus {
+  border-color: #4779d9;
+  background: white;
+}
+
+.hint {
+  font-size: 12px;
+  color: #9298a2;
+  margin-top: 10px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 27px 2px 13px;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-card {
+  background: white;
+  border-radius: 13px;
+  padding: 17px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.result-card:active {
+  background: #f0f3f8;
+}
+
+.code {
+  min-width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #edf2fc;
+  color: #3768bd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-name {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.result-description {
+  color: #858b96;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.arrow {
+  color: #a1a6af;
+  font-size: 20px;
+}
+
+.empty {
+  background: white;
+  padding: 30px 15px;
+  border-radius: 13px;
+  text-align: center;
+  color: #9298a2;
+  font-size: 14px;
+}
+
+.detail {
+  display: none;
+  background: white;
+  border-radius: 16px;
+  padding: 22px;
+  margin-top: 20px;
+}
+
+.detail-code {
+  font-size: 35px;
+  font-weight: 750;
+  color: #3768bd;
+}
+
+.detail-name {
+  font-size: 21px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.detail-description {
+  color: #747b87;
+  line-height: 1.8;
+  font-size: 14px;
+  margin-top: 14px;
+}
+
+.close-button {
+  border: none;
+  background: #f0f2f5;
+  padding: 9px 15px;
+  border-radius: 9px;
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+footer {
+  text-align: center;
+  padding: 30px 15px;
+  color: #a0a5ae;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-content">
+    <h1>iDictionary</h1>
+    <div class="subtitle">数字密码词典 · Digital Dictionary</div>
+  </div>
+</header>
+
+<main>
+  <div class="search-box">
+    <label for="searchInput">搜索词典</label>
+    <input
+      id="searchInput"
+      type="search"
+      placeholder="输入数字代码或汉字含义"
+      autocomplete="off"
+    >
+    <div class="hint">
+      支持数字 → 含义，也支持含义 → 数字
+    </div>
+  </div>
+
+  <div class="section-title" id="resultTitle">
+    基础词条
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <div class="detail" id="detail">
+    <div class="detail-code" id="detailCode"></div>
+    <div class="detail-name" id="detailName"></div>
+    <div class="detail-description" id="detailDescription"></div>
+    <button class="close-button" onclick="closeDetail()">
+      收起详情
+    </button>
+  </div>
+</main>
+
+<footer>
+  iDictionary · Offline Digital Dictionary
+</footer>
+
+<script>
+const dictionary = [
+  {
+    code: "1",
+    name: "问候",
+    description: "问候、示好、表达无恶意。"
+  },
+  {
+    code: "2",
+    name: "警示",
+    description: "警示、提醒、表达危险。"
+  },
+  {
+    code: "3",
+    name: "召唤",
+    description: "召唤、寻求回应。"
+  },
+  {
+    code: "4",
+    name: "分享",
+    description: "分享、给予、表达共同拥有。"
+  },
+  {
+    code: "5",
+    name: "告知",
+    description: "告知、传递外界信息。"
+  },
+  {
+    code: "6",
+    name: "请求",
+    description: "请求、索取、寻求帮助。"
+  },
+  {
+    code: "7",
+    name: "感受",
+    description: "表达自身感受或状态。"
+  },
+  {
+    code: "8",
+    name: "肯定",
+    description: "肯定、认可、接受。"
+  },
+  {
+    code: "9",
+    name: "否定",
+    description: "否定、拒绝、不接受。"
+  }
+];
+
+const searchInput = document.getElementById("searchInput");
+const results = document.getElementById("results");
+const resultTitle = document.getElementById("resultTitle");
+
+function render(items) {
+  results.innerHTML = "";
+
+  if (items.length === 0) {
+    results.innerHTML =
+      '<div class="empty">没有找到相关词条</div>';
+    return;
+  }
+
+  items.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "result-card";
+
+    const code = document.createElement("div");
+    code.className = "code";
+    code.textContent = item.code;
+
+    const info = document.createElement("div");
+    info.className = "result-info";
+
+    const name = document.createElement("div");
+    name.className = "result-name";
+    name.textContent = item.name;
+
+    const description = document.createElement("div");
+    description.className = "result-description";
+    description.textContent = item.description;
+
+    const arrow = document.createElement("div");
+    arrow.className = "arrow";
+    arrow.textContent = "›";
+
+    info.appendChild(name);
+    info.appendChild(description);
+
+    card.appendChild(code);
+    card.appendChild(info);
+    card.appendChild(arrow);
+
+    card.addEventListener("click", () => {
+      showDetail(item);
+    });
+
+    results.appendChild(card);
+  });
+}
+
+function showDetail(item) {
+  document.getElementById("detailCode").textContent =
+    item.code;
+
+  document.getElementById("detailName").textContent =
+    item.name;
+
+  document.getElementById("detailDescription").textContent =
+    item.description;
+
+  document.getElementById("detail").style.display = "block";
+
+  document.getElementById("detail").scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+}
+
+function closeDetail() {
+  document.getElementById("detail").style.display = "none";
+}
+
+searchInput.addEventListener("input", () => {
+  const keyword = searchInput.value.trim().toLowerCase();
+
+  closeDetail();
+
+  if (!keyword) {
+    resultTitle.textContent = "基础词条";
+    render(dictionary);
+    return;
+  }
+
+  const matched = dictionary.filter(item =>
+    item.code.includes(keyword) ||
+    item.name.toLowerCase().includes(keyword) ||
+    item.description.toLowerCase().includes(keyword)
+  );
+
+  resultTitle.textContent = "搜索结果";
+  render(matched);
+});
+
+render(dictionary);
+</script>
+
+</body>
+</html>
