@@ -233,7 +233,7 @@ button {
 
 <script>
 let entries = [];
-let version = 1;
+let version = "0.0.0";
 let updatedAt = "";
 let editingIndex = -1;
 
@@ -242,7 +242,21 @@ const $ = id => document.getElementById(id);
 function updateStatus(message) {
   $("status").textContent = message;
 }
+// 自动递增版本号的最后一位
+function incrementVersion(currentVersion) {
+  const parts = String(currentVersion).split(".");
 
+  if (
+    parts.length !== 3 ||
+    parts.some(part => !/^\d+$/.test(part))
+  ) {
+    return "0.0.1";
+  }
+
+  parts[2] = String(Number(parts[2]) + 1);
+
+  return parts.join(".");
+}
 function render() {
   const keyword = $("search").value.trim().toLowerCase();
 
@@ -421,7 +435,7 @@ async function loadOnline() {
       description: String(item.description || "")
     }));
 
-    version = Number(data.version) || 1;
+    version = Number(data.version) || "0.0.0";
     updatedAt = data.updatedAt || "";
 
     entries.sort((a,b) =>
@@ -477,7 +491,7 @@ $("importFile").addEventListener("change", async event => {
     }
 
     entries = imported;
-    version = Number(data.version) || 1;
+    version = Number(data.version) || "0.0.0";
     updatedAt = data.updatedAt || "";
 
     entries.sort((a,b) =>
@@ -503,11 +517,13 @@ function exportJSON() {
     return;
   }
 
-  const data = {
-    version: version + 1,
-    updatedAt: new Date().toISOString().slice(0,10),
-    entries: entries
-  };
+  version = incrementVersion(version);
+
+const data = {
+  version: version,
+  updatedAt: new Date().toISOString().slice(0,10),
+  entries: entries
+};
 
   const blob = new Blob(
     [JSON.stringify(data, null, 2)],
