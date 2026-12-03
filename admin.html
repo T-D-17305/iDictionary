@@ -160,6 +160,10 @@ button {
   <section class="panel">
     <div class="panel-title">词典状态</div>
     <div id="status">正在读取词典……</div>
+    <div id="versionInfo" class="status"
+  style="background:#f5f7fa;padding:12px;border-radius:9px;margin-top:12px">
+  正式版本：读取中……
+</div>
     <div class="status">
       修改内容会暂存在当前页面中。完成后请导出 JSON，
       再通过 GitHub 更新正式词典。
@@ -236,11 +240,34 @@ let entries = [];
 let version = "0.0.0";
 let updatedAt = "";
 let editingIndex = -1;
+let publishedVersion = "0.0.0";
+let hasUnpublishedChanges = false;
 
 const $ = id => document.getElementById(id);
 
 function updateStatus(message) {
   $("status").textContent = message;
+}
+function updateVersionInfo() {
+  $("versionInfo").innerHTML = `
+    <div style="margin-bottom:6px">
+      正式版本：${publishedVersion}
+    </div>
+    <div style="margin-bottom:6px">
+      当前编辑版本：${version}
+    </div>
+    <div style="color:${hasUnpublishedChanges ? "#b7791f" : "#25834a"}">
+      发布状态：${hasUnpublishedChanges ? "待发布" : "已同步"}
+    </div>
+  `;
+}
+function markUnpublished() {
+  if (!hasUnpublishedChanges) {
+    version = incrementVersion(publishedVersion);
+  }
+
+  hasUnpublishedChanges = true;
+  updateVersionInfo();
 }
 // 自动递增版本号的最后一位
 function incrementVersion(currentVersion) {
@@ -368,6 +395,8 @@ function saveEntry() {
   } else {
     entries[editingIndex] = newEntry;
   }
+  
+  markUnpublished();
 
   entries.sort((a,b) =>
     Number(a.code) - Number(b.code)
@@ -403,6 +432,7 @@ function deleteEntry(index) {
   }
 
   entries.splice(index, 1);
+  markUnpublished();
   resetForm();
   render();
 
@@ -425,6 +455,8 @@ async function loadOnline() {
 
     const data = await response.json();
     version = String(data.version || "0.0.0");
+    publishedVersion = version;
+hasUnpublishedChanges = false;
 
     if (!Array.isArray(data.entries)) {
       throw new Error("词典格式不正确");
@@ -449,6 +481,7 @@ async function loadOnline() {
       "读取成功 · 版本 " + version +
       " · 更新时间 " + updatedAt
     );
+    updateVersionInfo();
 
   } catch(error) {
     updateStatus(
@@ -491,8 +524,19 @@ $("importFile").addEventListener("change", async event => {
     }
 
     entries = imported;
-    version = String(data.version) || "0.0.0";
-    updatedAt = data.updatedAt || "";
+    version = String(data.version || "0.0.0");
+    updatedAt = data.updateAt || "";
+    
+    hasUnpublishedChanges = true;
+    
+    resetForm();
+		render();
+		updateVersionInfo();
+    
+		updateStatus(
+  			"JSON 导入成功，共 " + entries.length + " 个词条。"
+
+		);
 
     entries.sort((a,b) =>
       Number(a.code) - Number(b.code)
@@ -517,8 +561,6 @@ function exportJSON() {
     return;
   }
 
-  version = incrementVersion(version);
-
 const data = {
   version: version,
   updatedAt: new Date().toISOString().slice(0,10),
@@ -541,6 +583,8 @@ const data = {
 
   $("exportStatus").textContent =
     "已生成新版词典文件，版本号：" + data.version;
+    
+  updateVersionInfo();
 }
 
 render();
