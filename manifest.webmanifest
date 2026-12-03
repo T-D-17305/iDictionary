@@ -1,7 +1,7 @@
 {
   "name": "iDictionary - Digital Dictionary",
   "short_name": "iDictionary",
-  "description": "可供双向查询的在线/离线词典",
+  "description": "可供双向查询",
   "start_url": "/iDictionary/",
   "scope": "/iDictionary/",
   "display": "standalone",
