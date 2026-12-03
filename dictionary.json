@@ -1,12 +1,12 @@
 
 {
-  "version": 1,
+  "version": 0.0.2,
   "updatedAt": "2026-12-03",
   "entries": [
     {
       "code": "1",
       "name": "问候",
-      "description": "问候、示好、表达无恶意。"
+      "description": "问候、示好、表达无恶意。更新测试"
     },
     {
       "code": "2",
