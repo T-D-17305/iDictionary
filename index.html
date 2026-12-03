@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#f5f6f8">
 <title>iDictionary - 数字密码词典</title>
 
+<link rel="manifest" href="./manifest.webmanifest">
+
 <style>
 * {
   box-sizing: border-box;
@@ -435,6 +437,24 @@ searchInput.addEventListener(
 );
 
 loadDictionary();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration =
+        await navigator.serviceWorker.register("./sw.js");
+
+      // 每次打开页面时检查服务器上的新版本
+      await registration.update();
+
+      console.log("PWA 已启用，正在检查更新");
+    } catch (error) {
+      console.error("PWA 注册失败：", error);
+    }
+  });
+}
 </script>
 
 </body>
