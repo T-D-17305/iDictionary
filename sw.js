@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "idictionary-v1";
+const CACHE_NAME = "idictionary-v2";
 
 const APP_FILES = [
   "./",
@@ -9,7 +9,7 @@ const APP_FILES = [
   "./manifest.webmanifest"
 ];
 
-// 安装：缓存应用所需文件
+// 安装并缓存应用文件
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -18,7 +18,7 @@ self.addEventListener("install", event => {
   );
 });
 
-// 激活：清理旧版本缓存
+// 激活新版并清理旧缓存
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
@@ -34,7 +34,7 @@ self.addEventListener("activate", event => {
   );
 });
 
-// 请求策略：页面和词典数据优先获取网络版本
+// 网络优先，离线时使用缓存
 self.addEventListener("fetch", event => {
   const request = event.request;
 
@@ -42,73 +42,85 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
 
-  // 不处理其他网站的请求
   if (url.origin !== self.location.origin) return;
 
-  // 页面：优先使用网络，断网时读取缓存
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME)
-              .then(cache => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(async () => {
-          return (
-            await caches.match(request) ||
-            await caches.match("./index.html") ||
-            await caches.match("./")
-          );
-        })
-    );
-    return;
-  }
-
-  // 词典数据：优先获取最新版本，断网时使用缓存
+  // 处理词典数据
   if (url.pathname.endsWith("/dictionary.json")) {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME)
-              .then(cache => cache.put(request, copy));
-          }
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+
+      const dictionaryURL = new URL(
+        "./dictionary.json",
+        self.registration.scope
+      ).href;
+
+      try {
+        const response = await fetch(request);
+
+        if (response.ok) {
+          await cache.put(
+            dictionaryURL,
+            response.clone()
+          );
           return response;
-        })
-        .catch(async () => {
-          return await caches.match(request) ||
-                 new Response(
-                   JSON.stringify({
-                     version: 0,
-                     entries: []
-                   }),
-                   {
-                     headers: {
-                       "Content-Type": "application/json"
-                     }
-                   }
-                 );
-        })
-    );
+        }
+
+        throw new Error("Dictionary network error");
+
+      } catch (error) {
+        const cached = await cache.match(dictionaryURL);
+
+        if (cached) return cached;
+
+        return new Response(
+          JSON.stringify({
+            version: 0,
+            entries: []
+          }),
+          {
+            headers: {
+              "Content-Type": "application/json"
+            }
+          }
+        );
+      }
+    })());
+
     return;
   }
 
-  // 其他同源资源：优先读取缓存
-  event.respondWith(
-    caches.match(request).then(cached => {
-      return cached || fetch(request).then(response => {
+  // 页面导航：网络优先，离线使用缓存
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+
+      try {
+        const response = await fetch(request);
+
         if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME)
-            .then(cache => cache.put(request, copy));
+          await cache.put(request, response.clone());
         }
+
         return response;
-      });
-    })
-  );
+
+      } catch (error) {
+        return (
+          await cache.match(request) ||
+          await cache.match("./index.html") ||
+          await cache.match("./")
+        );
+      }
+    })());
+
+    return;
+  }
+
+  // 其他资源：缓存优先
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+
+    if (cached) return cached;
+
+    return fetch(request);
+  })());
 });
