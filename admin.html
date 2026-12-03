@@ -424,6 +424,7 @@ async function loadOnline() {
     }
 
     const data = await response.json();
+    version = String(data.version || "0.0.0");
 
     if (!Array.isArray(data.entries)) {
       throw new Error("词典格式不正确");
@@ -435,7 +436,6 @@ async function loadOnline() {
       description: String(item.description || "")
     }));
 
-    version = Number(data.version) || "0.0.0";
     updatedAt = data.updatedAt || "";
 
     entries.sort((a,b) =>
