@@ -1,6 +1,5 @@
-
 {
-  "version": "0.0.3",
+  "version": "0.0.5",
   "updatedAt": "2026-12-03",
   "entries": [
     {
@@ -47,6 +46,11 @@
       "code": "9",
       "name": "否定",
       "description": "否定、拒绝、不接受。"
+    },
+    {
+      "code": "21",
+      "name": "Hdb",
+      "description": "Dhsjs"
     }
   ]
 }
