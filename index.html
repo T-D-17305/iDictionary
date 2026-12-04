@@ -423,8 +423,7 @@ async function loadDictionary() {
     searchDictionary();
 
     statusText.textContent =
-      "词典版本：" + data.version +
-      " · 更新日期：" + data.updatedAt;
+  "词典更新日期：" + data.updatedAt;
 
   } catch (error) {
     console.error(error);
