@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "idictionary-v2";
+const CACHE_NAME = "idictionary-v3";
 
 const APP_FILES = [
   "./",
@@ -7,6 +7,7 @@ const APP_FILES = [
   "./admin.html",
   "./dictionary.json",
   "./manifest.webmanifest",
+  "./app-version.json",
   "./user-icon-192.png",
   "./user-icon-512.png"
 ];
@@ -46,6 +47,47 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
+  // 客户端版本文件：联网优先，离线使用缓存
+if (url.pathname.endsWith("/app-version.json")) {
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const versionURL = new URL(
+      "./app-version.json",
+      self.registration.scope
+    ).href;
+
+    try {
+      const response = await fetch(request);
+
+      if (response.ok) {
+        await cache.put(versionURL, response.clone());
+        return response;
+      }
+
+      throw new Error("Version network error");
+
+    } catch (error) {
+      const cached = await cache.match(versionURL);
+
+      if (cached) return cached;
+
+      return new Response(
+        JSON.stringify({
+          version: "0.1",
+          updatedAt: "",
+          changelog: []
+        }),
+        {
+          headers: {
+            "Content-Type": "application/json"
+          }
+        }
+      );
+    }
+  })());
+
+  return;
+}
   // 处理词典数据
   if (url.pathname.endsWith("/dictionary.json")) {
     event.respondWith((async () => {
