@@ -259,7 +259,7 @@ button {
   <div class="panel-title">发布词典</div>
 
   <p style="font-size:13px;color:#858b96;line-height:1.8">
-    将当前管理端的词典直接发布到 GitHub。
+    将当前管理端的词典发布到在线库中。
     发布前会自动检查词典格式、版本号和词条内容。
   </p>
 
@@ -281,7 +281,7 @@ button {
     <h2>发布词典</h2>
 
     <p>
-      即将把当前管理端的词典发布到 GitHub。
+      即将把当前管理端的词典发布到在线库中。
       请确认词典内容无误。
     </p>
 
@@ -296,18 +296,18 @@ button {
 <input
   id="manualVersion"
   type="text"
-  placeholder="留空则自动递增，例如 0.1.0"
+  placeholder="请输入三段式版本号，留空自动递增末位"
   autocomplete="off"
   spellcheck="false"
 >
     <label class="form-label" for="githubToken">
-      GitHub Token
+      Passkey
     </label>
 
     <input
       id="githubToken"
       type="password"
-      placeholder="请输入 GitHub Token"
+      placeholder="请输入 Passkey"
       autocomplete="off"
       spellcheck="false"
     >
