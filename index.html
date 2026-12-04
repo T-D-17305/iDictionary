@@ -334,6 +334,21 @@ footer {
   </div>
 </footer>
 
+  <div id="updateModal" class="update-modal" hidden>
+  <div class="update-modal-content">
+    <h2>客户端已更新</h2>
+
+    <p id="updateVersion"></p>
+
+    <h3>更新内容</h3>
+    <ul id="updateChangelog"></ul>
+
+    <button id="closeUpdateModal" type="button">
+      我知道了
+    </button>
+  </div>
+</div>
+
 <script>
 let dictionary = [];
 
@@ -628,19 +643,6 @@ if ("serviceWorker" in navigator) {
 </script>
 
 
-  <div id="updateModal" class="update-modal" hidden>
-  <div class="update-modal-content">
-    <h2>客户端已更新</h2>
 
-    <p id="updateVersion"></p>
-
-    <h3>更新内容</h3>
-    <ul id="updateChangelog"></ul>
-
-    <button id="closeUpdateModal" type="button">
-      我知道了
-    </button>
-  </div>
-</div>
 </body>
 </html>
