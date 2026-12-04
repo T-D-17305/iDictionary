@@ -1,6 +1,6 @@
 {
-  "version": "0.0.8",
-  "updatedAt": "2026-12-03",
+  "version": "0.0.9",
+  "updatedAt": "2026-12-04",
   "entries": [
     {
       "code": "1",
@@ -46,6 +46,11 @@
       "code": "9",
       "name": "否定",
       "description": "否定、拒绝、不接受。"
+    },
+    {
+      "code": "11",
+      "name": "食物",
+      "description": "食物"
     }
   ]
 }
