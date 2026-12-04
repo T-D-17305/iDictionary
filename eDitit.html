@@ -8,7 +8,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f5f6f8">
-<title>iDictionary - 管理中心</title>
+<title>iDictionary</title>
 
 <style>
 * { box-sizing: border-box; }
@@ -124,6 +124,7 @@ button {
   font-size: 12px;
   line-height: 1.7;
   margin-top: 12px;
+  white-space: pre-line;
 }
 
 .empty {
@@ -195,7 +196,7 @@ button {
 <header>
   <div class="header-inner">
     <h1>iDictionary</h1>
-    <div class="subtitle">Dictionary Management · 管理中心</div>
+    <div class="subtitle">Dictionary Management Center</div>
   </div>
 </header>
 
@@ -583,7 +584,7 @@ updateVersionInfo();
 
     updateStatus(
       "读取成功 · 版本 " + version +
-      " · 更新时间 " + updatedAt
+      "\n更新时间 " + updatedAt
     );
     updateVersionInfo();
 
