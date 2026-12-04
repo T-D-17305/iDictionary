@@ -1,51 +1,61 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "updatedAt": "2026-12-04",
   "entries": [
     {
       "code": "1",
-      "name": "问候",
-      "description": "问候、示好、表达无恶意。"
+      "name": "你好；添麻烦了；道歉",
+      "description": "表达问候、示好，表达歉意"
     },
     {
       "code": "2",
-      "name": "警示",
-      "description": "警示、提醒、表达危险。"
+      "name": "注意；警告；提醒",
+      "description": "表达危险，让他人集中注意"
     },
     {
       "code": "3",
-      "name": "召唤",
-      "description": "召唤、寻求回应。"
+      "name": "喂；嘿；哎",
+      "description": "呼唤，寻求回应。"
     },
     {
       "code": "4",
-      "name": "分享",
-      "description": "分享、给予、表达共同拥有。"
+      "name": "分享；给予；分配；赋予",
+      "description": "表达共同拥有或赠予他人"
     },
     {
       "code": "5",
-      "name": "告知",
-      "description": "告知、传递外界信息。"
+      "name": "告诉；启发",
+      "description": "传递信息，让他人理解、明白"
     },
     {
       "code": "6",
-      "name": "请求",
-      "description": "请求、索取、寻求帮助。"
+      "name": "请求；需要；索取",
+      "description": "寻求帮助、物品"
     },
     {
       "code": "7",
-      "name": "感受",
-      "description": "表达自身感受或状态。"
+      "name": "感受、状态",
+      "description": "表达自身的感受、状态，对事物感到…."
     },
     {
       "code": "8",
-      "name": "肯定",
-      "description": "肯定、认可、接受。"
+      "name": "是；对；正确；可以",
+      "description": "表达同意、的确、确实、可行"
     },
     {
       "code": "9",
-      "name": "否定",
-      "description": "否定、拒绝、不接受。"
+      "name": "不是；不对；错误；不可以",
+      "description": "表达拒绝、不同意、不行"
+    },
+    {
+      "code": "11",
+      "name": "食物；….餐；….饭",
+      "description": "表达可以吃的、吸收的东西，前面加上早、中、晚可以表示早餐、午餐、早餐"
+    },
+    {
+      "code": "12",
+      "name": "水；喝水",
+      "description": "水源、可以喝的水，前面加有限的表达井水、水坑，前面加细的表达小溪，前面加小的表达河流，前面加中等的表达江流，前面加运动的表达瀑布，前面加大的表达湖泊，前面加无限的表达海洋"
     }
   ]
 }
