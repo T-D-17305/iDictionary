@@ -14,5 +14,15 @@
 
 ## v0.5（2026-12-5）
 - 优化eDitit词典状态栏显示功能
-- 优化了ios端图标的显示问题
+- 修复了ios端图标的显示问题
 - eDitit发布新词典新增指定版本号发布
+
+### 待实现更新
+- iDictionary新增词典浏览页面，支持筛选搜索，可筛选首id，id位数等条件，可全部浏览筛选条件下的所有词条
+- iDictionary新增模糊搜索功能
+- iDictionary新增句子翻译功能
+- eDitit新增词典浏览页面，支持筛选搜索，可筛选首id，id位数等条件，可全部浏览筛选条件下的所有词条，并且可以一键隐藏或显示已分配的id
+- eDitit支持在词典浏览页面直接编辑
+- 优化iDictionary和eDitit的UI体验
+- iDictionary新增客制化主题功能
+- iDictionary新增收藏词条功能
