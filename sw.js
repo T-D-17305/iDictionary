@@ -1,10 +1,9 @@
 
-const CACHE_NAME = "idictionary-v4";
+const CACHE_NAME = "idictionary-v5";
 
 const APP_FILES = [
   "./",
   "./index.html",
-  "./admin.html",
   "./dictionary.json",
   "./manifest.webmanifest",
   "./app-version.json",
