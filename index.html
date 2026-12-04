@@ -634,6 +634,23 @@ if ("serviceWorker" in navigator) {
       await registration.update();
 
       console.log("PWA 已启用，正在检查更新");
+      // 每隔5分钟检查一次客户端更新
+setInterval(() => {
+  if (!document.hidden) {
+    registration.update().catch(error => {
+      console.error("定期更新检查失败：", error);
+    });
+  }
+}, 5 * 60 * 1000);
+
+// 页面重新进入前台时立即检查
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    registration.update().catch(error => {
+      console.error("前台更新检查失败：", error);
+    });
+  }
+});
 
     } catch (error) {
       console.error("PWA 注册失败：", error);
