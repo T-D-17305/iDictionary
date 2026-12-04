@@ -288,7 +288,18 @@ button {
     <div id="publishPreview" class="status">
       发布信息将在这里显示。
     </div>
+    
+    <label class="form-label" for="manualVersion">
+  指定发布版本号（可选）
+</label>
 
+<input
+  id="manualVersion"
+  type="text"
+  placeholder="留空则自动递增，例如 0.1.0"
+  autocomplete="off"
+  spellcheck="false"
+>
     <label class="form-label" for="githubToken">
       GitHub Token
     </label>
@@ -592,9 +603,12 @@ render();
 function openPublishModal() {
   const preview = $("publishPreview");
 
-  const nextVersion = hasUnpublishedChanges
+  const manualVersion = $("manualVersion").value.trim();
+
+const nextVersion = manualVersion ||
+  (hasUnpublishedChanges
     ? version
-    : incrementVersion(publishedVersion);
+    : incrementVersion(publishedVersion));
 
   preview.textContent =
     "当前正式版本：" + publishedVersion +
@@ -603,9 +617,24 @@ function openPublishModal() {
     "\n更新时间：" + new Date().toISOString().slice(0, 10);
 
   $("githubToken").value = "";
+  $("manualVersion").value = "";
 
   $("publishModal").classList.remove("hidden");
 }
+$("manualVersion").addEventListener("input", () => {
+  const manualVersion = $("manualVersion").value.trim();
+
+  const nextVersion = manualVersion ||
+    (hasUnpublishedChanges
+      ? version
+      : incrementVersion(publishedVersion));
+
+  $("publishPreview").textContent =
+    "当前正式版本：" + publishedVersion +
+    "\n即将发布版本：" + nextVersion +
+    "\n词条数量：" + entries.length +
+    "\n更新时间：" + new Date().toISOString().slice(0, 10);
+});
 
 function closePublishModal() {
   $("githubToken").value = "";
@@ -683,12 +712,41 @@ function validateDictionary() {
   return true;
 }
 
+function validateManualVersion() {
+  const manualVersion = $("manualVersion").value.trim();
+
+  if (!manualVersion) {
+    return null;
+  }
+
+  if (!/^\d+\.\d+\.\d+$/.test(manualVersion)) {
+    throw new Error("版本号格式错误，请使用三段式，例如 0.1.0。");
+  }
+
+  const nextParts = manualVersion.split(".").map(Number);
+  const currentParts = publishedVersion.split(".").map(Number);
+
+  for (let i = 0; i < 3; i++) {
+    if (nextParts[i] > currentParts[i]) {
+      return manualVersion;
+    }
+
+    if (nextParts[i] < currentParts[i]) {
+      break;
+    }
+  }
+
+  throw new Error("指定版本号必须高于当前正式版本号。");
+}
 function createDictionaryData() {
   validateDictionary();
 
-  const nextVersion = hasUnpublishedChanges
+  const manualVersion = validateManualVersion();
+
+const nextVersion = manualVersion ||
+  (hasUnpublishedChanges
     ? version
-    : incrementVersion(publishedVersion);
+    : incrementVersion(publishedVersion));
 
   return {
     version: nextVersion,
