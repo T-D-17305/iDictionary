@@ -9,12 +9,12 @@
 - 优化iDictionary词条呈现逻辑，减少卡顿
 - iDictionary新增随机浏览功能，每次打开随机抓取5个词条
 - iDictionary新增当前词典收录词条统计功能
-- iDictionary新增更新弹窗公告
-- 重写eDitit更新词典递交方式，支持凭密钥直接写入在线词典
+- iDictionary新增客户端更新弹窗公告
+- 重写eDitit更新词典json递交方式，支持凭Passkey直接写入在线词典库
 
 ## v0.5（2026-12-5）
 - 优化eDitit词典状态栏显示功能
-- 修复了ios端iDictionary和eDitit图标的显示问题
+- 修复了iOS端iDictionary和eDitit图标的显示问题
 - eDitit发布新词典新增指定版本号发布
 
 ### 待实现更新
