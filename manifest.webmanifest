@@ -1,8 +1,8 @@
 
 {
-  "name": "iDictionary - ",
+  "name": "iDictionary - 客户端",
   "short_name": "iDictionary",
-  "description": "可供双向查询",
+  "description": "Primitive language IDcode two-way query dictionary",
   "start_url": "/iDictionary/",
   "scope": "/iDictionary/",
   "display": "standalone",
