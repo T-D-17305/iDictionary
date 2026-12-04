@@ -205,6 +205,11 @@ footer {
   color: #a0a5ae;
   font-size: 12px;
 }
+  .version-info {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #a0a5ae;
+}
 </style>
 </head>
 
@@ -258,7 +263,13 @@ footer {
 </main>
 
 <footer>
-  iDictionary · Digital Dictionary
+  <div>iDictionary · Digital Dictionary</div>
+  <div class="version-info">
+    客户端版本：<span id="appVersion">读取中…</span>
+  </div>
+  <div class="version-info">
+    词典版本：<span id="dictionaryVersion">读取中…</span>
+  </div>
 </footer>
 
 <script>
@@ -406,6 +417,8 @@ async function loadDictionary() {
     if (dictionary.length === 0) {
       throw new Error("词典中没有有效词条");
     }
+        document.getElementById("dictionaryVersion").textContent =
+      data.version || "未知";
 
     searchDictionary();
 
@@ -431,6 +444,28 @@ async function loadDictionary() {
       "错误信息：" + error.message;
   }
 }
+  async function loadAppVersion() {
+  const versionElement =
+    document.getElementById("appVersion");
+
+  try {
+    const response = await fetch(
+      "./app-version.json?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("版本文件加载失败");
+    }
+
+    const data = await response.json();
+
+    versionElement.textContent = data.version || "未知";
+  } catch (error) {
+    console.error("客户端版本读取失败：", error);
+    versionElement.textContent = "暂不可用";
+  }
+}
 
 
 searchInput.addEventListener(
@@ -439,6 +474,7 @@ searchInput.addEventListener(
 );
 
 loadDictionary();
+  loadAppVersion();
 </script>
 
 <script>
