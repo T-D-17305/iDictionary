@@ -535,8 +535,6 @@ async function showUpdateNotice() {
 
   if (pending !== "true") return;
 
-  localStorage.removeItem("clientUpdatePending");
-
   try {
     const response = await fetch(
       "./app-version.json?t=" + Date.now(),
@@ -567,10 +565,15 @@ async function showUpdateNotice() {
 
     document.getElementById("updateModal").hidden = false;
 
+    // 成功显示弹窗后，才清除更新标记
+    localStorage.removeItem("clientUpdatePending");
+
   } catch (error) {
     console.error("更新日志显示失败：", error);
   }
 }
+
+
 
 document.getElementById("closeUpdateModal")
   .addEventListener("click", () => {
