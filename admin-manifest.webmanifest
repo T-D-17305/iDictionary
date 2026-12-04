@@ -1,7 +1,7 @@
 
 {
   "name": "iDictionary 管理端",
-  "short_name": "iEditit",
+  "short_name": "eDitit",
   "start_url": "./eDitit.html",
   "scope": "./",
   "display": "standalone",
