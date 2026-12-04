@@ -302,12 +302,6 @@ footer {
     </div>
   </div>
 
-  <div class="section-title" id="resultTitle">
-    正在加载词典……
-  </div>
-
-  <div class="results" id="results"></div>
-
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
     <div class="detail-name" id="detailName"></div>
@@ -318,6 +312,12 @@ footer {
       收起详情
     </button>
   </div>
+  
+  <div class="section-title" id="resultTitle">
+    随机浏览
+  </div>
+
+  <div class="results" id="results"></div>
 
   <div class="status" id="status">
     正在连接词典数据……
@@ -441,6 +441,19 @@ function closeDetail() {
 }
 
 
+function getRandomEntries(items, count) {
+  const shuffled = [...items];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [shuffled[i], shuffled[j]] =
+      [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled.slice(0, count);
+}
+
 function searchDictionary() {
   const keyword = searchInput.value
     .trim()
@@ -449,10 +462,10 @@ function searchDictionary() {
   closeDetail();
 
   if (!keyword) {
-    resultTitle.textContent = "全部词条";
-    render(dictionary);
-    return;
-  }
+  resultTitle.textContent = "随机浏览";
+  render(getRandomEntries(dictionary, 5));
+  return;
+}
 
   const matched = dictionary.filter(item =>
     String(item.code).toLowerCase().includes(keyword) ||
