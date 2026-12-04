@@ -8,8 +8,8 @@ const APP_FILES = [
   "./dictionary.json",
   "./manifest.webmanifest",
   "./app-version.json",
-  "./user-icon-192.png",
-  "./user-icon-512.png"
+  "./client-icon-192.png",
+  "./client-icon-512.png"
 ];
 
 // 安装并缓存应用文件
