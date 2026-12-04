@@ -544,12 +544,8 @@ async function loadDictionary() {
 }
 
   
+
 async function showUpdateNotice() {
-  const pending =
-    localStorage.getItem("clientUpdatePending");
-
-  if (pending !== "true") return;
-
   try {
     const response = await fetch(
       "./app-version.json?t=" + Date.now(),
@@ -561,9 +557,25 @@ async function showUpdateNotice() {
     }
 
     const data = await response.json();
+    const currentVersion = data.version;
+
+    const lastVersion =
+      localStorage.getItem("lastClientVersion");
+
+    // 首次使用时只记录当前版本，不弹窗
+    if (!lastVersion) {
+      localStorage.setItem(
+        "lastClientVersion",
+        currentVersion
+      );
+      return;
+    }
+
+    // 版本没有变化，不显示弹窗
+    if (lastVersion === currentVersion) return;
 
     document.getElementById("updateVersion").textContent =
-      "当前客户端版本：" + data.version;
+      "当前客户端版本：" + currentVersion;
 
     const list =
       document.getElementById("updateChangelog");
@@ -580,14 +592,16 @@ async function showUpdateNotice() {
 
     document.getElementById("updateModal").hidden = false;
 
-    // 成功显示弹窗后，才清除更新标记
-    localStorage.removeItem("clientUpdatePending");
+    // 成功显示后记录当前版本
+    localStorage.setItem(
+      "lastClientVersion",
+      currentVersion
+    );
 
   } catch (error) {
     console.error("更新日志显示失败：", error);
   }
 }
-
 
 
 document.getElementById("closeUpdateModal")
