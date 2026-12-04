@@ -6,7 +6,9 @@ const APP_FILES = [
   "./index.html",
   "./admin.html",
   "./dictionary.json",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./user-icon-192.png",
+  "./user-icon-512.png"
 ];
 
 // 安装并缓存应用文件
