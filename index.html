@@ -210,6 +210,68 @@ footer {
   font-size: 11px;
   color: #a0a5ae;
 }
+  .update-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.update-modal[hidden] {
+  display: none;
+}
+
+.update-modal-content {
+  width: 100%;
+  max-width: 380px;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 26px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+.update-modal-content h2 {
+  margin-top: 0;
+  font-size: 21px;
+  color: #202124;
+}
+
+.update-modal-content h3 {
+  margin-top: 22px;
+  font-size: 15px;
+  color: #444;
+}
+
+.update-modal-content p,
+.update-modal-content li {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #555;
+}
+
+.update-modal-content ul {
+  padding-left: 22px;
+}
+
+#closeUpdateModal {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: #2563eb;
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
 </style>
 </head>
 
@@ -466,6 +528,55 @@ async function loadDictionary() {
   }
 }
 
+  
+async function showUpdateNotice() {
+  const pending =
+    localStorage.getItem("clientUpdatePending");
+
+  if (pending !== "true") return;
+
+  localStorage.removeItem("clientUpdatePending");
+
+  try {
+    const response = await fetch(
+      "./app-version.json?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("更新日志读取失败");
+    }
+
+    const data = await response.json();
+
+    document.getElementById("updateVersion").textContent =
+      "当前客户端版本：" + data.version;
+
+    const list =
+      document.getElementById("updateChangelog");
+
+    list.replaceChildren();
+
+    if (Array.isArray(data.changelog)) {
+      data.changelog.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById("updateModal").hidden = false;
+
+  } catch (error) {
+    console.error("更新日志显示失败：", error);
+  }
+}
+
+document.getElementById("closeUpdateModal")
+  .addEventListener("click", () => {
+    document.getElementById("updateModal").hidden = true;
+  });
+
 
 searchInput.addEventListener(
   "input",
@@ -473,20 +584,39 @@ searchInput.addEventListener(
 );
 
 loadDictionary();
-  loadAppVersion();
+loadAppVersion();
+showUpdateNotice();
 </script>
+
 
 <script>
 if ("serviceWorker" in navigator) {
+  let hadController = !!navigator.serviceWorker.controller;
+  let refreshing = false;
+
+  // 新版本接管页面时，记录更新并刷新页面
+  navigator.serviceWorker.addEventListener(
+    "controllerchange",
+    () => {
+      if (!hadController || refreshing) return;
+
+      refreshing = true;
+
+      localStorage.setItem("clientUpdatePending", "true");
+
+      window.location.reload();
+    }
+  );
+
   window.addEventListener("load", async () => {
     try {
       const registration =
         await navigator.serviceWorker.register("./sw.js");
 
-      // 每次打开页面时检查服务器上的新版本
       await registration.update();
 
       console.log("PWA 已启用，正在检查更新");
+
     } catch (error) {
       console.error("PWA 注册失败：", error);
     }
@@ -494,5 +624,20 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 
+
+  <div id="updateModal" class="update-modal" hidden>
+  <div class="update-modal-content">
+    <h2>客户端已更新</h2>
+
+    <p id="updateVersion"></p>
+
+    <h3>更新内容</h3>
+    <ul id="updateChangelog"></ul>
+
+    <button id="closeUpdateModal" type="button">
+      我知道了
+    </button>
+  </div>
+</div>
 </body>
 </html>
