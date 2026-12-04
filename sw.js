@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "idictionary-v5";
+const CACHE_NAME = "idictionary-v6";
 
 const APP_FILES = [
   "./",
@@ -56,7 +56,9 @@ if (url.pathname.endsWith("/app-version.json")) {
     ).href;
 
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, {
+  signal: AbortSignal.timeout(8000)
+});
 
       if (response.ok) {
         await cache.put(versionURL, response.clone());
@@ -98,7 +100,9 @@ if (url.pathname.endsWith("/app-version.json")) {
       ).href;
 
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, {
+  signal: AbortSignal.timeout(8000)
+});
 
         if (response.ok) {
           await cache.put(
