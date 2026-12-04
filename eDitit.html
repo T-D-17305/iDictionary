@@ -810,8 +810,10 @@ async function publishDictionary() {
     closePublishModal();
 
   } catch (error) {
-    $("publishStatus").textContent =
-      "发布失败：" + error.message;
+  $("publishStatus").textContent =
+    "发布失败：" + error.message;
+
+  alert("发布失败：" + error.message);
 
   } finally {
     $("githubToken").value = "";
