@@ -142,6 +142,47 @@ button {
 
 .hidden { display: none !important; }
 
+.publish-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.publish-modal-content {
+  background: white;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 15px;
+  padding: 22px;
+}
+
+.publish-modal-content h2 {
+  font-size: 19px;
+  margin: 0 0 15px;
+}
+
+.publish-modal-content p {
+  color: #858b96;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.publish-modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.publish-modal-actions button {
+  flex: 1;
+}
+
+
 @media(max-width: 420px) {
   .entry { flex-wrap: wrap; }
   .entry-actions { width: 100%; justify-content: flex-end; }
@@ -175,13 +216,7 @@ button {
       <button class="secondary" onclick="confirmloadOnline()">
         重新读取线上词典
       </button>
-      <button class="secondary" onclick="document.getElementById('importFile').click()">
-        导入 JSON
-      </button>
-    </div>
-    <input id="importFile" type="file"
-      accept=".json,application/json"
-      class="hidden">
+    </div>"
   </section>
 
   <section class="panel">
@@ -219,24 +254,64 @@ button {
     <div id="entries"></div>
   </section>
 
-  <section class="panel">
-    <div class="panel-title">发布词典</div>
-    <p style="font-size:13px;color:#858b96;line-height:1.8">
-      导出后会生成完整的 dictionary.json 文件。
-      请使用这个文件替换 GitHub 仓库中的旧词典，
-      提交后朋友端即可获取新版本。
-    </p>
 
-    <div class="button-row">
-      <button class="primary" onclick="exportJSON()">
-        导出 dictionary.json
-      </button>
-    </div>
+<section class="panel">
+  <div class="panel-title">发布词典</div>
 
-    <div class="status" id="exportStatus"></div>
-  </section>
+  <p style="font-size:13px;color:#858b96;line-height:1.8">
+    将当前管理端的词典直接发布到 GitHub。
+    发布前会自动检查词典格式、版本号和词条内容。
+  </p>
+
+  <div class="button-row">
+    <button class="primary" onclick="openPublishModal()">
+      发布词典
+    </button>
+  </div>
+
+  <div class="status" id="publishStatus"></div>
+</section>
+
 
 </main>
+
+
+<div id="publishModal" class="publish-modal hidden">
+  <div class="publish-modal-content">
+    <h2>发布词典</h2>
+
+    <p>
+      即将把当前管理端的词典发布到 GitHub。
+      请确认词典内容无误。
+    </p>
+
+    <div id="publishPreview" class="status">
+      发布信息将在这里显示。
+    </div>
+
+    <label class="form-label" for="githubToken">
+      GitHub Token
+    </label>
+
+    <input
+      id="githubToken"
+      type="password"
+      placeholder="请输入 GitHub Token"
+      autocomplete="off"
+      spellcheck="false"
+    >
+
+    <div class="publish-modal-actions">
+      <button class="secondary" onclick="closePublishModal()">
+        取消
+      </button>
+
+      <button class="primary" onclick="publishDictionary()">
+        确认发布
+      </button>
+    </div>
+  </div>
+</div>
 
 <script>
 let entries = [];
@@ -509,101 +584,32 @@ updateVersionInfo();
 
 $("search").addEventListener("input", render);
 
-$("importFile").addEventListener("change", async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  try {
-    const data = JSON.parse(await file.text());
-
-    if (!Array.isArray(data.entries)) {
-      throw new Error("缺少 entries 数组");
-    }
-
-    const imported = data.entries.map(item => {
-      if (!item || item.code === undefined ||
-          typeof item.name !== "string") {
-        throw new Error("存在格式不正确的词条");
-      }
-
-      return {
-        code: String(item.code),
-        name: item.name,
-        description: String(item.description || "")
-      };
-    });
-
-    const codes = imported.map(item => item.code);
-
-    if (new Set(codes).size !== codes.length) {
-      throw new Error("存在重复数字代码");
-    }
-
-    entries = imported;
-    version = String(data.version || "0.0.0");
-    updatedAt = data.updateAt || "";
-    
-    hasUnpublishedChanges = true;
-    
-    resetForm();
-		render();
-		updateVersionInfo();
-    
-		updateStatus(
-  			"JSON 导入成功，共 " + entries.length + " 个词条。"
-
-		);
-
-    entries.sort((a,b) =>
-      Number(a.code) - Number(b.code)
-    );
-
-    resetForm();
-    render();
-    updateStatus("JSON 导入成功，共 " + entries.length + " 个词条。");
-
-  } catch(error) {
-    alert("导入失败：" + error.message);
-  }
-
-  event.target.value = "";
-});
-
-function exportJSON() {
-  const codes = entries.map(item => item.code);
-
-  if (new Set(codes).size !== codes.length) {
-    alert("存在重复数字代码，请先检查。");
-    return;
-  }
-
-const data = {
-  version: version,
-  updatedAt: new Date().toISOString().slice(0,10),
-  entries: entries
-};
-
-  const blob = new Blob(
-    [JSON.stringify(data, null, 2)],
-    {type:"application/json;charset=utf-8"}
-  );
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = "dictionary.json";
-  link.click();
-
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-  $("exportStatus").textContent =
-    "已生成新版词典文件，版本号：" + data.version;
-    
-  updateVersionInfo();
-}
 
 render();
+
+function openPublishModal() {
+  const preview = $("publishPreview");
+
+  const nextVersion = hasUnpublishedChanges
+    ? version
+    : incrementVersion(publishedVersion);
+
+  preview.textContent =
+    "当前正式版本：" + publishedVersion +
+    "\n即将发布版本：" + nextVersion +
+    "\n词条数量：" + entries.length +
+    "\n更新时间：" + new Date().toISOString().slice(0, 10);
+
+  $("githubToken").value = "";
+
+  $("publishModal").classList.remove("hidden");
+}
+
+function closePublishModal() {
+  $("githubToken").value = "";
+  $("publishModal").classList.add("hidden");
+}
+
 loadOnline();
 </script>
 <script>
