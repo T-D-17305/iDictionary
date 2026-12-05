@@ -1189,6 +1189,14 @@ body::before {
   transform: scale(1.02);
 }
 
+/* 主页 UI 独立模糊控制 */
+.search-box,
+.result-card,
+.detail {
+  backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
+}
+
 </style>
 </head>
 
@@ -1284,6 +1292,28 @@ body::before {
     </div>
 
   </div>
+
+<div class="setting-item">
+  <label for="uiBlur">界面模糊程度</label>
+
+  <div class="custom-slider" id="uiBlurSlider">
+    <div class="slider-track">
+      <div class="slider-progress" id="uiBlurProgress"></div>
+    </div>
+
+    <div class="slider-thumb" id="uiBlurThumb"></div>
+
+    <input
+      type="range"
+      id="uiBlur"
+      min="0"
+      max="30"
+      value="12"
+      tabindex="-1"
+    >
+  </div>
+</div>
+
 </div>
 
 <main>
@@ -1853,6 +1883,62 @@ blurSlider.addEventListener("input", () => {
 });
 
 updateBlurTrack();
+
+// 界面 UI 模糊滑块
+const uiBlurSlider = document.getElementById("uiBlur");
+const uiBlurThumb = document.getElementById("uiBlurThumb");
+const uiBlurProgress = document.getElementById("uiBlurProgress");
+const uiBlurContainer = document.getElementById("uiBlurSlider");
+
+function updateUiBlurTrack() {
+  const min = Number(uiBlurSlider.min);
+  const max = Number(uiBlurSlider.max);
+  const value = Number(uiBlurSlider.value);
+  const progress = ((value - min) / (max - min)) * 100;
+
+  uiBlurThumb.style.left = progress + "%";
+  uiBlurProgress.style.width = progress + "%";
+}
+
+function stopUiBlurDragging() {
+  uiBlurContainer.classList.remove("dragging");
+}
+
+uiBlurThumb.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  uiBlurContainer.classList.add("dragging");
+  uiBlurThumb.setPointerCapture(event.pointerId);
+});
+
+uiBlurThumb.addEventListener("pointermove", event => {
+  if (!uiBlurThumb.hasPointerCapture(event.pointerId)) return;
+
+  const rect = uiBlurContainer.getBoundingClientRect();
+  const progress = Math.max(
+    0,
+    Math.min(1, (event.clientX - rect.left) / rect.width)
+  );
+
+  const min = Number(uiBlurSlider.min);
+  const max = Number(uiBlurSlider.max);
+
+  uiBlurSlider.value = Math.round(min + progress * (max - min));
+  uiBlurSlider.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+uiBlurThumb.addEventListener("pointerup", stopUiBlurDragging);
+uiBlurThumb.addEventListener("pointercancel", stopUiBlurDragging);
+
+uiBlurSlider.addEventListener("input", () => {
+  updateUiBlurTrack();
+
+  document.body.style.setProperty(
+    "--ui-blur",
+    uiBlurSlider.value + "px"
+  );
+});
+
+updateUiBlurTrack();
 
 document.getElementById("openBackgroundSettings")
   .addEventListener("click", () => {
