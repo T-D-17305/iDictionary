@@ -1309,8 +1309,8 @@ body::before {
         确认恢复
       </button>
     </div>
-
-  </div>
+	</div>
+</div>
 
 <div class="setting-item">
   <label for="uiBlur">界面模糊程度</label>
@@ -1625,7 +1625,6 @@ async function showUpdateNotice() {
     const lastVersion =
       localStorage.getItem("lastClientVersion");
 
-    // 首次使用时只记录当前版本，不弹窗
     if (!lastVersion) {
       localStorage.setItem(
         "lastClientVersion",
@@ -1634,7 +1633,6 @@ async function showUpdateNotice() {
       return;
     }
 
-    // 版本没有变化，不显示弹窗
     if (lastVersion === currentVersion) return;
 
     document.getElementById("updateVersion").textContent =
@@ -1655,7 +1653,6 @@ async function showUpdateNotice() {
 
     document.getElementById("updateModal").hidden = false;
 
-    // 成功显示后记录当前版本
     localStorage.setItem(
       "lastClientVersion",
       currentVersion
@@ -1706,7 +1703,6 @@ if ("serviceWorker" in navigator) {
   let hadController = !!navigator.serviceWorker.controller;
   let refreshing = false;
 
-  // 新版本接管页面时，记录更新并刷新页面
   navigator.serviceWorker.addEventListener(
     "controllerchange",
     () => {
@@ -1726,7 +1722,7 @@ if ("serviceWorker" in navigator) {
       await registration.update();
 
       console.log("PWA 已启用，正在检查更新");
-      // 每隔5分钟检查一次客户端更新
+
 setInterval(() => {
   if (!document.hidden) {
     registration.update().catch(error => {
@@ -1735,7 +1731,6 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
-// 页面重新进入前台时立即检查
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     registration.update().catch(error => {
@@ -1755,7 +1750,6 @@ document.addEventListener("visibilitychange", () => {
 <script>
 const backgroundPanel = document.getElementById("backgroundSettingsPanel");
 
-// 自定义背景图片：IndexedDB 本地存储
 const backgroundImageInput = document.getElementById("backgroundImageInput");
 
 const backgroundDBRequest = indexedDB.open("iDictionarySettings", 1);
@@ -1795,7 +1789,6 @@ function applyBackgroundImage(image) {
     "url('" + imageUrl + "')"
   );
 
-  // 清除原先直接设置在页面上的背景图片
   [document.documentElement, document.body].forEach(element => {
     element.style.backgroundImage = "";
     element.style.backgroundSize = "";
@@ -1804,7 +1797,6 @@ function applyBackgroundImage(image) {
     element.style.backgroundRepeat = "";
   });
 
-  // 应用当前模糊数值
   const blurValue = document.getElementById("backgroundBlur").value;
   document.body.style.setProperty("--background-blur", blurValue + "px");
 }
@@ -1824,7 +1816,6 @@ backgroundImageInput.addEventListener("change", event => {
   event.target.value = "";
 });
 
-// 打开数据库后，恢复之前保存的图片
 backgroundDBRequest.onsuccess = event => {
   const db = event.target.result;
 
@@ -1841,7 +1832,6 @@ backgroundDBRequest.onsuccess = event => {
 backgroundDBRequest.onerror = () => {
   console.error("背景图片数据库打开失败");
 };
-
 
 
 const blurSlider = document.getElementById("backgroundBlur");
@@ -1903,7 +1893,6 @@ blurSlider.addEventListener("input", () => {
 
 updateBlurTrack();
 
-// 界面 UI 模糊滑块
 const uiBlurSlider = document.getElementById("uiBlur");
 const uiBlurThumb = document.getElementById("uiBlurThumb");
 const uiBlurProgress = document.getElementById("uiBlurProgress");
@@ -1975,13 +1964,11 @@ backgroundPanel.addEventListener("click", event => {
   }
 });
 
-// 切换浅色背景
 document.getElementById("lightBackground")
   .addEventListener("click", () => {
     document.body.classList.remove("dark-mode");
   });
 
-// 切换深色背景
 document.getElementById("darkBackground")
   .addEventListener("click", () => {
     document.body.classList.add("dark-mode");
@@ -1990,29 +1977,24 @@ document.getElementById("darkBackground")
 
 const resetConfirmOverlay = document.getElementById("resetConfirmOverlay");
 
-// 点击恢复默认背景：只打开确认弹窗
 document.getElementById("resetBackground").addEventListener("click", () => {
   resetConfirmOverlay.hidden = false;
 });
 
-// 关闭弹窗
 function closeResetConfirm() {
   resetConfirmOverlay.hidden = true;
 }
 
-// 取消恢复
 document.getElementById("cancelResetBackground").addEventListener("click", () => {
   closeResetConfirm();
 });
 
-// 点击弹窗外部关闭
 resetConfirmOverlay.addEventListener("click", event => {
   if (event.target === resetConfirmOverlay) {
     closeResetConfirm();
   }
 });
 
-// 确认恢复
 document.getElementById("confirmResetBackground").addEventListener("click", () => {
   const oldUrl = document.body.dataset.backgroundUrl;
 
@@ -2021,6 +2003,9 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
   }
 
   delete document.body.dataset.backgroundUrl;
+
+  document.body.style.removeProperty("--custom-background-image");
+  document.body.style.removeProperty("--background-blur");
 
   [document.documentElement, document.body].forEach(element => {
     element.style.backgroundImage = "";
@@ -2039,7 +2024,6 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
 
   closeResetConfirm();
 });
-
 
 </script>
 
