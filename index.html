@@ -664,8 +664,24 @@ body.dark-mode .settings-heading button {
   border-color: rgba(255,255,255,0.22);
 }
 
-/* 滑轨：克莱因蓝 */
+
+/* ===== 背景模糊滑块 ===== */
+
+/* 滑轨 */
 #backgroundBlur {
+  appearance: none;
+  -webkit-appearance: none;
+
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 15px 0;
+  padding: 0;
+
+  border: none;
+  border-radius: 999px;
+  outline: none;
+
   background: linear-gradient(
     to right,
     #0087FF 0%,
@@ -673,18 +689,36 @@ body.dark-mode .settings-heading button {
     rgba(120,120,120,0.16) var(--progress, 0%),
     rgba(120,120,120,0.16) 100%
   ) !important;
+
+  box-shadow: none;
+  accent-color: auto;
 }
 
-/* 默认状态：放大的胶囊形玻璃滑块 */
+/* 隐藏浏览器默认轨道 */
+#backgroundBlur::-webkit-slider-runnable-track {
+  height: 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+}
+
+/* 胶囊形滑块 */
 #backgroundBlur::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+
   width: 42px;
   height: 26px;
+  margin-top: -10px;
+
   border-radius: 999px;
   background: rgba(255,255,255,0.24);
   border: 0.5px solid rgba(0,0,0,0.22);
+
   box-shadow:
     inset 0 1px 2px rgba(255,255,255,0.9),
     0 2px 8px rgba(0,0,0,0.10);
+
   transition:
     transform 0.22s ease,
     background 0.22s ease,
@@ -692,7 +726,7 @@ body.dark-mode .settings-heading button {
     box-shadow 0.22s ease;
 }
 
-/* 交互状态：进一步放大、透明化 */
+/* 拖动状态 */
 #backgroundBlur:active::-webkit-slider-thumb {
   transform: scale(1.18);
   background: rgba(255,255,255,0.025);
@@ -700,30 +734,39 @@ body.dark-mode .settings-heading button {
   box-shadow: 0 1px 4px rgba(0,0,0,0.035);
 }
 
-/* Firefox 默认状态 */
+/* Firefox 轨道 */
+#backgroundBlur::-moz-range-track {
+  height: 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+}
+
+/* Firefox 胶囊形滑块 */
 #backgroundBlur::-moz-range-thumb {
   width: 42px;
   height: 26px;
   border-radius: 999px;
   background: rgba(255,255,255,0.24);
   border: 0.5px solid rgba(0,0,0,0.22);
+
   box-shadow:
     inset 0 1px 2px rgba(255,255,255,0.9),
     0 2px 8px rgba(0,0,0,0.10);
+
   transition:
     transform 0.22s ease,
     background 0.22s ease,
     border-color 0.22s ease;
 }
 
-/* Firefox 交互状态 */
+/* Firefox 拖动状态 */
 #backgroundBlur:active::-moz-range-thumb {
   transform: scale(1.18);
   background: rgba(255,255,255,0.025);
   border: 0.5px solid rgba(0,0,0,0.65);
 }
 
-/* 关闭按钮：叉号居中并放大 */
 .settings-heading button {
   display: flex;
   align-items: center;
