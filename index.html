@@ -767,7 +767,6 @@ body.dark-mode .settings-heading button {
 
 /* Safari 拖动状态 */
 #backgroundBlur:active::-webkit-slider-thumb {
-  transform: scale(1.18);
   background: rgba(255,255,255,0.025);
   border: 0.5px solid rgba(0,0,0,0.65);
   box-shadow: 0 1px 4px rgba(0,0,0,0.035);
@@ -796,7 +795,6 @@ body.dark-mode .settings-heading button {
 
 /* Firefox 拖动状态 */
 #backgroundBlur:active::-moz-range-thumb {
-  transform: scale(1.18);
   background: rgba(255,255,255,0.025);
   border-color: rgba(0,0,0,0.65);
 }
@@ -870,10 +868,7 @@ body.dark-mode .settings-heading button {
   z-index: 2;
 }
 
-/* 拖动状态 */
 .custom-slider.dragging .slider-thumb {
-  width: 50px;
-  height: 31px;
   background: rgba(255,255,255,0.06);
   border-color: rgba(0,0,0,0.65);
   box-shadow: 0 1px 4px rgba(0,0,0,0.035);
@@ -929,6 +924,59 @@ body.dark-mode .settings-heading button {
   box-shadow:
     inset 0 0 1px rgba(255,255,255,0.25),
     0 1px 4px rgba(0,0,0,0.035) !important;
+}
+
+/* 背景设置面板关闭按钮 */
+.settings-heading button {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.55);
+  background: rgba(255,255,255,0.12);
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.65),
+    0 2px 8px rgba(0,0,0,0.04);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* 浅色、深色、相册选择、恢复默认：统一胶囊形 */
+.background-options button,
+.upload-background,
+#resetBackground {
+  min-height: 42px;
+  padding: 0 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-size: 15px;
+  font-weight: 400;
+  border: 1px solid rgba(255,255,255,0.75);
+  background: rgba(255,255,255,0.24);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.8),
+    0 3px 10px rgba(0,0,0,0.04);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  cursor: pointer;
+}
+
+/* 恢复默认按钮：红色文字 */
+#resetBackground {
+  color: #FF383C;
+  font-size: 15px;
 }
 
 </style>
