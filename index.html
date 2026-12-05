@@ -813,6 +813,85 @@ body.dark-mode .settings-heading button {
   appearance: none !important;
 }
 
+/* 自定义滑块容器 */
+.custom-slider {
+  position: relative;
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+}
+
+/* 灰色滑轨 */
+.slider-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgba(120,120,120,0.16);
+  overflow: hidden;
+}
+
+/* 蓝色进度 */
+.slider-progress {
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: #0087FF;
+}
+
+/* 独立玻璃胶囊滑块 */
+.slider-thumb {
+  position: absolute;
+  left: 40%;
+  top: 50%;
+  width: 42px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.24);
+  border: 0.5px solid rgba(0,0,0,0.22);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.9),
+    0 2px 8px rgba(0,0,0,0.10);
+  transition:
+    width 0.22s ease,
+    height 0.22s ease,
+    background 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 拖动状态 */
+.custom-slider.dragging .slider-thumb {
+  width: 50px;
+  height: 31px;
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(0,0,0,0.65);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.035);
+}
+
+/* 隐形原生输入层：只负责接收触摸 */
+.custom-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 3;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
 </style>
 </head>
 
@@ -863,20 +942,30 @@ body.dark-mode .settings-heading button {
       >
     </label>
 
-    <div class="settings-label">背景模糊程度</div>
 
-    <input
-      type="range"
-      id="backgroundBlur"
-      min="0"
-      max="30"
-      value="12"
-    >
+<div class="settings-label">背景模糊程度</div>
 
-    <button type="button" id="resetBackground">
-      恢复默认背景
-    </button>
+<div class="custom-slider" id="blurSlider">
+  <div class="slider-track">
+    <div class="slider-progress" id="blurProgress"></div>
   </div>
+
+  <div class="slider-thumb" id="blurThumb"></div>
+
+  <input
+    type="range"
+    id="backgroundBlur"
+    min="0"
+    max="30"
+    value="12"
+  >
+</div>
+
+<button type="button" id="resetBackground">
+  恢复默认背景
+</button>
+</div>
+
 </div>
 
 <main>
@@ -1299,7 +1388,11 @@ document.addEventListener("visibilitychange", () => {
 <script>
 const backgroundPanel = document.getElementById("backgroundSettingsPanel");
 
+
 const blurSlider = document.getElementById("backgroundBlur");
+const blurThumb = document.getElementById("blurThumb");
+const blurProgress = document.getElementById("blurProgress");
+const sliderContainer = document.getElementById("blurSlider");
 
 function updateBlurTrack() {
   const min = Number(blurSlider.min);
@@ -1308,8 +1401,25 @@ function updateBlurTrack() {
 
   const progress = ((value - min) / (max - min)) * 100;
 
-  blurSlider.style.setProperty("--progress", progress + "%");
+  blurThumb.style.left = progress + "%";
+  blurProgress.style.width = progress + "%";
 }
+
+blurSlider.addEventListener("input", updateBlurTrack);
+
+blurSlider.addEventListener("pointerdown", () => {
+  sliderContainer.classList.add("dragging");
+});
+
+window.addEventListener("pointerup", () => {
+  sliderContainer.classList.remove("dragging");
+});
+
+window.addEventListener("pointercancel", () => {
+  sliderContainer.classList.remove("dragging");
+});
+
+updateBlurTrack();
 
 blurSlider.addEventListener("input", updateBlurTrack);
 updateBlurTrack();
