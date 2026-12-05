@@ -1681,8 +1681,8 @@ document.addEventListener("pointerup", event => {
     event.clientY <= rect.bottom;
 
   if (!inside) {
-    const button = touchGuardButton;
-    touchGuardSuppressButton = button;
+    touchGuardSuppressButton = touchGuardButton;
+  }
 
   touchGuardButton = null;
   touchGuardPointerId = null;
