@@ -979,6 +979,53 @@ body.dark-mode .settings-heading button {
   font-size: 15px;
 }
 
+/* 深色模式：统一 Liquid Glass 极细边缘 */
+body.dark-mode header,
+body.dark-mode .search-box,
+body.dark-mode .result-card,
+body.dark-mode .empty,
+body.dark-mode .detail,
+body.dark-mode .code,
+body.dark-mode .close-button,
+body.dark-mode .update-modal-content,
+body.dark-mode .background-settings-content,
+body.dark-mode .settings-button,
+body.dark-mode .settings-heading button,
+body.dark-mode .background-options button,
+body.dark-mode .upload-background,
+body.dark-mode #resetBackground {
+  border: 1px solid rgba(255,255,255,0.10) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.42),
+    inset 1px 0 0 rgba(255,255,255,0.035),
+    inset -1px 0 0 rgba(255,255,255,0.035) !important;
+}
+
+/* 深色模式：移除按钮底部和过强的内部高光 */
+body.dark-mode button,
+body.dark-mode .upload-background {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 深色模式：恢复默认背景始终保持红色 */
+body.dark-mode #resetBackground {
+  color: #FF383C !important;
+}
+
+/* 深色模式：关闭按钮保持通透 */
+body.dark-mode .settings-heading button {
+  background: rgba(255,255,255,0.045) !important;
+  color: rgba(255,255,255,0.88);
+}
+
+/* 深色模式：设置面板按钮降低背景亮度 */
+body.dark-mode .background-options button,
+body.dark-mode .upload-background,
+body.dark-mode #resetBackground {
+  background: rgba(255,255,255,0.055) !important;
+}
+
 </style>
 </head>
 
