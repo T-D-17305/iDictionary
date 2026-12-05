@@ -1411,13 +1411,12 @@ blurSlider.addEventListener("pointerdown", () => {
   sliderContainer.classList.add("dragging");
 });
 
-window.addEventListener("pointerup", () => {
+function stopSliderDragging() {
   sliderContainer.classList.remove("dragging");
-});
+}
 
-window.addEventListener("pointercancel", () => {
-  sliderContainer.classList.remove("dragging");
-});
+window.addEventListener("pointerup", stopSliderDragging);
+window.addEventListener("pointercancel", stopSliderDragging);
 
 updateBlurTrack();
 
