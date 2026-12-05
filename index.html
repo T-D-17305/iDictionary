@@ -664,17 +664,25 @@ body.dark-mode .settings-heading button {
   border-color: rgba(255,255,255,0.22);
 }
 
+.settings-heading button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 21px;
+  line-height: 1;
+}
 
-/* ===== 背景模糊滑块 ===== */
+/* ===== Liquid Glass 背景模糊滑块 ===== */
 
-/* 滑轨 */
+/* 滑轨主体 */
 #backgroundBlur {
   appearance: none;
   -webkit-appearance: none;
 
   display: block;
   width: 100%;
-  height: 6px;
+  height: 26px;
   margin: 15px 0;
   padding: 0;
 
@@ -682,7 +690,10 @@ body.dark-mode .settings-heading button {
   border-radius: 999px;
   outline: none;
 
-  background: linear-gradient(
+  overflow: visible !important;
+
+  background: transparent !important;
+  background-image: linear-gradient(
     to right,
     #0087FF 0%,
     #0087FF var(--progress, 0%),
@@ -690,11 +701,14 @@ body.dark-mode .settings-heading button {
     rgba(120,120,120,0.16) 100%
   ) !important;
 
-  box-shadow: none;
-  accent-color: auto;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 6px;
+
+  box-shadow: none !important;
 }
 
-/* 隐藏浏览器默认轨道 */
+/* Safari 滑轨 */
 #backgroundBlur::-webkit-slider-runnable-track {
   height: 6px;
   border: none;
@@ -702,18 +716,16 @@ body.dark-mode .settings-heading button {
   background: transparent;
 }
 
+/* Safari 胶囊形滑块 */
 #backgroundBlur::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
 
-  width: 42px !important;
-  min-width: 42px;
-  max-width: 42px;
-  height: 26px !important;
-
+  width: 42px;
+  height: 26px;
   margin-top: -10px;
-  border-radius: 999px;
 
+  border-radius: 999px;
   background: rgba(255,255,255,0.24);
   border: 0.5px solid rgba(0,0,0,0.22);
 
@@ -728,7 +740,7 @@ body.dark-mode .settings-heading button {
     box-shadow 0.22s ease;
 }
 
-/* 拖动状态 */
+/* Safari 拖动状态 */
 #backgroundBlur:active::-webkit-slider-thumb {
   transform: scale(1.18);
   background: rgba(255,255,255,0.025);
@@ -736,7 +748,7 @@ body.dark-mode .settings-heading button {
   box-shadow: 0 1px 4px rgba(0,0,0,0.035);
 }
 
-/* Firefox 轨道 */
+/* Firefox 滑轨 */
 #backgroundBlur::-moz-range-track {
   height: 6px;
   border: none;
@@ -755,86 +767,13 @@ body.dark-mode .settings-heading button {
   box-shadow:
     inset 0 1px 2px rgba(255,255,255,0.9),
     0 2px 8px rgba(0,0,0,0.10);
-
-  transition:
-    transform 0.22s ease,
-    background 0.22s ease,
-    border-color 0.22s ease;
 }
 
 /* Firefox 拖动状态 */
 #backgroundBlur:active::-moz-range-thumb {
   transform: scale(1.18);
   background: rgba(255,255,255,0.025);
-  border: 0.5px solid rgba(0,0,0,0.65);
-}
-
-.settings-heading button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  font-size: 21px;
-  line-height: 1;
-}
-
-/* 修复浅色模式下滑轨的白色矩形 */
-#backgroundBlur {
-  appearance: none;
-  -webkit-appearance: none;
-  background-color: transparent !important;
-  background-image: linear-gradient(
-    to right,
-    #0087FF 0%,
-    #0087FF var(--progress, 0%),
-    rgba(120,120,120,0.16) var(--progress, 0%),
-    rgba(120,120,120,0.16) 100%
-  ) !important;
-  border: none !important;
-  box-shadow: none !important;
-  outline: none;
-}
-
-/* 拖动时 */
-#backgroundBlur:active::-webkit-slider-thumb {
-  transform: scale(1.18);
-  background: rgba(255,255,255,0.025);
   border-color: rgba(0,0,0,0.65);
-}
-
-/* Firefox */
-#backgroundBlur::-moz-range-thumb {
-  width: 42px;
-  height: 24px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.24);
-  border: 0.5px solid rgba(0,0,0,0.22);
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,0.9),
-    0 2px 8px rgba(0,0,0,0.10);
-}
-
-#backgroundBlur:active::-moz-range-thumb {
-  transform: scale(1.18);
-  background: rgba(255,255,255,0.025);
-  border-color: rgba(0,0,0,0.65);
-}
-
-/* 修复滑轨形状 */
-#backgroundBlur {
-  height: 6px !important;
-  border-radius: 999px !important;
-  overflow: hidden;
-  background-color: rgba(120,120,120,0.16) !important;
-  background-image: linear-gradient(
-    to right,
-    #0087FF 0%,
-    #0087FF var(--progress, 0%),
-    transparent var(--progress, 0%),
-    transparent 100%
-  ) !important;
-  border: none !important;
-  box-shadow: none !important;
 }
 
 </style>
