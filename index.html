@@ -78,6 +78,9 @@ header {
 }
 
 .settings-button {
+  position: relative;
+	overflow: hidden;
+	isolation: isolate;
   width: 42px;
   height: 42px;
   flex-shrink: 0;
@@ -343,7 +346,7 @@ button:not(.slider-thumb)::after,
     transform 0.35s ease,
     opacity 0.15s ease;
   pointer-events: none;
-  z-index: -1;
+  z-index: 0;
 }
 
 button:not(.slider-thumb):active::after,
@@ -485,6 +488,9 @@ footer {
 }
 
 .settings-heading button {
+  position: relative;
+	overflow: hidden;
+	isolation: isolate;
   width: 34px;
   height: 34px;
   border: 1px solid rgba(255,255,255,0.9);
@@ -509,6 +515,9 @@ footer {
 .background-options button,
 .upload-background,
 #resetBackground {
+  position: relative;
+	overflow: hidden;
+	isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -527,6 +536,9 @@ footer {
 }
 
 .background-options button {
+  position: relative;
+	overflow: hidden;
+	isolation: isolate;
   flex: 1;
 }
 
@@ -1090,6 +1102,9 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
 }
 
 .confirm-actions button {
+  position: relative;
+	overflow: hidden;
+	isolation: isolate;
   flex: 1;
   min-width: 0;
   height: 46px;
