@@ -55,6 +55,31 @@ header {
   -webkit-backdrop-filter: blur(22px) saturate(160%);
 }
 
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.settings-button {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.85);
+  border-radius: 15px;
+  background: rgba(255,255,255,0.35);
+  color: #687386;
+  font-size: 20px;
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.95),
+    0 4px 12px rgba(0,0,0,0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  cursor: pointer;
+}
+
 .header-content {
   max-width: 720px;
   margin: auto;
@@ -390,19 +415,179 @@ footer {
   font-size: 15px;
   cursor: pointer;
 }
+
+.background-settings {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0,0,0,0.20);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.background-settings[hidden] {
+  display: none;
+}
+
+.background-settings-content {
+  width: 100%;
+  max-width: 380px;
+  padding: 24px;
+  border-radius: 25px;
+  background: rgba(255,255,255,0.72);
+  border: 1px solid rgba(255,255,255,0.9);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.95),
+    0 15px 45px rgba(0,0,0,0.12);
+  backdrop-filter: blur(35px) saturate(180%);
+  -webkit-backdrop-filter: blur(35px) saturate(180%);
+}
+
+.settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.settings-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.settings-heading button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255,255,255,0.9);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  color: #858b96;
+  font-size: 16px;
+}
+
+.settings-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #747b87;
+  margin: 20px 0 11px;
+}
+
+.background-options {
+  display: flex;
+  gap: 12px;
+}
+
+.background-options button,
+.upload-background,
+#resetBackground {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  border: 1px solid rgba(255,255,255,0.9);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.38);
+  color: #3768bd;
+  font-size: 14px;
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.9),
+    0 3px 10px rgba(0,0,0,0.035);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  cursor: pointer;
+}
+
+.background-options button {
+  flex: 1;
+}
+
+.upload-background {
+  width: 100%;
+}
+
+#backgroundBlur {
+  display: block;
+  width: 100%;
+  margin: 15px 0;
+  padding: 0;
+  accent-color: #3478e8;
+}
+
+#resetBackground {
+  width: 100%;
+  margin-top: 22px;
+  color: #747b87;
+}
+
 </style>
 </head>
 
 <body>
 
+
 <header>
   <div class="header-content">
-    <h1>iDictionary</h1>
-    <div class="subtitle">
-      Primitive language IDcode two-way query dictionary
+    <div class="header-top">
+      <div>
+        <h1>iDictionary</h1>
+        <div class="subtitle">
+          Primitive language IDcode two-way query dictionary
+        </div>
+      </div>
+
+      <button class="settings-button" id="openBackgroundSettings"
+        type="button" aria-label="背景设置">
+        ⚙
+      </button>
     </div>
   </div>
 </header>
+
+<div class="background-settings" id="backgroundSettingsPanel" hidden>
+  <div class="background-settings-content">
+    <div class="settings-heading">
+      <h2>背景设置</h2>
+      <button type="button" id="closeBackgroundSettings">✕</button>
+    </div>
+
+    <div class="settings-label">背景模式</div>
+
+    <div class="background-options">
+      <button type="button" id="lightBackground">浅色</button>
+      <button type="button" id="darkBackground">深色</button>
+    </div>
+
+    <div class="settings-label">自定义背景</div>
+
+    <label class="upload-background">
+      从相册选择图片
+      <input
+        type="file"
+        id="backgroundImageInput"
+        accept="image/*"
+        hidden
+      >
+    </label>
+
+    <div class="settings-label">背景模糊程度</div>
+
+    <input
+      type="range"
+      id="backgroundBlur"
+      min="0"
+      max="30"
+      value="12"
+    >
+
+    <button type="button" id="resetBackground">
+      恢复默认背景
+    </button>
+  </div>
+</div>
 
 <main>
   <div class="search-box">
@@ -821,6 +1006,25 @@ document.addEventListener("visibilitychange", () => {
 </script>
 
 
+<script>
+const backgroundPanel = document.getElementById("backgroundSettingsPanel");
+
+document.getElementById("openBackgroundSettings")
+  .addEventListener("click", () => {
+    backgroundPanel.hidden = false;
+  });
+
+document.getElementById("closeBackgroundSettings")
+  .addEventListener("click", () => {
+    backgroundPanel.hidden = true;
+  });
+
+backgroundPanel.addEventListener("click", event => {
+  if (event.target === backgroundPanel) {
+    backgroundPanel.hidden = true;
+  }
+});
+</script>
 
 </body>
 </html>
