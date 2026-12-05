@@ -1792,9 +1792,39 @@ backgroundImageInput.addEventListener("change", event => {
   event.target.value = "";
 });
 
+
 backgroundDBRequest.onsuccess = event => {
   const db = event.target.result;
 
+  // 恢复背景图片模糊数值
+  const savedBackgroundBlur = localStorage.getItem("backgroundBlur");
+
+  if (savedBackgroundBlur !== null) {
+    blurSlider.value = savedBackgroundBlur;
+  }
+
+  // 恢复界面 UI 模糊数值
+  const savedUiBlur = localStorage.getItem("uiBlur");
+
+  if (savedUiBlur !== null) {
+    uiBlurSlider.value = savedUiBlur;
+  }
+
+  // 恢复两个模糊效果
+  document.body.style.setProperty(
+    "--background-blur",
+    blurSlider.value + "px"
+  );
+
+  document.body.style.setProperty(
+    "--ui-blur",
+    uiBlurSlider.value + "px"
+  );
+
+  updateBlurTrack();
+  updateUiBlurTrack();
+
+  // 读取之前保存的背景图片
   const transaction = db.transaction("background", "readonly");
   const request = transaction.objectStore("background").get("customImage");
 
@@ -1804,6 +1834,7 @@ backgroundDBRequest.onsuccess = event => {
     }
   };
 };
+
 
 backgroundDBRequest.onerror = () => {
   console.error("背景图片数据库打开失败");
@@ -1865,6 +1896,8 @@ blurSlider.addEventListener("input", () => {
     "--background-blur",
     blurSlider.value + "px"
   );
+
+  localStorage.setItem("backgroundBlur", blurSlider.value);
 });
 
 updateBlurTrack();
@@ -1920,6 +1953,8 @@ uiBlurSlider.addEventListener("input", () => {
     "--ui-blur",
     uiBlurSlider.value + "px"
   );
+
+  localStorage.setItem("uiBlur", uiBlurSlider.value);
 });
 
 updateUiBlurTrack();
