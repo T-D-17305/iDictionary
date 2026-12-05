@@ -326,7 +326,7 @@ input:focus {
   -webkit-tap-highlight-color: transparent;
 }
 
-.close-button::after {
+button:not(.slider-thumb)::after {
   content: "";
   position: absolute;
   width: 20px;
@@ -345,7 +345,7 @@ input:focus {
   z-index: -1;
 }
 
-.close-button:active::after {
+button:not(.slider-thumb):active::after {
   opacity: 1;
   transform: translate(-50%, -50%) scale(12);
 }
@@ -1624,7 +1624,7 @@ searchInput.addEventListener(
 );
 
   
-document.querySelectorAll(".close-button").forEach(button => {
+document.querySelectorAll("button").forEach(button => {
   button.addEventListener("pointerdown", event => {
     const rect = button.getBoundingClientRect();
 
