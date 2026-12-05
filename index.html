@@ -555,7 +555,13 @@ footer {
 }
 
 body.dark-mode {
-  color: #f2f2f7;
+  color-scheme: dark;
+
+  --text: #f2f2f7;
+  --secondary: #a1a1aa;
+
+  color: var(--text);
+
   background:
     radial-gradient(
       ellipse at 15% 8%,
