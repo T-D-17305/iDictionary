@@ -14,7 +14,7 @@
 
 ## v0.5（2026-12-5）
 - 优化eDitit词典状态栏显示功能
-- 修复了iOS端iDictionary和eDitit图标的显示问题
+- 重新设计了iDictionary和eDitit图标，并修复了显示问题
 - eDitit发布新词典新增指定版本号发布
 
 ### 待实现更新
