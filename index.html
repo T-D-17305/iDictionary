@@ -1266,6 +1266,25 @@ body::before {
 >
 </div>
 
+<div class="settings-label">界面模糊程度</div>
+
+<div class="custom-slider" id="uiBlurSlider">
+  <div class="slider-track">
+    <div class="slider-progress" id="uiBlurProgress"></div>
+  </div>
+
+  <div class="slider-thumb" id="uiBlurThumb"></div>
+
+  <input
+    type="range"
+    id="uiBlur"
+    min="0"
+    max="30"
+    value="12"
+    tabindex="-1"
+  >
+</div>
+
 <button type="button" id="resetBackground">
   恢复默认背景
 </button>
