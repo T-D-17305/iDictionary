@@ -1643,7 +1643,10 @@ searchInput.addEventListener(
   searchDictionary
 );
 
-  
+let touchGuardButton = null;
+let touchGuardPointerId = null;
+let touchGuardSuppressButton = null;
+
 document.querySelectorAll("button, .upload-background").forEach(button => {
   button.addEventListener("pointerdown", event => {
     const rect = button.getBoundingClientRect();
@@ -1657,8 +1660,56 @@ document.querySelectorAll("button, .upload-background").forEach(button => {
       "--touch-y",
       (event.clientY - rect.top) + "px"
     );
+
+    touchGuardButton = button;
+    touchGuardPointerId = event.pointerId;
   });
 });
+
+document.addEventListener("pointerup", event => {
+  if (
+    !touchGuardButton ||
+    event.pointerId !== touchGuardPointerId
+  ) return;
+
+  const rect = touchGuardButton.getBoundingClientRect();
+
+  const inside =
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom;
+
+  if (!inside) {
+    const button = touchGuardButton;
+    touchGuardSuppressButton = button;
+
+    setTimeout(() => {
+      if (touchGuardSuppressButton === button) {
+        touchGuardSuppressButton = null;
+      }
+    }, 0);
+  }
+
+  touchGuardButton = null;
+  touchGuardPointerId = null;
+}, true);
+
+document.addEventListener("pointercancel", () => {
+  touchGuardButton = null;
+  touchGuardPointerId = null;
+});
+
+document.addEventListener("click", event => {
+  if (
+    touchGuardSuppressButton &&
+    touchGuardSuppressButton.contains(event.target)
+  ) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    touchGuardSuppressButton = null;
+  }
+}, true);
 
 loadDictionary();
 loadAppVersion();
