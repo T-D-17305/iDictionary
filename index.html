@@ -1684,13 +1684,6 @@ document.addEventListener("pointerup", event => {
     const button = touchGuardButton;
     touchGuardSuppressButton = button;
 
-    setTimeout(() => {
-      if (touchGuardSuppressButton === button) {
-        touchGuardSuppressButton = null;
-      }
-    }, 0);
-  }
-
   touchGuardButton = null;
   touchGuardPointerId = null;
 }, true);
