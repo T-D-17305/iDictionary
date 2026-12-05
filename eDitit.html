@@ -222,7 +222,7 @@ button {
   <section class="panel">
     <div class="panel-title" id="formTitle">新增词条</div>
 
-    <label class="form-label" for="code">数字代码</label>
+    <label class="form-label" for="code">id</label>
     <input id="code" type="text"
       placeholder="例如：11" inputmode="numeric">
 
@@ -232,7 +232,7 @@ button {
 
     <label class="form-label" for="description">详细含义</label>
     <textarea id="description"
-      placeholder="填写这个代码对应的完整含义"></textarea>
+      placeholder="填写这个id对应的完整含义"></textarea>
 
     <div class="button-row">
       <button class="primary" onclick="saveEntry()"
@@ -249,7 +249,7 @@ button {
     <div class="count" id="count">共 0 个词条</div>
 
     <input id="search" class="search"
-      type="search" placeholder="搜索代码或词条名称">
+      type="search" placeholder="搜索id或词条名称">
 
     <div id="entries"></div>
   </section>
@@ -282,7 +282,7 @@ button {
 
     <p>
       即将把当前管理端的词典发布到在线库中。
-      请确认词典内容无误。
+      \n请确认词典内容无误。
     </p>
 
     <div id="publishPreview" class="status">
@@ -461,7 +461,7 @@ function saveEntry() {
   const description = $("description").value.trim();
 
   if (!/^\d+$/.test(code)) {
-    alert("数字代码必须是正整数形式的数字。");
+    alert("id必须是1～9为元素的正整数或组合。");
     return;
   }
 
@@ -475,7 +475,7 @@ function saveEntry() {
   );
 
   if (duplicate !== -1) {
-    alert("这个数字代码已经存在，请检查词典。");
+    alert("这个id已经存在，请检查词典。");
     return;
   }
 
@@ -496,9 +496,7 @@ function saveEntry() {
   resetForm();
   render();
 
-  $("formStatus").textContent =
-    "修改已暂存在当前页面，请记得导出 JSON。";
-}
+  
 
 function editEntry(index) {
   const item = entries[index];
@@ -517,7 +515,7 @@ function editEntry(index) {
 function deleteEntry(index) {
   const item = entries[index];
 
-  if (!confirm("确定删除代码 " + item.code +
+  if (!confirm("确定删除id " + item.code +
     "（" + item.name + "）吗？")) {
     return;
   }
@@ -526,10 +524,7 @@ function deleteEntry(index) {
   markUnpublished();
   resetForm();
   render();
-
-  $("formStatus").textContent =
-    "删除已暂存在当前页面，请记得导出 JSON。";
-}
+  
 
 function confirmLoadOnline() {
   if (hasUnpublishedChanges) {
@@ -694,7 +689,7 @@ function validateDictionary() {
   const codes = entries.map(item => item.code);
 
   if (new Set(codes).size !== codes.length) {
-    throw new Error("存在重复数字代码，请先检查。");
+    throw new Error("存在重复id，请先检查。");
   }
 
   for (const item of entries) {
@@ -704,7 +699,7 @@ function validateDictionary() {
       typeof item.name !== "string" ||
       !item.name.trim()
     ) {
-      throw new Error("存在无效词条，请检查词条代码和名称。");
+      throw new Error("存在无效词条，请检查词条id和名称。");
     }
   }
 
