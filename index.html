@@ -122,9 +122,8 @@ main {
   border-radius: 25px;
   border: 1px solid rgba(255, 255, 255, 0.72);
   box-shadow:
-    inset 0 1px 1px rgba(255,255,255,0.85),
-    inset 0 -1px 1px rgba(255,255,255,0.12),
-    0 10px 35px rgba(55,85,130,0.08);
+  inset 0 1px 1px rgba(255,255,255,0.72),
+  0 10px 35px rgba(55,85,130,0.08);
   backdrop-filter: blur(35px) saturate(190%);
   -webkit-backdrop-filter: blur(35px) saturate(190%);
 }
@@ -217,9 +216,8 @@ input:focus {
   cursor: pointer;
   border: 1px solid rgba(255,255,255,0.78);
   box-shadow:
-    inset 0 1px 1px rgba(255,255,255,0.95),
-    inset 0 -1px 1px rgba(255,255,255,0.18),
-    0 8px 25px rgba(0,0,0,0.045);
+  inset 0 1px 1px rgba(255,255,255,0.72),
+  0 8px 25px rgba(0,0,0,0.045);
   backdrop-filter: blur(32px) saturate(180%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
   transition: transform 0.2s ease;
@@ -282,8 +280,8 @@ input:focus {
   font-size: 14px;
   border: 1px solid rgba(255,255,255,0.78);
   box-shadow:
-    inset 0 1px 1px rgba(255,255,255,0.9),
-    0 8px 25px rgba(0,0,0,0.04);
+  inset 0 1px 1px rgba(255,255,255,0.72),
+  0 8px 25px rgba(0,0,0,0.04);
   backdrop-filter: blur(32px) saturate(180%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
 }
@@ -297,9 +295,8 @@ input:focus {
   margin-top: 20px;
   border: 1px solid rgba(255,255,255,0.85);
   box-shadow:
-    inset 0 1px 1px rgba(255,255,255,0.95),
-    inset 0 -1px 1px rgba(255,255,255,0.2),
-    0 12px 35px rgba(0,0,0,0.07);
+  inset 0 1px 1px rgba(255,255,255,0.72),
+  0 12px 35px rgba(0,0,0,0.07);
   backdrop-filter: blur(40px) saturate(190%);
   -webkit-backdrop-filter: blur(40px) saturate(190%);
 }
@@ -1261,7 +1258,7 @@ body::before {
   type="range"
   id="backgroundBlur"
   min="0"
-  max="30"
+  max="15"
   value="12"
 >
 </div>
@@ -1279,7 +1276,7 @@ body::before {
     type="range"
     id="uiBlur"
     min="0"
-    max="30"
+    max="15"
     value="12"
     tabindex="-1"
   >
