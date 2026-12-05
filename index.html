@@ -747,6 +747,23 @@ searchInput.addEventListener(
   searchDictionary
 );
 
+  
+document.querySelectorAll(".close-button").forEach(button => {
+  button.addEventListener("pointerdown", event => {
+    const rect = button.getBoundingClientRect();
+
+    button.style.setProperty(
+      "--touch-x",
+      (event.clientX - rect.left) + "px"
+    );
+
+    button.style.setProperty(
+      "--touch-y",
+      (event.clientY - rect.top) + "px"
+    );
+  });
+});
+
 loadDictionary();
 loadAppVersion();
 showUpdateNotice();
