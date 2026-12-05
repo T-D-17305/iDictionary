@@ -790,6 +790,23 @@ body.dark-mode .settings-heading button {
   border-color: rgba(0,0,0,0.65);
 }
 
+/* 修复滑轨形状 */
+#backgroundBlur {
+  height: 6px !important;
+  border-radius: 999px !important;
+  overflow: hidden;
+  background-color: rgba(120,120,120,0.16) !important;
+  background-image: linear-gradient(
+    to right,
+    #0087FF 0%,
+    #0087FF var(--progress, 0%),
+    transparent var(--progress, 0%),
+    transparent 100%
+  ) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
 </style>
 </head>
 
