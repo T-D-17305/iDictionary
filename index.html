@@ -523,6 +523,114 @@ footer {
   color: #747b87;
 }
 
+/* 深色模式 */
+body.dark-mode {
+  color: #f2f2f7;
+  background:
+    radial-gradient(
+      ellipse at 15% 8%,
+      rgba(255,255,255,0.07),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 90% 35%,
+      rgba(255,255,255,0.035),
+      transparent 45%
+    ),
+    #171719;
+}
+
+body.dark-mode header {
+  background: rgba(35,35,38,0.38);
+  border-bottom-color: rgba(255,255,255,0.08);
+}
+
+body.dark-mode .subtitle,
+body.dark-mode .hint,
+body.dark-mode .result-description,
+body.dark-mode .detail-description,
+body.dark-mode .status,
+body.dark-mode footer,
+body.dark-mode .version-info {
+  color: #a1a1aa;
+}
+
+body.dark-mode .search-box,
+body.dark-mode .result-card,
+body.dark-mode .empty,
+body.dark-mode .detail {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.16);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,0.12),
+    0 8px 25px rgba(0,0,0,0.12);
+}
+
+body.dark-mode input {
+  color: #f2f2f7;
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.18);
+}
+
+body.dark-mode input:focus {
+  background: rgba(255,255,255,0.12);
+  border-color: rgba(255,255,255,0.65);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.2);
+}
+
+body.dark-mode .result-name,
+body.dark-mode .search-box label,
+body.dark-mode .section-title,
+body.dark-mode .detail-name {
+  color: #f2f2f7;
+}
+
+body.dark-mode .code {
+  background: rgba(255,255,255,0.10);
+  color: #9fc2ff;
+  border-color: rgba(255,255,255,0.18);
+}
+
+body.dark-mode .arrow {
+  color: #a1a1aa;
+}
+
+body.dark-mode .close-button,
+body.dark-mode .settings-button,
+body.dark-mode .background-options button,
+body.dark-mode .upload-background,
+body.dark-mode #resetBackground,
+body.dark-mode .settings-heading button {
+  color: #c3d8ff;
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.18);
+}
+
+body.dark-mode .detail-code {
+  color: #9fc2ff;
+}
+
+body.dark-mode .background-settings-content {
+  color: #f2f2f7;
+  background: rgba(38,38,42,0.88);
+  border-color: rgba(255,255,255,0.16);
+}
+
+body.dark-mode .settings-label {
+  color: #b0b0b8;
+}
+
+body.dark-mode .update-modal-content {
+  background: rgba(38,38,42,0.95);
+}
+
+body.dark-mode .update-modal-content h2,
+body.dark-mode .update-modal-content h3,
+body.dark-mode .update-modal-content p,
+body.dark-mode .update-modal-content li {
+  color: #eeeeF2;
+}
+
 </style>
 </head>
 
@@ -1024,6 +1132,19 @@ backgroundPanel.addEventListener("click", event => {
     backgroundPanel.hidden = true;
   }
 });
+
+// 切换浅色背景
+document.getElementById("lightBackground")
+  .addEventListener("click", () => {
+    document.body.classList.remove("dark-mode");
+  });
+
+// 切换深色背景
+document.getElementById("darkBackground")
+  .addEventListener("click", () => {
+    document.body.classList.add("dark-mode");
+  });
+
 </script>
 
 </body>
