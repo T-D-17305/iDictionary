@@ -1,11 +1,9 @@
 {
-  "version": "0.5",
+  "version": "0.6",
   "updatedAt": "2026-12-05",
   "changelog": [
-    "优化eDitit词典状态栏显示功能",
-    "重新设计了iDictionary和eDitit图标，并修复了移动端显示问题",
-    "eDitit发布新词典新增指定版本号发布",
-    "",
-    ""
+    "iDictionary新增客制化主题功能",
+    "优化iDictionary和eDitit的UI风格"
   ]
 }
+
