@@ -911,10 +911,13 @@ body.dark-mode .settings-heading button {
   background: transparent !important;
 }
 
-/* 测试：暂时关闭滑块所有过渡动画 */
 .custom-slider .slider-thumb,
 .custom-slider.dragging .slider-thumb {
-  transition: none !important;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease !important;
+
   animation: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
