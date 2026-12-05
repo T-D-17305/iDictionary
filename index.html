@@ -1168,6 +1168,27 @@ body.dark-mode #confirmResetBackground {
   color: #FF383C;
 }
 
+/* 独立的自定义背景图片层 */
+body {
+  isolation: isolate;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -35px;
+  z-index: -1;
+  pointer-events: none;
+
+  background-image: var(--custom-background-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  filter: blur(var(--background-blur, 0px));
+  transform: scale(1.02);
+}
+
 </style>
 </head>
 
@@ -1709,7 +1730,6 @@ function saveBackgroundImage(image) {
   };
 }
 
-
 function applyBackgroundImage(image) {
   const oldUrl = document.body.dataset.backgroundUrl;
 
@@ -1721,13 +1741,23 @@ function applyBackgroundImage(image) {
 
   document.body.dataset.backgroundUrl = imageUrl;
 
+  document.body.style.setProperty(
+    "--custom-background-image",
+    "url('" + imageUrl + "')"
+  );
+
+  // 清除原先直接设置在页面上的背景图片
   [document.documentElement, document.body].forEach(element => {
-    element.style.backgroundImage = "url('" + imageUrl + "')";
-    element.style.backgroundSize = "cover";
-    element.style.backgroundPosition = "center";
-    element.style.backgroundAttachment = "scroll";
-    element.style.backgroundRepeat = "no-repeat";
+    element.style.backgroundImage = "";
+    element.style.backgroundSize = "";
+    element.style.backgroundPosition = "";
+    element.style.backgroundAttachment = "";
+    element.style.backgroundRepeat = "";
   });
+
+  // 应用当前模糊数值
+  const blurValue = document.getElementById("backgroundBlur").value;
+  document.body.style.setProperty("--background-blur", blurValue + "px");
 }
 
 backgroundImageInput.addEventListener("change", event => {
