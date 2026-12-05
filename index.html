@@ -702,9 +702,6 @@ body.dark-mode .settings-heading button {
   line-height: 1;
 }
 
-/* ===== Liquid Glass 背景模糊滑块 ===== */
-
-/* 滑轨主体 */
 #backgroundBlur {
   appearance: none;
   -webkit-appearance: none;
@@ -737,7 +734,6 @@ body.dark-mode .settings-heading button {
   box-shadow: none !important;
 }
 
-/* Safari 滑轨 */
 #backgroundBlur::-webkit-slider-runnable-track {
   height: 6px;
   border: none;
@@ -745,7 +741,6 @@ body.dark-mode .settings-heading button {
   background: transparent;
 }
 
-/* Safari 胶囊形滑块 */
 #backgroundBlur::-webkit-slider-thumb {
   appearance: none;
   -webkit-appearance: none;
@@ -765,14 +760,12 @@ body.dark-mode .settings-heading button {
     box-shadow 0.22s ease;
 }
 
-/* Safari 拖动状态 */
 #backgroundBlur:active::-webkit-slider-thumb {
   background: rgba(255,255,255,0.025);
   border: 0.5px solid rgba(0,0,0,0.65);
   box-shadow: 0 1px 4px rgba(0,0,0,0.035);
 }
 
-/* Firefox 滑轨 */
 #backgroundBlur::-moz-range-track {
   height: 6px;
   border: none;
@@ -780,7 +773,6 @@ body.dark-mode .settings-heading button {
   background: transparent;
 }
 
-/* Firefox 胶囊形滑块 */
 #backgroundBlur::-moz-range-thumb {
   width: 42px;
   height: 26px;
@@ -793,7 +785,6 @@ body.dark-mode .settings-heading button {
     0 2px 8px rgba(0,0,0,0.10);
 }
 
-/* Firefox 拖动状态 */
 #backgroundBlur:active::-moz-range-thumb {
   background: rgba(255,255,255,0.025);
   border-color: rgba(0,0,0,0.65);
@@ -811,7 +802,6 @@ body.dark-mode .settings-heading button {
   appearance: none !important;
 }
 
-/* 自定义滑块容器 */
 .custom-slider {
   position: relative;
   width: 100%;
@@ -821,7 +811,6 @@ body.dark-mode .settings-heading button {
   touch-action: none;
 }
 
-/* 灰色滑轨 */
 .slider-track {
   position: absolute;
   left: 0;
@@ -834,7 +823,6 @@ body.dark-mode .settings-heading button {
   overflow: hidden;
 }
 
-/* 蓝色进度 */
 .slider-progress {
   width: 40%;
   height: 100%;
@@ -842,7 +830,6 @@ body.dark-mode .settings-heading button {
   background: #0087FF;
 }
 
-/* 独立玻璃胶囊滑块 */
 .slider-thumb {
   position: absolute;
   left: 40%;
@@ -1781,21 +1768,18 @@ backgroundImageInput.addEventListener("change", event => {
 backgroundDBRequest.onsuccess = event => {
   const db = event.target.result;
 
-  // 恢复背景图片模糊数值
   const savedBackgroundBlur = localStorage.getItem("backgroundBlur");
 
   if (savedBackgroundBlur !== null) {
     blurSlider.value = savedBackgroundBlur;
   }
 
-  // 恢复界面 UI 模糊数值
   const savedUiBlur = localStorage.getItem("uiBlur");
 
   if (savedUiBlur !== null) {
     uiBlurSlider.value = savedUiBlur;
   }
 
-  // 恢复两个模糊效果
   document.body.style.setProperty(
     "--background-blur",
     blurSlider.value + "px"
@@ -1809,7 +1793,6 @@ backgroundDBRequest.onsuccess = event => {
   updateBlurTrack();
   updateUiBlurTrack();
 
-  // 读取之前保存的背景图片
   const transaction = db.transaction("background", "readonly");
   const request = transaction.objectStore("background").get("customImage");
 
