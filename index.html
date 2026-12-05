@@ -885,7 +885,6 @@ body.dark-mode .settings-heading button {
   box-shadow: 0 1px 4px rgba(0,0,0,0.035);
 }
 
-/* 隐形原生输入层：只负责接收触摸 */
 .custom-slider input[type="range"] {
   position: absolute;
   inset: 0;
@@ -901,7 +900,6 @@ body.dark-mode .settings-heading button {
   pointer-events: none;
 }
 
-/* 禁止滑块及其容器出现 Safari 原生触摸高光 */
 .custom-slider,
 .custom-slider *,
 .slider-thumb {
@@ -910,7 +908,6 @@ body.dark-mode .settings-heading button {
   outline: none !important;
 }
 
-/* 禁止滑块获得焦点时出现额外高光 */
 .custom-slider input:focus {
   outline: none !important;
   box-shadow: none !important;
@@ -928,7 +925,6 @@ body.dark-mode .settings-heading button {
   -webkit-tap-highlight-color: transparent !important;
 }
 
-/* 拖动时的玻璃质感 */
 .custom-slider.dragging .slider-thumb {
   background: rgba(255,255,255,0.06) !important;
   border: 0.5px solid rgba(0,0,0,0.65) !important;
@@ -937,7 +933,6 @@ body.dark-mode .settings-heading button {
     0 1px 4px rgba(0,0,0,0.035) !important;
 }
 
-/* 背景设置面板关闭按钮 */
 .settings-heading button {
   width: 46px;
   height: 46px;
@@ -960,7 +955,6 @@ body.dark-mode .settings-heading button {
   -webkit-backdrop-filter: blur(24px) saturate(180%);
 }
 
-/* 浅色、深色、相册选择、恢复默认：统一胶囊形 */
 .background-options button,
 .upload-background,
 #resetBackground {
@@ -984,7 +978,6 @@ body.dark-mode .settings-heading button {
   cursor: pointer;
 }
 
-/* 恢复默认按钮：红色文字 */
 #resetBackground {
   color: #FF383C;
   font-size: 15px;
@@ -1011,31 +1004,26 @@ body.dark-mode #resetBackground {
     inset -1px 0 0 rgba(255,255,255,0.035) !important;
 }
 
-/* 深色模式：移除按钮底部和过强的内部高光 */
 body.dark-mode button,
 body.dark-mode .upload-background {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 深色模式：恢复默认背景始终保持红色 */
 body.dark-mode #resetBackground {
   color: #FF383C !important;
 }
 
-/* 深色模式：关闭按钮保持通透 */
 body.dark-mode .settings-heading button {
   background: rgba(255,255,255,0.045) !important;
   color: rgba(255,255,255,0.88);
 }
 
-/* 深色模式：设置面板按钮降低背景亮度 */
 body.dark-mode .background-options button,
 body.dark-mode .upload-background,
 body.dark-mode #resetBackground {
   background: rgba(255,255,255,0.055) !important;
 }
 
-/* 深色模式：滑块采用极细顶部高光 */
 body.dark-mode .slider-thumb {
   border: 1px solid rgba(255,255,255,0.10) !important;
   background: rgba(255,255,255,0.06) !important;
@@ -1046,7 +1034,6 @@ body.dark-mode .slider-thumb {
     inset -1px 0 0 rgba(255,255,255,0.025) !important;
 }
 
-/* 深色模式：拖动时保持轻微透明 */
 body.dark-mode .custom-slider.dragging .slider-thumb {
   background: rgba(255,255,255,0.025) !important;
   border-color: rgba(255,255,255,0.18) !important;
@@ -1057,7 +1044,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
     inset -1px 0 0 rgba(255,255,255,0.02) !important;
 }
 
-/* 恢复默认背景确认弹窗 */
 .confirm-overlay {
   position: fixed;
   inset: 0;
@@ -1075,7 +1061,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   display: none;
 }
 
-/* 弹窗主体：浅色 Liquid Glass */
 .confirm-dialog {
   width: 100%;
   max-width: 340px;
@@ -1132,7 +1117,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   color: #FF383C;
 }
 
-/* 深色 Liquid Glass */
 body.dark-mode .confirm-dialog {
   background: rgba(35, 35, 38, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.10);
@@ -1164,7 +1148,6 @@ body.dark-mode #confirmResetBackground {
   color: #FF383C;
 }
 
-/* 独立的自定义背景图片层 */
 body {
   isolation: isolate;
 }
@@ -1185,12 +1168,17 @@ body::before {
   transform: scale(1.02);
 }
 
-/* 主页 UI 独立模糊控制 */
 .search-box,
 .result-card,
 .detail {
   backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
   -webkit-backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
+}
+
+button,
+.upload-background {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 </style>
