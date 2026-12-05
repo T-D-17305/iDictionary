@@ -895,6 +895,22 @@ body.dark-mode .settings-heading button {
   pointer-events: none;
 }
 
+/* 禁止滑块及其容器出现 Safari 原生触摸高光 */
+.custom-slider,
+.custom-slider *,
+.slider-thumb {
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-touch-callout: none;
+  outline: none !important;
+}
+
+/* 禁止滑块获得焦点时出现额外高光 */
+.custom-slider input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
 </style>
 </head>
 
