@@ -1544,6 +1544,84 @@ document.addEventListener("visibilitychange", () => {
 <script>
 const backgroundPanel = document.getElementById("backgroundSettingsPanel");
 
+// 自定义背景图片：IndexedDB 本地存储
+const backgroundImageInput = document.getElementById("backgroundImageInput");
+
+const backgroundDBRequest = indexedDB.open("iDictionarySettings", 1);
+
+backgroundDBRequest.onupgradeneeded = event => {
+  const db = event.target.result;
+
+  if (!db.objectStoreNames.contains("background")) {
+    db.createObjectStore("background");
+  }
+};
+
+function saveBackgroundImage(image) {
+  const db = backgroundDBRequest.result;
+
+  const transaction = db.transaction("background", "readwrite");
+  transaction.objectStore("background").put(image, "customImage");
+
+  transaction.oncomplete = () => {
+    applyBackgroundImage(image);
+  };
+}
+
+function applyBackgroundImage(image) {
+  const oldUrl = document.body.dataset.backgroundUrl;
+
+  if (oldUrl) {
+    URL.revokeObjectURL(oldUrl);
+  }
+
+  const imageUrl = URL.createObjectURL(image);
+
+  document.body.dataset.backgroundUrl = imageUrl;
+
+  document.body.style.backgroundImage =
+    "url('" + imageUrl + "')";
+
+  document.body.style.backgroundSize = "cover";
+  document.body.style.backgroundPosition = "center";
+  document.body.style.backgroundAttachment = "fixed";
+  document.body.style.backgroundRepeat = "no-repeat";
+}
+
+backgroundImageInput.addEventListener("change", event => {
+  const image = event.target.files[0];
+
+  if (!image) return;
+
+  if (!image.type.startsWith("image/")) {
+    alert("请选择有效的图片文件。");
+    return;
+  }
+
+  saveBackgroundImage(image);
+
+  event.target.value = "";
+});
+
+// 打开数据库后，恢复之前保存的图片
+backgroundDBRequest.onsuccess = event => {
+  const db = event.target.result;
+
+  const transaction = db.transaction("background", "readonly");
+  const request = transaction.objectStore("background").get("customImage");
+
+  request.onsuccess = () => {
+    if (request.result) {
+      applyBackgroundImage(request.result);
+    }
+  };
+};
+
+backgroundDBRequest.onerror = () => {
+  console.error("背景图片数据库打开失败");
+};
+
+
 
 const blurSlider = document.getElementById("backgroundBlur");
 const blurThumb = document.getElementById("blurThumb");
@@ -1561,18 +1639,12 @@ function updateBlurTrack() {
   blurProgress.style.width = progress + "%";
 }
 
-blurSlider.addEventListener("pointerdown", () => {
-  sliderContainer.classList.add("dragging");
-});
-
 function stopSliderDragging() {
   sliderContainer.classList.remove("dragging");
 }
 
-
 blurThumb.addEventListener("pointerdown", event => {
   event.preventDefault();
-
   sliderContainer.classList.add("dragging");
   blurThumb.setPointerCapture(event.pointerId);
 });
@@ -1596,14 +1668,13 @@ blurThumb.addEventListener("pointermove", event => {
   }));
 });
 
-function stopSliderDragging() {
-  sliderContainer.classList.remove("dragging");
-}
-
 blurThumb.addEventListener("pointerup", stopSliderDragging);
 blurThumb.addEventListener("pointercancel", stopSliderDragging);
 
+blurSlider.addEventListener("input", updateBlurTrack);
+
 updateBlurTrack();
+
 
 blurSlider.addEventListener("input", updateBlurTrack);
 updateBlurTrack();
