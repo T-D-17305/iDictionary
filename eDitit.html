@@ -222,7 +222,7 @@ button {
   <section class="panel">
     <div class="panel-title" id="formTitle">新增词条</div>
 
-    <label class="form-label" for="code">id</label>
+    <label class="form-label" for="code">ID</label>
     <input id="code" type="text"
       placeholder="例如：11" inputmode="numeric">
 
@@ -249,7 +249,7 @@ button {
     <div class="count" id="count">共 0 个词条</div>
 
     <input id="search" class="search"
-      type="search" placeholder="搜索id或词条名称">
+      type="search" placeholder="搜索ID或词条名称">
 
     <div id="entries"></div>
   </section>
@@ -461,7 +461,7 @@ function saveEntry() {
   const description = $("description").value.trim();
 
   if (!/^\d+$/.test(code)) {
-    alert("id必须是1～9为元素的正整数或组合。");
+    alert("ID必须是1～9为元素的正整数或组合。");
     return;
   }
 
@@ -475,7 +475,7 @@ function saveEntry() {
   );
 
   if (duplicate !== -1) {
-    alert("这个id已经存在，请检查词典。");
+    alert("这个ID已经存在，请检查词典。");
     return;
   }
 
@@ -515,7 +515,7 @@ function editEntry(index) {
 function deleteEntry(index) {
   const item = entries[index];
 
-  if (!confirm("确定删除id " + item.code +
+  if (!confirm("确定删除ID " + item.code +
     "（" + item.name + "）吗？")) {
     return;
   }
@@ -690,7 +690,7 @@ function validateDictionary() {
   const codes = entries.map(item => item.code);
 
   if (new Set(codes).size !== codes.length) {
-    throw new Error("存在重复id，请先检查。");
+    throw new Error("存在重复ID，请先检查。");
   }
 
   for (const item of entries) {
@@ -700,7 +700,7 @@ function validateDictionary() {
       typeof item.name !== "string" ||
       !item.name.trim()
     ) {
-      throw new Error("存在无效词条，请检查词条id和名称。");
+      throw new Error("存在无效词条，请检查词条ID和内容。");
     }
   }
 
@@ -754,7 +754,7 @@ async function publishDictionary() {
   const token = $("githubToken").value.trim();
 
   if (!token) {
-    alert("请先输入 GitHub Token。");
+    alert("请先输入 Passkey");
     return;
   }
 
