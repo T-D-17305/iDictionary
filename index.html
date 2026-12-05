@@ -1843,12 +1843,15 @@ blurThumb.addEventListener("pointermove", event => {
 blurThumb.addEventListener("pointerup", stopSliderDragging);
 blurThumb.addEventListener("pointercancel", stopSliderDragging);
 
-blurSlider.addEventListener("input", updateBlurTrack);
+blurSlider.addEventListener("input", () => {
+  updateBlurTrack();
 
-updateBlurTrack();
+  document.body.style.setProperty(
+    "--background-blur",
+    blurSlider.value + "px"
+  );
+});
 
-
-blurSlider.addEventListener("input", updateBlurTrack);
 updateBlurTrack();
 
 document.getElementById("openBackgroundSettings")
