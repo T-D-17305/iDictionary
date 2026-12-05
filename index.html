@@ -864,7 +864,9 @@ body.dark-mode .settings-heading button {
     background 0.22s ease,
     border-color 0.22s ease,
     box-shadow 0.22s ease;
-  pointer-events: none;
+  		pointer-events: auto;
+		touch-action: none;
+		cursor: grab;
   z-index: 2;
 }
 
@@ -890,6 +892,7 @@ body.dark-mode .settings-heading button {
   z-index: 3;
   appearance: none;
   -webkit-appearance: none;
+  pointer-events: none;
 }
 
 </style>
@@ -952,13 +955,13 @@ body.dark-mode .settings-heading button {
 
   <div class="slider-thumb" id="blurThumb"></div>
 
-  <input
-    type="range"
-    id="backgroundBlur"
-    min="0"
-    max="30"
-    value="12"
-  >
+<input
+  type="range"
+  id="backgroundBlur"
+  min="0"
+  max="30"
+  value="12"
+>
 </div>
 
 <button type="button" id="resetBackground">
@@ -1405,8 +1408,6 @@ function updateBlurTrack() {
   blurProgress.style.width = progress + "%";
 }
 
-blurSlider.addEventListener("input", updateBlurTrack);
-
 blurSlider.addEventListener("pointerdown", () => {
   sliderContainer.classList.add("dragging");
 });
@@ -1415,8 +1416,39 @@ function stopSliderDragging() {
   sliderContainer.classList.remove("dragging");
 }
 
-window.addEventListener("pointerup", stopSliderDragging);
-window.addEventListener("pointercancel", stopSliderDragging);
+
+blurThumb.addEventListener("pointerdown", event => {
+  event.preventDefault();
+
+  sliderContainer.classList.add("dragging");
+  blurThumb.setPointerCapture(event.pointerId);
+});
+
+blurThumb.addEventListener("pointermove", event => {
+  if (!blurThumb.hasPointerCapture(event.pointerId)) return;
+
+  const rect = sliderContainer.getBoundingClientRect();
+  const progress = Math.max(
+    0,
+    Math.min(1, (event.clientX - rect.left) / rect.width)
+  );
+
+  const min = Number(blurSlider.min);
+  const max = Number(blurSlider.max);
+
+  blurSlider.value = Math.round(min + progress * (max - min));
+
+  blurSlider.dispatchEvent(new Event("input", {
+    bubbles: true
+  }));
+});
+
+function stopSliderDragging() {
+  sliderContainer.classList.remove("dragging");
+}
+
+blurThumb.addEventListener("pointerup", stopSliderDragging);
+blurThumb.addEventListener("pointercancel", stopSliderDragging);
 
 updateBlurTrack();
 
