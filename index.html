@@ -724,113 +724,16 @@ body.dark-mode .settings-heading button {
   line-height: 1;
 }
 
-#backgroundBlur {
-  appearance: none;
-  -webkit-appearance: none;
-
-  display: block;
-  width: 100%;
-  height: 26px;
-  margin: 15px 0;
-  padding: 0;
-
-  border: none;
-  border-radius: 999px;
-  outline: none;
-
-  overflow: visible !important;
-
-  background: transparent !important;
-  background-image: linear-gradient(
-    to right,
-    #0087FF 0%,
-    #0087FF var(--progress, 0%),
-    rgba(120,120,120,0.16) var(--progress, 0%),
-    rgba(120,120,120,0.16) 100%
-  ) !important;
-
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 6px;
-
-  box-shadow: none !important;
-}
-
-#backgroundBlur::-webkit-slider-runnable-track {
-  height: 6px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-}
-
-#backgroundBlur::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 42px;
-  height: 26px;
-  margin-top: -10px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.24);
-  border: 0.5px solid rgba(0,0,0,0.22);
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,0.9),
-    0 2px 8px rgba(0,0,0,0.10);
-  transition:
-    transform 0.22s ease,
-    background 0.22s ease,
-    border-color 0.22s ease,
-    box-shadow 0.22s ease;
-}
-
-#backgroundBlur:active::-webkit-slider-thumb {
-  background: rgba(255,255,255,0.025);
-  border: 0.5px solid rgba(0,0,0,0.65);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.035);
-}
-
-#backgroundBlur::-moz-range-track {
-  height: 6px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-}
-
-#backgroundBlur::-moz-range-thumb {
-  width: 42px;
-  height: 26px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.24);
-  border: 0.5px solid rgba(0,0,0,0.22);
-
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,0.9),
-    0 2px 8px rgba(0,0,0,0.10);
-}
-
-#backgroundBlur:active::-moz-range-thumb {
-  background: rgba(255,255,255,0.025);
-  border-color: rgba(0,0,0,0.65);
-}
-
-#backgroundBlur::-webkit-slider-thumb {
-  width: 42px !important;
-  min-width: 42px !important;
-  max-width: 42px !important;
-  height: 26px !important;
-  min-height: 26px !important;
-  max-height: 26px !important;
-  margin-top: -10px !important;
-  -webkit-appearance: none !important;
-  appearance: none !important;
-}
-
 .custom-slider {
   position: relative;
-  width: 100%;
-  height: 34px;
   display: flex;
   align-items: center;
+  width: 100%;
+  height: 34px;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  outline: none;
 }
 
 .slider-track {
@@ -858,7 +761,7 @@ body.dark-mode .settings-heading button {
   top: 50%;
   width: 42px;
   height: 26px;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(1);
   border-radius: 999px;
   background: rgba(255,255,255,0.24);
   border: 0.5px solid rgba(0,0,0,0.22);
@@ -866,21 +769,25 @@ body.dark-mode .settings-heading button {
     inset 0 1px 2px rgba(255,255,255,0.9),
     0 2px 8px rgba(0,0,0,0.10);
   transition:
-    width 0.22s ease,
-    height 0.22s ease,
+    transform 0.18s ease,
     background 0.22s ease,
     border-color 0.22s ease,
     box-shadow 0.22s ease;
-  		pointer-events: auto;
-		touch-action: none;
-		cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
   z-index: 2;
+  will-change: left;
 }
 
 .custom-slider.dragging .slider-thumb {
+  transform: translate(-50%, -50%) scale(1.12);
   background: rgba(255,255,255,0.06);
   border-color: rgba(0,0,0,0.65);
-  box-shadow: 0 1px 4px rgba(0,0,0,0.035);
+  box-shadow:
+    inset 0 0 1px rgba(255,255,255,0.25),
+    0 1px 4px rgba(0,0,0,0.035);
+  cursor: grabbing;
 }
 
 .custom-slider input[type="range"] {
@@ -898,39 +805,10 @@ body.dark-mode .settings-heading button {
   pointer-events: none;
 }
 
-.custom-slider,
-.custom-slider *,
-.slider-thumb {
-  -webkit-tap-highlight-color: transparent !important;
-  -webkit-touch-callout: none;
-  outline: none !important;
-}
-
 .custom-slider input:focus {
   outline: none !important;
   box-shadow: none !important;
   background: transparent !important;
-}
-
-.custom-slider .slider-thumb,
-.custom-slider.dragging .slider-thumb {
-  transition:
-  background-color 0.25s ease,
-  border-color 0.25s ease,
-  box-shadow 0.25s ease,
-  scale 0.22s ease !important;
-  animation: none !important;
-  -webkit-tap-highlight-color: transparent !important;
-}
-
-.custom-slider.dragging .slider-thumb {
-  background: rgba(255,255,255,0.06) !important;
-  border: 0.5px solid rgba(0,0,0,0.65) !important;
-  box-shadow:
-    inset 0 0 1px rgba(255,255,255,0.25),
-    0 1px 4px rgba(0,0,0,0.035) !important;
-    scale: 1.12;
-		transform: translate(-50%, -50%);
 }
 
 .settings-heading button {
@@ -1025,23 +903,21 @@ body.dark-mode #resetBackground {
 }
 
 body.dark-mode .slider-thumb {
-  border: 1px solid rgba(255,255,255,0.10) !important;
-  background: rgba(255,255,255,0.06) !important;
-
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.06);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.42),
     inset 1px 0 0 rgba(255,255,255,0.025),
-    inset -1px 0 0 rgba(255,255,255,0.025) !important;
+    inset -1px 0 0 rgba(255,255,255,0.025);
 }
 
 body.dark-mode .custom-slider.dragging .slider-thumb {
-  background: rgba(255,255,255,0.025) !important;
-  border-color: rgba(255,255,255,0.18) !important;
-
+  background: rgba(255,255,255,0.025);
+  border-color: rgba(255,255,255,0.18);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.32),
     inset 1px 0 0 rgba(255,255,255,0.02),
-    inset -1px 0 0 rgba(255,255,255,0.02) !important;
+    inset -1px 0 0 rgba(255,255,255,0.02);
 }
 
 .confirm-overlay {
@@ -1914,19 +1790,24 @@ function createSliderController(config) {
     localStorage.setItem(config.storageKey, input.value);
   }
 
-  function setValue(value) {
-    const min = Number(input.min);
-    const max = Number(input.max);
-    const number = Number(value);
+function setValue(value) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const number = Number(value);
 
-    if (!Number.isFinite(number)) return;
+  if (!Number.isFinite(number)) return;
 
-    input.value = String(
-      Math.max(min, Math.min(max, number))
-    );
+  input.value = String(
+    Math.max(min, Math.min(max, number))
+  );
 
-    syncValue();
-  }
+  updateVisuals();
+
+  document.body.style.setProperty(
+    config.cssVariable,
+    input.value + "px"
+  );
+}
 
   input.addEventListener("input", syncValue);
 
