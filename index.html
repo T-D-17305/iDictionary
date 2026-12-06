@@ -778,7 +778,7 @@ body.dark-mode .settings-heading button {
 }
 
 .slider-thumb.pulse {
-  animation: sliderPulse 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sliderPulse 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 
@@ -1853,7 +1853,7 @@ function createSliderController(config) {
     pulseTimer = setTimeout(() => {
       thumb.classList.remove("pulse");
       pulseTimer = null;
-    }, 200);
+    }, 420);
   }
 
   function scheduleIdlePulse() {
@@ -1914,14 +1914,13 @@ function createSliderController(config) {
     }));
   });
 
-  function stopDragging() {
-    if (!pointerActive) return;
+	function stopDragging() {
+  if (!pointerActive) return;
 
-    pointerActive = false;
-    clearTimeout(idleTimer);
-    clearPulse();
-    container.classList.remove("dragging");
-  }
+  pointerActive = false;
+  clearTimeout(idleTimer);
+  container.classList.remove("dragging");
+	}
 
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
