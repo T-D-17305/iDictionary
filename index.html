@@ -440,12 +440,7 @@ footer {
   width: 100%;
   margin-top: 20px;
   padding: 12px;
-  border: 1px solid rgba(255,255,255,0.8);
-  border-radius: 14px;
-  background: rgba(37,99,235,0.9);
-  color: white;
   font-size: 15px;
-  cursor: pointer;
 }
 
 .background-settings {
@@ -457,8 +452,6 @@ footer {
   justify-content: center;
   padding: 20px;
   background: rgba(0,0,0,0.20);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .background-settings[hidden] {
@@ -1058,8 +1051,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   justify-content: center;
   padding: 24px;
   background: rgba(0, 0, 0, 0.38);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .confirm-overlay[hidden] {
@@ -1186,6 +1177,53 @@ button,
   user-select: none;
 }
 
+.app-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.glass-button {
+  border: 1px solid rgba(255,255,255,0.75);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.38);
+  color: var(--button-text, var(--text));
+
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.85),
+    0 3px 10px rgba(0,0,0,0.04);
+
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+body.dark-mode .glass-button {
+  border-color: rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.055);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.42),
+    inset 1px 0 0 rgba(255,255,255,0.035),
+    inset -1px 0 0 rgba(255,255,255,0.035);
+}
+
+.blue-button {
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: 999px;
+  background: #0087FF;
+  color: #ffffff;
+
+    inset 0 1px 2px rgba(255,255,255,0.42),
+    0 3px 10px rgba(0,0,0,0.08);
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
 </style>
 </head>
 
@@ -1305,7 +1343,7 @@ button,
 
 <main>
   <div class="search-box">
-    <label for="searchInput">搜索词典</label>
+    <label for="searchInput">搜索词条</label>
 
     <input
       id="searchInput"
@@ -1337,32 +1375,32 @@ button,
   <div class="results" id="results"></div>
 
   <div class="status" id="status">
-    正在连接词典数据……
+    正在同步词典数据……
   </div>
 </main>
 
 <footer>
   <div>iDictionary · Designed by T from FishTank 1</div>
   <div class="version-info">
-    客户端版本：<span id="appVersion">读取中…</span>
+    客户端版本：<span id="appVersion">正在读取…</span>
   </div>
   <div class="version-info">
-    词典版本：<span id="dictionaryVersion">读取中…</span>
+    词典版本：<span id="dictionaryVersion">正在读取…</span>
   </div>
 </footer>
 
   <div id="updateModal" class="update-modal" hidden>
   <div class="update-modal-content">
-    <h2>客户端已更新</h2>
+    <h2>iDictionary已完成更新</h2>
 
     <p id="updateVersion"></p>
 
     <h3>更新内容</h3>
     <ul id="updateChangelog"></ul>
 
-    <button id="closeUpdateModal" type="button">
-      我知道了
-    </button>
+    <button id="closeUpdateModal" class="app-button blue-button" type="button">
+  		确认
+		</button>
   </div>
 </div>
 
@@ -2032,11 +2070,6 @@ document.getElementById("cancelResetBackground").addEventListener("click", () =>
   closeResetConfirm();
 });
 
-resetConfirmOverlay.addEventListener("click", event => {
-  if (event.target === resetConfirmOverlay) {
-    closeResetConfirm();
-  }
-});
 
 document.getElementById("confirmResetBackground").addEventListener("click", () => {
   const oldUrl = document.body.dataset.backgroundUrl;
