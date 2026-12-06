@@ -1214,18 +1214,37 @@ body.dark-mode .glass-button {
     inset -1px 0 0 rgba(255,255,255,0.035);
 }
 
-.blue-button {
-  border: 1px solid rgba(255,255,255,0.28);
-  border-radius: 999px;
-  background: #0087FF;
-  color: #ffffff;
-
     inset 0 1px 2px rgba(255,255,255,0.42),
     0 3px 10px rgba(0,0,0,0.08);
 
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+
+.blue-button {
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: 999px;
+  background: #0087FF;
+  color: #ffffff;
+
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,0.20),
+    0 3px 10px rgba(0,0,0,0.08);
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+body.dark-mode .blue-button {
+  background: #0087FF;
+  color: #ffffff;
+  border-color: rgba(255,255,255,0.28);
+
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,0.20),
+    0 3px 10px rgba(0,0,0,0.08);
+}
+
 </style>
 </head>
 
