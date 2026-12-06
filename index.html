@@ -1802,6 +1802,7 @@ function createSliderController(config) {
   let lastY = 0;
   let pointerActive = false;
   let pulsePlayed = false;
+  let releaseTimer = null;
 
   function updateVisuals() {
     const min = Number(input.min);
@@ -1874,7 +1875,8 @@ function createSliderController(config) {
 
     clearTimeout(idleTimer);
     clearPulse();
-
+    
+    clearTimeout(releaseTimer);
     pointerActive = true;
     pulsePlayed = false;
     lastX = event.clientX;
@@ -1924,11 +1926,19 @@ function createSliderController(config) {
   clearTimeout(idleTimer);
 
   if (!pulsePlayed) {
-  		triggerPulse();
-	}
+    triggerPulse();
+  }
 
-  container.classList.remove("dragging");
+  if (thumb.classList.contains("pulse")) {
+    releaseTimer = setTimeout(() => {
+      container.classList.remove("dragging");
+      releaseTimer = null;
+    }, 460);
+  } else {
+    container.classList.remove("dragging");
+  }
 }
+  
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
 
