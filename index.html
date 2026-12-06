@@ -1372,14 +1372,9 @@ body.dark-mode .blue-button {
     <input
       id="searchInput"
       type="search"
-      placeholder="输入ID或中文含义"
+      placeholder="搜索ID或中文含义"
       autocomplete="off"
     >
-
-    <div class="hint">
-      支持ID → 含义，也支持含义 → ID
-    </div>
-  </div>
 
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
@@ -1502,7 +1497,7 @@ function showDetail(item) {
     item.name;
 
   document.getElementById("detailDescription").textContent =
-    item.description || "详细说明待补充";
+    item.description || "暂时没有详细说明";
 
   document.getElementById("detail").style.display =
     "block";
@@ -1584,7 +1579,7 @@ async function loadDictionary() {
     );
 
     if (dictionary.length === 0) {
-      throw new Error("词典中没有有效词条");
+      throw new Error("未在词典中找到有效词条");
     }
         document.getElementById("dictionaryVersion").textContent =
       data.version || "未知";
@@ -1598,7 +1593,7 @@ async function loadDictionary() {
   } catch (error) {
     console.error(error);
 
-    resultTitle.textContent = "词典加载失败";
+    resultTitle.textContent = "词典暂时无法加载";
 
     results.replaceChildren();
 
@@ -1624,15 +1619,15 @@ async function loadDictionary() {
     );
 
     if (!response.ok) {
-      throw new Error("版本文件加载失败");
+      throw new Error("版本文件暂时无法加载");
     }
 
     const data = await response.json();
 
     versionElement.textContent = data.version || "未知";
   } catch (error) {
-    console.error("客户端版本读取失败：", error);
-    versionElement.textContent = "暂不可用";
+    console.error("客户端版本暂时无法读取：", error);
+    versionElement.textContent = "暂时不可用";
   }
 }
 
@@ -1646,7 +1641,7 @@ async function showUpdateNotice() {
     );
 
     if (!response.ok) {
-      throw new Error("更新日志读取失败");
+      throw new Error("更新日志暂时无法读取");
     }
 
     const data = await response.json();
@@ -1689,7 +1684,7 @@ async function showUpdateNotice() {
     );
 
   } catch (error) {
-    console.error("更新日志显示失败：", error);
+    console.error("更新日志暂时无法显示：", error);
   }
 }
 
@@ -1881,7 +1876,7 @@ backgroundImageInput.addEventListener("change", event => {
   if (!image) return;
 
   if (!image.type.startsWith("image/")) {
-    alert("请选择有效的图片文件。");
+    alert("请选择有效的图片或文件。");
     return;
   }
 
@@ -1891,35 +1886,127 @@ backgroundImageInput.addEventListener("change", event => {
 });
 
 
+function createSliderController(config) {
+  const input = document.getElementById(config.inputId);
+  const container = document.getElementById(config.containerId);
+  const thumb = document.getElementById(config.thumbId);
+  const progressBar = document.getElementById(config.progressId);
+
+  function updateVisuals() {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const value = Number(input.value);
+
+    const progress = ((value - min) / (max - min)) * 100;
+
+    thumb.style.left = progress + "%";
+    progressBar.style.width = progress + "%";
+  }
+
+  function syncValue() {
+    updateVisuals();
+
+    document.body.style.setProperty(
+      config.cssVariable,
+      input.value + "px"
+    );
+
+    localStorage.setItem(config.storageKey, input.value);
+  }
+
+  function setValue(value) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return;
+
+    input.value = String(
+      Math.max(min, Math.min(max, number))
+    );
+
+    syncValue();
+  }
+
+  input.addEventListener("input", syncValue);
+
+  thumb.addEventListener("pointerdown", event => {
+    event.preventDefault();
+
+    container.classList.add("dragging");
+    thumb.setPointerCapture(event.pointerId);
+  });
+
+  thumb.addEventListener("pointermove", event => {
+    if (!thumb.hasPointerCapture(event.pointerId)) return;
+
+    const rect = container.getBoundingClientRect();
+
+    const progress = Math.max(
+      0,
+      Math.min(1, (event.clientX - rect.left) / rect.width)
+    );
+
+    const min = Number(input.min);
+    const max = Number(input.max);
+
+    input.value = String(min + progress * (max - min));
+
+    input.dispatchEvent(new Event("input", {
+      bubbles: true
+    }));
+  });
+
+  function stopDragging() {
+    container.classList.remove("dragging");
+  }
+
+  thumb.addEventListener("pointerup", stopDragging);
+  thumb.addEventListener("pointercancel", stopDragging);
+
+    updateVisuals();
+
+  return { setValue };
+}
+
+
+const sliderControllers = [
+  createSliderController({
+    containerId: "blurSlider",
+    inputId: "backgroundBlur",
+    thumbId: "blurThumb",
+    progressId: "blurProgress",
+    storageKey: "backgroundBlur",
+    cssVariable: "--background-blur"
+  }),
+
+  createSliderController({
+    containerId: "uiBlurSlider",
+    inputId: "uiBlur",
+    thumbId: "uiBlurThumb",
+    progressId: "uiBlurProgress",
+    storageKey: "uiBlur",
+    cssVariable: "--ui-blur"
+  })
+];
+
+
 backgroundDBRequest.onsuccess = event => {
   const db = event.target.result;
 
-  const savedBackgroundBlur = localStorage.getItem("backgroundBlur");
+  const savedBackgroundBlur =
+    localStorage.getItem("backgroundBlur");
+
+  const savedUiBlur =
+    localStorage.getItem("uiBlur");
 
   if (savedBackgroundBlur !== null) {
-    blurSlider.value = savedBackgroundBlur;
+    sliderControllers[0].setValue(savedBackgroundBlur);
   }
-
-  const savedUiBlur = localStorage.getItem("uiBlur");
 
   if (savedUiBlur !== null) {
-    uiBlurSlider.value = savedUiBlur;
+    sliderControllers[1].setValue(savedUiBlur);
   }
-  localStorage.setItem("backgroundBlur", blurSlider.value);
-  localStorage.setItem("uiBlur", uiBlurSlider.value);
-  
-  document.body.style.setProperty(
-    "--background-blur",
-    blurSlider.value + "px"
-  );
-
-  document.body.style.setProperty(
-    "--ui-blur",
-    uiBlurSlider.value + "px"
-  );
-
-  updateBlurTrack();
-  updateUiBlurTrack();
 
   const transaction = db.transaction("background", "readonly");
   const request = transaction.objectStore("background").get("customImage");
@@ -1931,129 +2018,10 @@ backgroundDBRequest.onsuccess = event => {
   };
 };
 
-
 backgroundDBRequest.onerror = () => {
   console.error("背景图片数据库打开失败");
 };
 
-
-const blurSlider = document.getElementById("backgroundBlur");
-const blurThumb = document.getElementById("blurThumb");
-const blurProgress = document.getElementById("blurProgress");
-const sliderContainer = document.getElementById("blurSlider");
-
-function updateBlurTrack() {
-  const min = Number(blurSlider.min);
-  const max = Number(blurSlider.max);
-  const value = Number(blurSlider.value);
-
-  const progress = ((value - min) / (max - min)) * 100;
-
-  blurThumb.style.left = progress + "%";
-  blurProgress.style.width = progress + "%";
-}
-
-function stopSliderDragging() {
-  sliderContainer.classList.remove("dragging");
-}
-
-blurThumb.addEventListener("pointerdown", event => {
-  event.preventDefault();
-  sliderContainer.classList.add("dragging");
-  blurThumb.setPointerCapture(event.pointerId);
-});
-
-blurThumb.addEventListener("pointermove", event => {
-  if (!blurThumb.hasPointerCapture(event.pointerId)) return;
-
-  const rect = sliderContainer.getBoundingClientRect();
-  const progress = Math.max(
-    0,
-    Math.min(1, (event.clientX - rect.left) / rect.width)
-  );
-
-  const min = Number(blurSlider.min);
-  const max = Number(blurSlider.max);
-
-  blurSlider.value = Math.round(min + progress * (max - min));
-
-  blurSlider.dispatchEvent(new Event("input", {
-    bubbles: true
-  }));
-});
-
-blurThumb.addEventListener("pointerup", stopSliderDragging);
-blurThumb.addEventListener("pointercancel", stopSliderDragging);
-
-blurSlider.addEventListener("input", () => {
-  updateBlurTrack();
-
-  document.body.style.setProperty(
-    "--background-blur",
-    blurSlider.value + "px"
-  );
-
-  localStorage.setItem("backgroundBlur", blurSlider.value);
-});
-
-updateBlurTrack();
-
-const uiBlurSlider = document.getElementById("uiBlur");
-const uiBlurThumb = document.getElementById("uiBlurThumb");
-const uiBlurProgress = document.getElementById("uiBlurProgress");
-const uiBlurContainer = document.getElementById("uiBlurSlider");
-
-function updateUiBlurTrack() {
-  const min = Number(uiBlurSlider.min);
-  const max = Number(uiBlurSlider.max);
-  const value = Number(uiBlurSlider.value);
-  const progress = ((value - min) / (max - min)) * 100;
-
-  uiBlurThumb.style.left = progress + "%";
-  uiBlurProgress.style.width = progress + "%";
-}
-
-function stopUiBlurDragging() {
-  uiBlurContainer.classList.remove("dragging");
-}
-
-uiBlurThumb.addEventListener("pointerdown", event => {
-  event.preventDefault();
-  uiBlurContainer.classList.add("dragging");
-  uiBlurThumb.setPointerCapture(event.pointerId);
-});
-
-uiBlurThumb.addEventListener("pointermove", event => {
-  if (!uiBlurThumb.hasPointerCapture(event.pointerId)) return;
-
-  const rect = uiBlurContainer.getBoundingClientRect();
-  const progress = Math.max(
-    0,
-    Math.min(1, (event.clientX - rect.left) / rect.width)
-  );
-
-  const min = Number(uiBlurSlider.min);
-  const max = Number(uiBlurSlider.max);
-
-  uiBlurSlider.value = Math.round(min + progress * (max - min));
-  uiBlurSlider.dispatchEvent(new Event("input", { bubbles: true }));
-});
-
-uiBlurThumb.addEventListener("pointerup", stopUiBlurDragging);
-uiBlurThumb.addEventListener("pointercancel", stopUiBlurDragging);
-
-uiBlurSlider.addEventListener("input", () => {
-  updateUiBlurTrack();
-
-  document.body.style.setProperty(
-    "--ui-blur",
-    uiBlurSlider.value + "px"
-  );
-
-  localStorage.setItem("uiBlur", uiBlurSlider.value);
-});
-
-updateUiBlurTrack();
 
 document.getElementById("openBackgroundSettings")
   .addEventListener("click", () => {
