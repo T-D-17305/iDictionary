@@ -11,7 +11,6 @@ const APP_FILES = [
   "./client-icon-512.png"
 ];
 
-// 安装并缓存应用文件
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -20,7 +19,6 @@ self.addEventListener("install", event => {
   );
 });
 
-// 激活新版并清理旧缓存
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
@@ -36,7 +34,6 @@ self.addEventListener("activate", event => {
   );
 });
 
-// 网络优先，离线时使用缓存
 self.addEventListener("fetch", event => {
   const request = event.request;
 
@@ -46,7 +43,6 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  // 客户端版本文件：联网优先，离线使用缓存
 if (url.pathname.endsWith("/app-version.json")) {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -89,7 +85,7 @@ if (url.pathname.endsWith("/app-version.json")) {
 
   return;
 }
-  // 处理词典数据
+  
   if (url.pathname.endsWith("/dictionary.json")) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -136,7 +132,6 @@ if (url.pathname.endsWith("/app-version.json")) {
     return;
   }
 
-  // 页面导航：网络优先，离线使用缓存
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -162,7 +157,6 @@ if (url.pathname.endsWith("/app-version.json")) {
     return;
   }
 
-  // 其他资源：缓存优先
   event.respondWith((async () => {
     const cached = await caches.match(request);
 
