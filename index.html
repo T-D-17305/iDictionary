@@ -2065,12 +2065,6 @@ document.getElementById("closeBackgroundSettings")
     backgroundPanel.hidden = true;
   });
 
-backgroundPanel.addEventListener("click", event => {
-  if (event.target === backgroundPanel) {
-    backgroundPanel.hidden = true;
-  }
-});
-
 document.getElementById("lightBackground")
   .addEventListener("click", () => {
     document.body.classList.remove("dark-mode");
