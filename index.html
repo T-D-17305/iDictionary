@@ -367,11 +367,13 @@ button:not(.slider-thumb):active::after,
 }
 
 footer {
+  position: relative;
+  z-index: 1;
   text-align: center;
   padding:
-  30px
-  15px
-  calc(30px + env(safe-area-inset-bottom));
+    30px
+    15px
+    calc(30px + env(safe-area-inset-bottom));
   color: #a0a5ae;
   font-size: 12px;
 }
