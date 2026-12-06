@@ -1214,13 +1214,6 @@ body.dark-mode .glass-button {
     inset -1px 0 0 rgba(255,255,255,0.035);
 }
 
-    inset 0 1px 2px rgba(255,255,255,0.42),
-    0 3px 10px rgba(0,0,0,0.08);
-
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
 .blue-button {
   border: 1px solid rgba(255,255,255,0.28);
   border-radius: 999px;
@@ -2132,6 +2125,33 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
   transaction.objectStore("background").delete("customImage");
 
   closeResetConfirm();
+});
+
+
+window.addEventListener("load", () => {
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  const notice = document.createElement("div");
+
+  notice.textContent = isStandalone
+    ? "当前运行模式：独立 PWA"
+    : "当前运行模式：普通浏览器";
+
+  notice.style.cssText = `
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 999999;
+    padding: 12px 16px;
+    background: #0087FF;
+    color: white;
+    border-radius: 12px;
+    font-size: 14px;
+  `;
+
+  document.body.appendChild(notice);
 });
 
 </script>
