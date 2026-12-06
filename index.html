@@ -1929,16 +1929,6 @@ function createSliderController(config) {
 
   container.classList.remove("dragging");
 }
-
-  if (thumb.classList.contains("pulse")) {
-    releaseTimer = setTimeout(() => {
-      container.classList.remove("dragging");
-      releaseTimer = null;
-    }, 460);
-  } else {
-    container.classList.remove("dragging");
-  }
-}
   
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
