@@ -1903,7 +1903,6 @@ backgroundDBRequest.onerror = () => {
   console.error("背景图片数据库打开失败");
 };
 
-
 document.getElementById("openBackgroundSettings")
   .addEventListener("click", () => {
     backgroundPanel.hidden = false;
@@ -1914,14 +1913,24 @@ document.getElementById("closeBackgroundSettings")
     backgroundPanel.hidden = true;
   });
 
+const savedColorMode = localStorage.getItem("colorMode");
+
+if (savedColorMode === "dark") {
+  document.body.classList.add("dark-mode");
+} else {
+  document.body.classList.remove("dark-mode");
+}
+
 document.getElementById("lightBackground")
   .addEventListener("click", () => {
     document.body.classList.remove("dark-mode");
+    localStorage.setItem("colorMode", "light");
   });
 
 document.getElementById("darkBackground")
   .addEventListener("click", () => {
     document.body.classList.add("dark-mode");
+    localStorage.setItem("colorMode", "dark");
   });
 
 
