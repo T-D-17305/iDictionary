@@ -736,6 +736,98 @@ body.dark-mode .settings-heading button {
   outline: none;
 }
 
+.slider-thumb {
+  position: absolute;
+  left: 40%;
+  top: 50%;
+  width: 42px;
+  height: 26px;
+  transform: translate(-50%, -50%) scale(1);
+  border-radius: 999px;
+
+  background: rgba(255,255,255,0.68);
+  border: 0.5px solid rgba(0,0,0,0.22);
+
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.9),
+    0 2px 8px rgba(0,0,0,0.10);
+
+  transition:
+    width 380ms cubic-bezier(0.2,0.9,0.25,1.25),
+    transform 380ms cubic-bezier(0.2,0.9,0.25,1.25),
+    background 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  z-index: 2;
+  will-change: left, width, transform;
+}
+
+.custom-slider.pressed .slider-thumb,
+
+.custom-slider.releasing .slider-thumb {
+  width: 26px;
+  transform: translate(-50%, -50%) scale(1.18);
+
+  background: rgba(255,255,255,0.10);
+  border-color: rgba(0,0,0,0.48);
+
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.48),
+    inset 0 0 1px rgba(255,255,255,0.25),
+    0 2px 7px rgba(0,0,0,0.08);
+}
+
+.custom-slider.dragging .slider-thumb {
+  width: 42px;
+  transform: translate(-50%, -50%) scale(1);
+
+  background: rgba(255,255,255,0.10);
+  border-color: rgba(0,0,0,0.48);
+
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.48),
+    inset 0 0 1px rgba(255,255,255,0.25),
+    0 2px 7px rgba(0,0,0,0.08);
+
+  cursor: grabbing;
+}
+
+body.dark-mode .slider-thumb {
+  background: rgba(255,255,255,0.48);
+  border: 1px solid rgba(255,255,255,0.10);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.42),
+    inset 1px 0 0 rgba(255,255,255,0.025),
+    inset -1px 0 0 rgba(255,255,255,0.025),
+    0 2px 8px rgba(0,0,0,0.10);
+}
+
+body.dark-mode .custom-slider.pressed .slider-thumb,
+body.dark-mode .custom-slider.releasing .slider-thumb {
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.18);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.38),
+    inset 0 0 1px rgba(255,255,255,0.20),
+    0 2px 7px rgba(0,0,0,0.08);
+}
+
+body.dark-mode .custom-slider.dragging .slider-thumb {
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.18);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.38),
+    inset 0 0 1px rgba(255,255,255,0.20),
+    0 2px 7px rgba(0,0,0,0.08);
+}
+
 .slider-track {
   position: absolute;
   left: 0;
@@ -753,54 +845,6 @@ body.dark-mode .settings-heading button {
   height: 100%;
   border-radius: inherit;
   background: #0087FF;
-}
-
-.slider-thumb {
-  position: absolute;
-  left: 40%;
-  top: 50%;
-  width: 42px;
-  height: 26px;
-  transform: translate(-50%, -50%) scale(1);
-  border-radius: 999px;
-
-  background: rgba(255,255,255,0.52);
-  border: 0.5px solid rgba(0,0,0,0.22);
-
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,0.9),
-    0 2px 8px rgba(0,0,0,0.10);
-
-  transition:
-    width 0.42s cubic-bezier(0.22,1.35,0.36,1),
-    border-radius 0.42s cubic-bezier(0.22,1.35,0.36,1),
-    transform 0.42s cubic-bezier(0.22,1.35,0.36,1),
-    background 0.22s ease,
-    border-color 0.22s ease,
-    box-shadow 0.22s ease;
-
-  pointer-events: auto;
-  touch-action: none;
-  cursor: grab;
-  z-index: 2;
-  will-change: left, width, transform;
-}
-
-.custom-slider.dragging .slider-thumb {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-
-  transform: translate(-50%, -50%) scale(1.12);
-
-  background: rgba(255,255,255,0.06);
-  border-color: rgba(0,0,0,0.65);
-
-  box-shadow:
-    inset 0 0 1px rgba(255,255,255,0.25),
-    0 1px 4px rgba(0,0,0,0.035);
-
-  cursor: grabbing;
 }
 
 .custom-slider input[type="range"] {
@@ -913,24 +957,6 @@ body.dark-mode .background-options button,
 body.dark-mode .upload-background,
 body.dark-mode #resetBackground {
   background: rgba(255,255,255,0.055) !important;
-}
-
-body.dark-mode .slider-thumb {
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(255,255,255,0.30);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.42),
-    inset 1px 0 0 rgba(255,255,255,0.025),
-    inset -1px 0 0 rgba(255,255,255,0.025);
-}
-
-body.dark-mode .custom-slider.dragging .slider-thumb {
-  background: rgba(255,255,255,0.025);
-  border-color: rgba(255,255,255,0.18);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.32),
-    inset 1px 0 0 rgba(255,255,255,0.02),
-    inset -1px 0 0 rgba(255,255,255,0.02);
 }
 
 .confirm-overlay {
@@ -1781,6 +1807,9 @@ function createSliderController(config) {
   const thumb = document.getElementById(config.thumbId);
   const progressBar = document.getElementById(config.progressId);
 
+  let isMoving = false;
+  let releaseTimer = null;
+
   function updateVisuals() {
     const min = Number(input.min);
     const max = Number(input.max);
@@ -1803,36 +1832,52 @@ function createSliderController(config) {
     localStorage.setItem(config.storageKey, input.value);
   }
 
-function setValue(value) {
-  const min = Number(input.min);
-  const max = Number(input.max);
-  const number = Number(value);
+  function setValue(value) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const number = Number(value);
 
-  if (!Number.isFinite(number)) return;
+    if (!Number.isFinite(number)) return;
 
-  input.value = String(
-    Math.max(min, Math.min(max, number))
-  );
+    input.value = String(
+      Math.max(min, Math.min(max, number))
+    );
 
-  updateVisuals();
+    updateVisuals();
 
-  document.body.style.setProperty(
-    config.cssVariable,
-    input.value + "px"
-  );
-}
+    document.body.style.setProperty(
+      config.cssVariable,
+      input.value + "px"
+    );
+  }
 
   input.addEventListener("input", syncValue);
 
   thumb.addEventListener("pointerdown", event => {
     event.preventDefault();
 
-    container.classList.add("dragging");
+    if (releaseTimer !== null) {
+      clearTimeout(releaseTimer);
+      releaseTimer = null;
+    }
+
+    isMoving = false;
+
+    container.classList.remove("dragging", "releasing");
+    container.classList.add("pressed");
+
     thumb.setPointerCapture(event.pointerId);
   });
 
   thumb.addEventListener("pointermove", event => {
     if (!thumb.hasPointerCapture(event.pointerId)) return;
+
+    if (!isMoving) {
+      isMoving = true;
+
+      container.classList.remove("pressed");
+      container.classList.add("dragging");
+    }
 
     const rect = container.getBoundingClientRect();
 
@@ -1852,17 +1897,29 @@ function setValue(value) {
   });
 
   function stopDragging() {
-    container.classList.remove("dragging");
+    if (!container.classList.contains("pressed") &&
+        !container.classList.contains("dragging")) {
+      return;
+    }
+
+    container.classList.remove("pressed", "dragging");
+    container.classList.add("releasing");
+
+    isMoving = false;
+
+    releaseTimer = setTimeout(() => {
+      container.classList.remove("releasing");
+      releaseTimer = null;
+    }, 420);
   }
 
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
 
-    updateVisuals();
+  updateVisuals();
 
   return { setValue };
 }
-
 
 const sliderControllers = [
   createSliderController({
