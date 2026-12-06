@@ -781,22 +781,22 @@ body.dark-mode .settings-heading button {
   animation: sliderPulse 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+
 @keyframes sliderPulse {
   0% {
     width: 42px;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, -50%) scale(1.04);
   }
-
   32% {
     width: 26px;
     transform: translate(-50%, -50%) scale(1.16);
   }
-
   100% {
     width: 42px;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, -50%) scale(1.04);
   }
 }
+
 
 body.dark-mode .slider-thumb {
   background: rgba(255,255,255,0.64);
@@ -1800,7 +1800,6 @@ function createSliderController(config) {
   let pulseTimer = null;
   let lastX = 0;
   let lastY = 0;
-  let moved = 0;
   let pointerActive = false;
 
   function updateVisuals() {
@@ -1831,9 +1830,7 @@ function createSliderController(config) {
 
     if (!Number.isFinite(number)) return;
 
-    input.value = String(
-      Math.max(min, Math.min(max, number))
-    );
+    input.value = String(Math.max(min, Math.min(max, number)));
 
     updateVisuals();
 
@@ -1877,30 +1874,29 @@ function createSliderController(config) {
     clearPulse();
 
     pointerActive = true;
-    moved = 0;
     lastX = event.clientX;
     lastY = event.clientY;
 
     container.classList.add("dragging");
-    triggerPulse();
+    scheduleIdlePulse();
 
     thumb.setPointerCapture(event.pointerId);
   });
 
   thumb.addEventListener("pointermove", event => {
     if (!thumb.hasPointerCapture(event.pointerId)) return;
-    
+
     const dx = event.clientX - lastX;
-		const dy = event.clientY - lastY;
+    const dy = event.clientY - lastY;
 
-		lastX = event.clientX;
-		lastY = event.clientY;
+    lastX = event.clientX;
+    lastY = event.clientY;
 
-		if (Math.hypot(dx, dy) >= 2.5) {
-  			clearTimeout(idleTimer);
- 			clearPulse();
-  			scheduleIdlePulse();
-		}
+    if (Math.hypot(dx, dy) >= 2.5) {
+      clearTimeout(idleTimer);
+      clearPulse();
+      scheduleIdlePulse();
+    }
 
     const rect = container.getBoundingClientRect();
     const progress = Math.max(
@@ -1919,13 +1915,13 @@ function createSliderController(config) {
   });
 
   function stopDragging() {
-  if (!pointerActive) return;
+    if (!pointerActive) return;
 
-  pointerActive = false;
-  clearTimeout(idleTimer);
-  triggerPulse();
-  container.classList.remove("dragging");
-}
+    pointerActive = false;
+    clearTimeout(idleTimer);
+    clearPulse();
+    container.classList.remove("dragging");
+  }
 
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
