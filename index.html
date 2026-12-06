@@ -763,6 +763,9 @@ body.dark-mode .settings-heading button {
 }
 
 .custom-slider.dragging .slider-thumb {
+  .custom-slider.releasing .slider-thumb {
+  transform: translate(-50%, -50%) scale(1.12);
+}
   background: rgba(255,255,255,0.10);
   border-color: rgba(0,0,0,0.48);
   box-shadow:
@@ -1802,6 +1805,7 @@ function createSliderController(config) {
   let lastY = 0;
   let pointerActive = false;
   let pulsePlayed = false;
+  let releaseAnimationHandler = null;
 
   function updateVisuals() {
     const min = Number(input.min);
@@ -1875,8 +1879,15 @@ function createSliderController(config) {
     clearTimeout(idleTimer);
     clearPulse();
     
-    pointerActive = true;
-    pulsePlayed = false;
+    if (releaseAnimationHandler) {
+  thumb.removeEventListener("animationend", releaseAnimationHandler);
+  releaseAnimationHandler = null;
+}
+
+container.classList.remove("releasing");
+
+pointerActive = true;
+pulsePlayed = false;
     lastX = event.clientX;
     lastY = event.clientY;
 
@@ -1925,6 +1936,21 @@ function createSliderController(config) {
 
   if (!pulsePlayed) {
     triggerPulse();
+  }
+
+  if (thumb.classList.contains("pulse")) {
+    releaseAnimationHandler = function(event) {
+      if (event.animationName !== "sliderPulse") return;
+
+      container.classList.remove("releasing");
+      thumb.removeEventListener("animationend", releaseAnimationHandler);
+      releaseAnimationHandler = null;
+    };
+
+    container.classList.add("releasing");
+    thumb.addEventListener("animationend", releaseAnimationHandler);
+  } else {
+    container.classList.remove("releasing");
   }
 
   container.classList.remove("dragging");
