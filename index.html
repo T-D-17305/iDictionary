@@ -58,6 +58,21 @@ body {
     "Segoe UI", sans-serif;
 }
 
+body.scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+body.scroll-locked [data-scroll-lock] {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+body.scroll-locked [data-scroll-lock] * {
+  touch-action: inherit;
+}
+
 header {
   padding:
   calc(30px + env(safe-area-inset-top))
@@ -1177,7 +1192,7 @@ body.dark-mode .blue-button {
   </div>
 </header>
 
-<div class="background-settings" id="backgroundSettingsPanel" hidden>
+<div class="background-settings" id="backgroundSettingsPanel" data-scroll-lock hidden>
   <div class="background-settings-content">
     <div class="settings-heading">
       <h2>背景设置</h2>
@@ -1250,7 +1265,7 @@ body.dark-mode .blue-button {
 
 </div>
 
-<div class="confirm-overlay" id="resetConfirmOverlay" hidden>
+<div class="confirm-overlay" id="resetConfirmOverlay" data-scroll-lock hidden>
   <div class="confirm-dialog" role="dialog"
     aria-modal="true" aria-labelledby="resetConfirmTitle">
 
@@ -1315,7 +1330,7 @@ body.dark-mode .blue-button {
   </div>
 </footer>
 
-  <div id="updateModal" class="update-modal" hidden>
+  <div id="updateModal" class="update-modal" data-scroll-lock hidden>
   <div class="update-modal-content">
     <h2>iDictionary已完成更新</h2>
 
@@ -1791,6 +1806,25 @@ backgroundImageInput.addEventListener("change", event => {
 
   event.target.value = "";
 });
+
+
+function updatePageScrollLock() {
+  const layers = document.querySelectorAll("[data-scroll-lock]");
+  const hasOpenLayer = Array.from(layers).some(layer => !layer.hidden);
+
+  document.body.classList.toggle("scroll-locked", hasOpenLayer);
+}
+
+const scrollLockObserver = new MutationObserver(updatePageScrollLock);
+
+document.querySelectorAll("[data-scroll-lock]").forEach(layer => {
+  scrollLockObserver.observe(layer, {
+    attributes: true,
+    attributeFilter: ["hidden"]
+  });
+});
+
+updatePageScrollLock();
 
 
 function createSliderController(config) {
