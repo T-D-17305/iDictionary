@@ -1290,8 +1290,9 @@ body.dark-mode .glass-button {
   type="range"
   id="backgroundBlur"
   min="0"
-  max="15"
-  value="12"
+  max="5"
+  step="any"
+  value="2"
 >
 </div>
 
@@ -1304,14 +1305,15 @@ body.dark-mode .glass-button {
 
   <div class="slider-thumb" id="uiBlurThumb"></div>
 
-  <input
-    type="range"
-    id="uiBlur"
-    min="0"
-    max="15"
-    value="12"
-    tabindex="-1"
-  >
+<input
+  type="range"
+  id="uiBlur"
+  min="0"
+  max="5"
+  step="any"
+  value="2"
+  tabindex="-1"
+>
 </div>
 
 <button type="button" id="resetBackground">
@@ -1883,7 +1885,9 @@ backgroundDBRequest.onsuccess = event => {
   if (savedUiBlur !== null) {
     uiBlurSlider.value = savedUiBlur;
   }
-
+  localStorage.setItem("backgroundBlur", blurSlider.value);
+  localStorage.setItem("uiBlur", uiBlurSlider.value);
+  
   document.body.style.setProperty(
     "--background-blur",
     blurSlider.value + "px"
