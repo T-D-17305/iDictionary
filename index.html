@@ -1919,9 +1919,13 @@ function createSliderController(config) {
 
   pointerActive = false;
   clearTimeout(idleTimer);
-  container.classList.remove("dragging");
-	}
 
+  if (!thumb.classList.contains("pulse")) {
+    triggerPulse();
+  }
+
+  container.classList.remove("dragging");
+}
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
 
