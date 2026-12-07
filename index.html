@@ -1859,6 +1859,17 @@ function updatePageScrollLock() {
   document.body.classList.toggle("scroll-locked", hasOpenLayer);
 }
 
+
+document.addEventListener("selectstart", event => {
+  const target = event.target.nodeType === Node.TEXT_NODE
+    ? event.target.parentElement
+    : event.target;
+
+  if (target.closest?.("[data-scroll-lock]")) {
+    event.preventDefault();
+  }
+}, true);
+
 const scrollLockObserver = new MutationObserver(updatePageScrollLock);
 
 document.querySelectorAll("[data-scroll-lock]").forEach(layer => {
