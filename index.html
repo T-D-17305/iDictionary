@@ -75,9 +75,10 @@ body.scroll-locked [data-scroll-lock] * {
 
 [data-scroll-lock],
 [data-scroll-lock] * {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none;
 }
 
 header {
@@ -1032,7 +1033,7 @@ body.dark-mode #resetBackground {
   gap: 12px;
 }
 
-.confirm-actions button {
+.confirm-actions button:not(.choice-button) {
   position: relative;
 	overflow: hidden;
 	isolation: isolate;
@@ -1065,7 +1066,7 @@ body.dark-mode .confirm-message {
   color: #f5f5f7;
 }
 
-body.dark-mode .confirm-actions button {
+body.dark-mode .confirm-actions button:not(.choice-button) {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow:
@@ -1735,8 +1736,12 @@ document.addEventListener("pointerup", event => {
     event.clientY >= rect.top &&
     event.clientY <= rect.bottom;
 
-  if (inside && touchGuardLeftButton) {
-    touchGuardSuppressButton = touchGuardButton;
+  if (touchGuardLeftButton || !inside) {
+    touchGuardSuppressButton = true;
+
+    setTimeout(() => {
+      touchGuardSuppressButton = false;
+    }, 0);
   }
 
   touchGuardButton = null;
@@ -1756,16 +1761,12 @@ document.addEventListener("pointercancel", event => {
 });
 
 document.addEventListener("click", event => {
-  if (
-    touchGuardSuppressButton &&
-    touchGuardSuppressButton.contains(event.target)
-  ) {
+  if (touchGuardSuppressButton) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    touchGuardSuppressButton = null;
+    touchGuardSuppressButton = false;
   }
 }, true);
-
 
 loadDictionary();
 loadAppVersion();
