@@ -73,13 +73,28 @@ body.scroll-locked [data-scroll-lock] * {
   touch-action: inherit;
 }
 
+
 [data-scroll-lock],
-[data-scroll-lock] * {
+[data-scroll-lock] *,
+[data-scroll-lock] *::before,
+[data-scroll-lock] *::after {
   -webkit-user-select: none !important;
   user-select: none !important;
   -webkit-touch-callout: none !important;
-  -webkit-user-drag: none;
+  -webkit-user-drag: none !important;
 }
+
+[data-scroll-lock] button,
+[data-scroll-lock] label,
+[data-scroll-lock] input,
+[data-scroll-lock] h2,
+[data-scroll-lock] .settings-label {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
 
 header {
   padding:
