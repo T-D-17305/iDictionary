@@ -464,7 +464,6 @@ function markUnpublished() {
   updateVersionInfo();
 }
 
-// 自动递增版本号的最后一位
 function incrementVersion(currentVersion) {
   const parts = String(currentVersion).split(".");
 
@@ -580,7 +579,7 @@ function saveEntry() {
   );
 
   if (duplicate !== -1) {
-    alert("这个ID已经存在，请检查词典。");
+    alert("此ID已经存在，请检查词典。");
     return;
   }
 
@@ -635,7 +634,7 @@ function deleteEntry(index) {
 function confirmLoadOnline() {
   if (hasUnpublishedChanges) {
     const confirmed = confirm(
-      "当前有尚未发布的修改。\n重新读取线上词典会覆盖当前编辑内容，确定继续吗？"
+      "这样会覆盖当前编辑内容，此操作不可逆。"
     );
 
     if (!confirmed) return;
@@ -795,7 +794,7 @@ function validateDictionary() {
   const codes = entries.map(item => item.code);
 
   if (new Set(codes).size !== codes.length) {
-    throw new Error("存在重复ID，请先检查。");
+    throw new Error("存在重复ID，请检查后重试。");
   }
 
   for (const item of entries) {
@@ -805,7 +804,7 @@ function validateDictionary() {
       typeof item.name !== "string" ||
       !item.name.trim()
     ) {
-      throw new Error("存在无效词条，请检查词条ID和内容。");
+      throw new Error("存在无效词条，请检查后重试。");
     }
   }
 
@@ -820,7 +819,7 @@ function validateManualVersion() {
   }
 
   if (!/^\d+\.\d+\.\d+$/.test(manualVersion)) {
-    throw new Error("版本号格式错误，请使用三段式，例如 0.1.0。");
+    throw new Error("版本号格式错误，请使用三段式");
   }
 
   const nextParts = manualVersion.split(".").map(Number);
@@ -904,7 +903,7 @@ async function publishDictionary() {
     updateVersionInfo();
 
     $("publishStatus").textContent =
-      "发布成功！词典版本：" + data.version +
+      "发布成功。词典版本：" + data.version +
       "。GitHub Pages 更新可能需要短暂等待。";
 
     closePublishModal();
@@ -951,7 +950,7 @@ function updateAppVersionPreview() {
 
 function openAppVersionModal() {
   if (!currentAppVersion) {
-    alert("尚未读取到当前客户端版本，请刷新页面后重试。");
+    alert("暂时无法读取当前客户端版本，请刷新后重试。");
     return;
   }
 
@@ -1056,7 +1055,7 @@ async function publishAppVersion() {
     currentAppVersion = data;
 
     status.textContent =
-      "客户端版本发布成功！当前版本：" + data.version;
+      "发布成功。当前版本：" + data.version;
 
     closeAppVersionModal();
 
