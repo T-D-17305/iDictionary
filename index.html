@@ -372,6 +372,16 @@ button:not(.slider-thumb)::after,
 .upload-background {
   touch-action: none;
 }
+
+button:not(.slider-thumb),
+.upload-background {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(.slider-thumb):active,
+.upload-background:active {
+  transform: scale(1.15);
+}
 	
 button:not(.slider-thumb):active::after,
 .upload-background:active::after {
