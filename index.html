@@ -356,47 +356,6 @@ input:focus {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:not(.slider-thumb)::after,
-.upload-background::after {
-  content: "";
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  left: var(--touch-x, 50%);
-  top: var(--touch-y, 50%);
-  border-radius: 50%;
-  background: rgba(255,255,255,0.48);
-  filter: blur(5px);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(1);
-  transition:
-    transform 0.35s ease,
-    opacity 0.15s ease;
-  pointer-events: none;
-  z-index: 0;
-}
-
-	button:not(.slider-thumb),
-.upload-background {
-  touch-action: none;
-}
-
-button:not(.slider-thumb),
-.upload-background {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-button:not(.slider-thumb):active,
-.upload-background:active {
-  transform: scale(1.05);
-}
-	
-button:not(.slider-thumb):active::after,
-.upload-background:active::after {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(7);
-}
-
 .status {
   font-size: 12px;
   color: #858b96;
@@ -1226,7 +1185,7 @@ body.dark-mode .choice-button {
         </div>
       </div>
 
-      <button class="settings-button" id="openBackgroundSettings"
+      <button class="settings-button app-button glass-button" id="openBackgroundSettings"
         type="button" aria-label="背景设置">
         ⚙
       </button>
@@ -1238,19 +1197,19 @@ body.dark-mode .choice-button {
   <div class="background-settings-content">
     <div class="settings-heading">
       <h2>背景设置</h2>
-      <button type="button" id="closeBackgroundSettings">✕</button>
+      <button type="button" id="closeBackgroundSettings" class="app-button glass-button">✕</button>
     </div>
 
     <div class="settings-label">背景模式</div>
 
     <div class="background-options">
-      <button type="button" id="lightBackground">浅色</button>
-      <button type="button" id="darkBackground">深色</button>
+      <button type="button" id="lightBackground" class="app-button glass-button">浅色</button>
+      <button type="button" id="darkBackground" class="app-button glass-button">深色</button>
     </div>
 
     <div class="settings-label">自定义背景</div>
 
-    <label class="upload-background">
+    <label class="upload-background app-button glass-button">
       从相册选择图片
       <input
         type="file"
@@ -1300,7 +1259,7 @@ body.dark-mode .choice-button {
 >
 </div>
 
-<button type="button" id="resetBackground">
+<button type="button" id="resetBackground" class="app-button glass-button">
   恢复默认背景
 </button>
 </div>
