@@ -999,11 +999,6 @@ async function publishAppVersion() {
     .map(line => line.trim())
     .filter(Boolean);
 
-  if (changelog.length === 0) {
-    alert("请至少填写一条更新日志");
-    return;
-  }
-
   const data = {
     version: manualVersion,
     updatedAt: new Date().toISOString().slice(0, 10),
