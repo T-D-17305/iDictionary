@@ -1622,8 +1622,10 @@ searchInput.addEventListener(
   searchDictionary
 );
 
+
 let touchGuardButton = null;
 let touchGuardPointerId = null;
+let touchGuardLeftButton = false;
 let touchGuardSuppressButton = null;
 
 document.querySelectorAll("button, .upload-background").forEach(button => {
@@ -1642,7 +1644,28 @@ document.querySelectorAll("button, .upload-background").forEach(button => {
 
     touchGuardButton = button;
     touchGuardPointerId = event.pointerId;
+    touchGuardLeftButton = false;
+    touchGuardSuppressButton = null;
   });
+});
+
+document.addEventListener("pointermove", event => {
+  if (
+    !touchGuardButton ||
+    event.pointerId !== touchGuardPointerId
+  ) return;
+
+  const rect = touchGuardButton.getBoundingClientRect();
+
+  const inside =
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom;
+
+  if (!inside) {
+    touchGuardLeftButton = true;
+  }
 });
 
 document.addEventListener("pointerup", event => {
@@ -1659,17 +1682,22 @@ document.addEventListener("pointerup", event => {
     event.clientY >= rect.top &&
     event.clientY <= rect.bottom;
 
-  if (!inside) {
+  if (inside && touchGuardLeftButton) {
     touchGuardSuppressButton = touchGuardButton;
   }
 
   touchGuardButton = null;
   touchGuardPointerId = null;
+  touchGuardLeftButton = false;
 }, true);
 
-document.addEventListener("pointercancel", () => {
+document.addEventListener("pointercancel", event => {
+  if (event.pointerId !== touchGuardPointerId) return;
+
   touchGuardButton = null;
   touchGuardPointerId = null;
+  touchGuardLeftButton = false;
+  touchGuardSuppressButton = null;
 });
 
 document.addEventListener("click", event => {
