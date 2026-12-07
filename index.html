@@ -618,12 +618,29 @@ body.dark-mode input {
   border-color: rgba(255,255,255,0.18);
 }
 
+.search-input-wrap {
+  position: relative;
+  width: calc(100% - 32px);
+  margin: 0 auto;
+}
+
+.search-icon {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: var(--text);
+  pointer-events: none;
+  z-index: 1;
+}
+
 #searchInput {
   display: block;
-  width: calc(100% - 32px);
+  width: 100%;
   height: 42px;
-  padding: 0 18px;
-  margin: 0 auto;
+  padding: 0 16px 0 46px;
   box-sizing: border-box;
   border-radius: 999px;
 }
@@ -1328,14 +1345,22 @@ body.dark-mode .choice-button {
 
 <main>
   <div class="search-box">
-    <label for="searchInput">搜索词条</label>
+    <div class="search-input-wrap">
+  <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10.8" cy="10.8" r="6.8"
+      fill="none" stroke="currentColor" stroke-width="2.8"/>
+    <path d="M16 16L21 21"
+      fill="none" stroke="currentColor" stroke-width="2.8"
+      stroke-linecap="round"/>
+  </svg>
 
-    <input
-      id="searchInput"
-      type="search"
-      placeholder="搜索ID或中文含义"
-      autocomplete="off"
-    >
+  <input
+    id="searchInput"
+    type="search"
+    placeholder="搜索ID或中文含义"
+    autocomplete="off"
+  >
+</div>
 
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
