@@ -1587,13 +1587,17 @@ async function showUpdateNotice() {
 
     list.replaceChildren();
 
-    if (Array.isArray(data.changelog)) {
-      data.changelog.forEach(item => {
-        const li = document.createElement("li");
-        li.textContent = item;
-        list.appendChild(li);
-      });
-    }
+    if (Array.isArray(data.changelog) && data.changelog.length > 0) {
+  data.changelog.forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    list.appendChild(li);
+  });
+} else {
+  const li = document.createElement("li");
+  li.textContent = "暂无更新日志";
+  list.appendChild(li);
+}
 
     document.getElementById("updateModal").hidden = false;
 
