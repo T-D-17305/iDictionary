@@ -98,13 +98,13 @@ header {
   max-width: 720px;
   margin: 0 auto;
   padding:
-    calc(24px + env(safe-area-inset-top))
+    calc(10px + env(safe-area-inset-top))
     22px
     14px;
   box-sizing: border-box;
   background: rgba(255,255,255,var(--header-light-opacity, 0.16));
   border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 0 0 22px 22px;
+  border-radius: 0;
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
 }
@@ -180,6 +180,12 @@ main {
   font-size: 14px;
   font-weight: 600;
   margin-bottom: 12px;
+}
+
+.result-card,
+.detail {
+  backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
 }
 
 input {
@@ -1091,13 +1097,6 @@ body::before {
 
   filter: blur(var(--background-blur, 0px));
   transform: scale(1.02);
-}
-
-.search-box,
-.result-card,
-.detail {
-  backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
 }
 
 .app-button {
