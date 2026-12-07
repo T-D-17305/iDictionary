@@ -68,11 +68,6 @@ body.scroll-locked [data-scroll-lock] {
   overscroll-behavior: contain;
 }
 
-body.scroll-locked [data-scroll-lock] * {
-  touch-action: inherit;
-}
-
-
 html,
 body,
 body *,
@@ -1377,7 +1372,7 @@ body.dark-mode .choice-button {
   >
 </div>
 </div>
-  <div class="detail" id="detail">
+  <div class="detail" id="detail" data-scroll-lock>
     <div class="detail-code" id="detailCode"></div>
     <div class="detail-name" id="detailName"></div>
     <div class="detail-description"
@@ -1502,11 +1497,6 @@ function showDetail(item) {
 
   document.getElementById("detail").style.display =
     "block";
-
-  document.getElementById("detail").scrollIntoView({
-    behavior: "smooth",
-    block: "nearest"
-  });
 }
 
 
@@ -1917,14 +1907,45 @@ backgroundImageInput.addEventListener("change", event => {
   event.target.value = "";
 });
 
-
 function updatePageScrollLock() {
   const layers = document.querySelectorAll("[data-scroll-lock]");
-  const hasOpenLayer = Array.from(layers).some(layer => !layer.hidden);
 
-  document.body.classList.toggle("scroll-locked", hasOpenLayer);
+  const hasOpenLayer = Array.from(layers).some(layer => {
+    return !layer.hidden &&
+      getComputedStyle(layer).display !== "none";
+  });
+
+  const body = document.body;
+  const isLocked = body.classList.contains("scroll-locked");
+
+  if (hasOpenLayer && !isLocked) {
+    const scrollY = window.scrollY;
+
+    body.dataset.scrollLockY = String(scrollY);
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+
+    body.classList.add("scroll-locked");
+  }
+
+  if (!hasOpenLayer && isLocked) {
+    const scrollY = Number(body.dataset.scrollLockY || 0);
+
+    body.classList.remove("scroll-locked");
+    body.style.removeProperty("position");
+    body.style.removeProperty("top");
+    body.style.removeProperty("left");
+    body.style.removeProperty("right");
+    body.style.removeProperty("width");
+
+    delete body.dataset.scrollLockY;
+
+    window.scrollTo(0, scrollY);
+  }
 }
-
 
 document.addEventListener("selectstart", event => {
   const target = event.target.nodeType === Node.TEXT_NODE
@@ -1940,9 +1961,9 @@ const scrollLockObserver = new MutationObserver(updatePageScrollLock);
 
 document.querySelectorAll("[data-scroll-lock]").forEach(layer => {
   scrollLockObserver.observe(layer, {
-    attributes: true,
-    attributeFilter: ["hidden"]
-  });
+  attributes: true,
+  attributeFilter: ["hidden", "style"]
+	});
 });
 
 updatePageScrollLock();
