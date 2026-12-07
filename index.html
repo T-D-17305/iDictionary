@@ -382,7 +382,7 @@ button:not(.slider-thumb)::after,
 
 button:not(.slider-thumb),
 .upload-background {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 button:not(.slider-thumb):active,
@@ -1051,14 +1051,6 @@ body.dark-mode #resetBackground {
   -webkit-tap-highlight-color: transparent;
 }
 
-#cancelResetBackground {
-  color: #20232a;
-}
-
-#confirmResetBackground {
-  color: #FF383C;
-}
-
 body.dark-mode .confirm-dialog {
   background: rgba(35, 35, 38, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.10);
@@ -1082,12 +1074,14 @@ body.dark-mode .confirm-actions button {
     inset -1px 0 0 rgba(255, 255, 255, 0.035);
 }
 
-body.dark-mode #cancelResetBackground {
-  color: #f5f5f7;
+#cancelResetBackground,
+#confirmResetBackground {
+  color: var(--button-text, #202124);
 }
 
+body.dark-mode #cancelResetBackground,
 body.dark-mode #confirmResetBackground {
-  color: #FF383C;
+  color: var(--button-text, #f2f2f7);
 }
 
 body {
@@ -1128,6 +1122,8 @@ button,
   overflow: hidden;
   isolation: isolate;
   border-radius: 999px;
+    min-width: 112px;
+  padding: 11px 22px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
@@ -1180,6 +1176,23 @@ body.dark-mode .blue-button {
   box-shadow:
     inset 0 1px 1px rgba(255,255,255,0.20),
     0 3px 10px rgba(0,0,0,0.08);
+}
+
+
+.choice-button {
+  border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(128,128,128,0.8);
+  color: var(--button-text, #202124);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.45),
+    0 3px 10px rgba(0,0,0,0.06);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+body.dark-mode .choice-button {
+  color: var(--button-text, #f2f2f7);
+  border-color: rgba(255,255,255,0.18);
 }
 
 .close-button.blue-button {
@@ -1296,11 +1309,11 @@ body.dark-mode .blue-button {
     </div>
 
     <div class="confirm-actions">
-      <button type="button" id="cancelResetBackground">
+      <button type="button" id="cancelResetBackground" class="app-button choice-button">
         取消
       </button>
 
-      <button type="button" id="confirmResetBackground">
+      <button type="button" id="confirmResetBackground" class="app-button choice-button">
         确认恢复
       </button>
     </div>
