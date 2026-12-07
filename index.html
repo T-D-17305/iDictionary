@@ -1042,32 +1042,45 @@ body::before {
 
 .app-button {
   transform: scale(1);
-  transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-button::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  width: 12px;
+  height: 12px;
+  left: var(--touch-x, 50%);
+  top: var(--touch-y, 50%);
+  border-radius: 50%;
   pointer-events: none;
-  opacity: 0;
   background: radial-gradient(
-    circle at var(--touch-x, 50%) var(--touch-y, 50%),
-    rgba(255,255,255,0.48),
-    rgba(255,255,255,0.12) 35%,
-    transparent 70%
+    circle,
+    rgba(255,255,255,0.65),
+    rgba(255,255,255,0.25) 45%,
+    transparent 75%
   );
-  transition: opacity 0.32s ease;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
 }
 
 .app-button:active {
-  transform: scale(0.95);
+  transform: scale(1.05);
 }
 
 .app-button:active::after {
-  opacity: 1;
+  animation: app-button-glow 0.55s ease-out forwards;
+}
+
+@keyframes app-button-glow {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(18);
+  }
 }
 
 .glass-button {
@@ -1281,9 +1294,9 @@ body.dark-mode .choice-button {
     <div class="detail-description"
          id="detailDescription"></div>
 
-	<button class="close-button app-button blue-button" onclick="closeDetail()">
- 	 收起详情
-	</button>
+	<button class="app-button blue-button" onclick="closeDetail()">
+  收起详情
+</button>
   </div>
   
   <div class="section-title" id="resultTitle">
