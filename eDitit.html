@@ -920,8 +920,163 @@ async function publishDictionary() {
   }
 }
 
+
+function incrementAppVersion(currentVersion) {
+  const parts = String(currentVersion).split(".");
+
+  if (
+    parts.length < 2 ||
+    parts.some(part => !/^\d+$/.test(part))
+  ) {
+    return "0.1";
+  }
+
+  const lastIndex = parts.length - 1;
+  parts[lastIndex] = String(Number(parts[lastIndex]) + 1);
+
+  return parts.join(".");
+}
+
+function updateAppVersionPreview() {
+  if (!currentAppVersion) return;
+
+  const manualVersion = $("appManualVersion").value.trim();
+  const nextVersion = manualVersion ||
+    incrementAppVersion(currentAppVersion.version);
+
+  $("appVersionPreview").textContent =
+    "当前正式版本：" + currentAppVersion.version +
+    "\n即将发布版本：" + nextVersion;
+}
+
+function openAppVersionModal() {
+  if (!currentAppVersion) {
+    alert("尚未读取到当前客户端版本，请刷新页面后重试。");
+    return;
+  }
+
+  $("appManualVersion").value =
+    incrementAppVersion(currentAppVersion.version);
+
+  $("appChangelog").value = "";
+  $("appVersionToken").value = "";
+
+  updateAppVersionPreview();
+  $("appVersionModal").classList.remove("hidden");
+}
+
+function closeAppVersionModal() {
+  $("appVersionToken").value = "";
+  $("appVersionModal").classList.add("hidden");
+}
+
+$("appManualVersion").addEventListener(
+  "input",
+  updateAppVersionPreview
+);
+
+async function publishAppVersion() {
+  const token = $("appVersionToken").value.trim();
+  const manualVersion = $("appManualVersion").value.trim();
+
+  if (!token) {
+    alert("请先输入 Passkey");
+    return;
+  }
+
+  if (!currentAppVersion) {
+    alert("无法读取当前客户端版本");
+    return;
+  }
+
+  if (!/^\d+(?:\.\d+)+$/.test(manualVersion)) {
+    alert("版本号格式错误，请使用数字版本号，例如 0.9");
+    return;
+  }
+
+  const changelog = $("appChangelog").value
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  if (changelog.length === 0) {
+    alert("请至少填写一条更新日志");
+    return;
+  }
+
+  const data = {
+    version: manualVersion,
+    updatedAt: new Date().toISOString().slice(0, 10),
+    changelog: changelog
+  };
+
+  const status = $("appVersionStatus");
+  status.textContent = "正在发布客户端版本……";
+
+  try {
+    const fileUrl =
+      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/app-version.json`;
+
+    const headers = {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+
+    const fileResponse = await fetch(
+      fileUrl + "?ref=" + GITHUB_BRANCH,
+      { headers }
+    );
+
+    if (!fileResponse.ok) {
+      throw new Error("读取版本文件失败，状态码：" + fileResponse.status);
+    }
+
+    const file = await fileResponse.json();
+
+    if (!file.sha) {
+      throw new Error("GitHub 未返回文件 SHA");
+    }
+
+    const response = await fetch(fileUrl, {
+      method: "PUT",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: "Update client version to v" + data.version,
+        content: encodeBase64UTF8(
+          JSON.stringify(data, null, 2)
+        ),
+        sha: file.sha,
+        branch: GITHUB_BRANCH
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("发布失败，状态码：" + response.status);
+    }
+
+    currentAppVersion = data;
+
+    status.textContent =
+      "客户端版本发布成功！当前版本：" + data.version;
+
+    closeAppVersionModal();
+
+  } catch (error) {
+    status.textContent = "发布失败：" + error.message;
+    alert("发布失败：" + error.message);
+
+  } finally {
+    $("appVersionToken").value = "";
+  }
+}
+
 loadOnline();
 </script>
+
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
