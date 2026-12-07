@@ -1,5 +1,5 @@
 {
-  "version": "0.1.6",
+  "version": "0.1.7",
   "updatedAt": "2026-12-07",
   "entries": [
     {
@@ -68,14 +68,34 @@
       "description": "表达自身的感受、状态，对事物感到…."
     },
     {
+      "code": "07",
+      "name": "更新",
+      "description": "界面模糊程度滑块无效"
+    },
+    {
       "code": "8",
       "name": "是；对；正确；可以",
       "description": "表达同意、的确、确实、可行"
     },
     {
+      "code": "08",
+      "name": "更新",
+      "description": "搜索框右侧加一个叉号，清空输入内容"
+    },
+    {
       "code": "9",
       "name": "不是；不对；错误；不可以",
       "description": "表达拒绝、不同意、不行"
+    },
+    {
+      "code": "09",
+      "name": "更新",
+      "description": "搜索id那里前后空格"
+    },
+    {
+      "code": "010",
+      "name": "更新",
+      "description": "给editit 加深色模式"
     },
     {
       "code": "11",
