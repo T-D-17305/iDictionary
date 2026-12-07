@@ -387,7 +387,7 @@ button:not(.slider-thumb),
 
 button:not(.slider-thumb):active,
 .upload-background:active {
-  transform: scale(1.15);
+  transform: scale(1.05);
 }
 	
 button:not(.slider-thumb):active::after,
@@ -1649,20 +1649,38 @@ let touchGuardButton = null;
 let touchGuardPointerId = null;
 let touchGuardLeftButton = false;
 let touchGuardSuppressButton = null;
+let touchGuardRect = null;
 
 document.querySelectorAll("button, .upload-background").forEach(button => {
   button.addEventListener("pointerdown", event => {
     const rect = button.getBoundingClientRect();
+    const transform = getComputedStyle(button).transform;
 
-    button.style.setProperty(
-      "--touch-x",
-      (event.clientX - rect.left) + "px"
-    );
+    let scaleX = 1;
+    let scaleY = 1;
 
-    button.style.setProperty(
-      "--touch-y",
-      (event.clientY - rect.top) + "px"
-    );
+    if (transform.startsWith("matrix3d(")) {
+      const values = transform.slice(9, -1).split(",").map(Number);
+      scaleX = Math.hypot(values[0], values[1], values[2]);
+      scaleY = Math.hypot(values[4], values[5], values[6]);
+    } else if (transform.startsWith("matrix(")) {
+      const values = transform.slice(7, -1).split(",").map(Number);
+      scaleX = Math.hypot(values[0], values[1]);
+      scaleY = Math.hypot(values[2], values[3]);
+    }
+
+    const width = rect.width / scaleX;
+    const height = rect.height / scaleY;
+
+    touchGuardRect = {
+      left: rect.left + (rect.width - width) / 2,
+      right: rect.left + (rect.width + width) / 2,
+      top: rect.top + (rect.height - height) / 2,
+      bottom: rect.top + (rect.height + height) / 2
+    };
+
+    button.style.setProperty("--touch-x", (event.clientX - rect.left) + "px");
+    button.style.setProperty("--touch-y", (event.clientY - rect.top) + "px");
 
     touchGuardButton = button;
     touchGuardPointerId = event.pointerId;
@@ -1677,7 +1695,7 @@ document.addEventListener("pointermove", event => {
     event.pointerId !== touchGuardPointerId
   ) return;
 
-  const rect = touchGuardButton.getBoundingClientRect();
+  const rect = touchGuardRect;
 
   const inside =
     event.clientX >= rect.left &&
@@ -1696,7 +1714,7 @@ document.addEventListener("pointerup", event => {
     event.pointerId !== touchGuardPointerId
   ) return;
 
-  const rect = touchGuardButton.getBoundingClientRect();
+  const rect = touchGuardRect;
 
   const inside =
     event.clientX >= rect.left &&
@@ -1711,6 +1729,7 @@ document.addEventListener("pointerup", event => {
   touchGuardButton = null;
   touchGuardPointerId = null;
   touchGuardLeftButton = false;
+  touchGuardRect = null;
 }, true);
 
 document.addEventListener("pointercancel", event => {
@@ -1720,6 +1739,7 @@ document.addEventListener("pointercancel", event => {
   touchGuardPointerId = null;
   touchGuardLeftButton = false;
   touchGuardSuppressButton = null;
+  touchGuardRect = null;
 });
 
 document.addEventListener("click", event => {
@@ -1732,6 +1752,7 @@ document.addEventListener("click", event => {
     touchGuardSuppressButton = null;
   }
 }, true);
+
 
 loadDictionary();
 loadAppVersion();
