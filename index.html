@@ -368,6 +368,11 @@ button:not(.slider-thumb)::after,
   z-index: 0;
 }
 
+	button:not(.slider-thumb),
+.upload-background {
+  touch-action: none;
+}
+	
 button:not(.slider-thumb):active::after,
 .upload-background:active::after {
   opacity: 1;
