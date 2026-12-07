@@ -618,6 +618,29 @@ body.dark-mode input {
   border-color: rgba(255,255,255,0.18);
 }
 
+#searchInput {
+  width: 190px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 999px;
+}
+
+#searchInput:focus {
+  border-color: rgba(0,0,0,0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(0,0,0,0.32),
+    inset 1px 0 0 rgba(0,0,0,0.025),
+    inset -1px 0 0 rgba(0,0,0,0.025);
+}
+
+body.dark-mode #searchInput:focus {
+  border-color: rgba(255,255,255,0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.38),
+    inset 1px 0 0 rgba(255,255,255,0.025),
+    inset -1px 0 0 rgba(255,255,255,0.025);
+}
+
 body.dark-mode input:focus {
   background: rgba(255,255,255,0.12);
   border-color: rgba(255,255,255,0.65);
