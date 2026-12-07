@@ -269,8 +269,33 @@ button {
     </button>
   </div>
 
-  <div class="status" id="publishStatus"></div>
+  
+<div class="status" id="publishStatus"></div>
+
 </section>
+
+<section class="panel">
+
+  <div class="panel-title">发布客户端版本</div>
+
+  <p style="font-size:13px;color:#858b96;line-height:1.8">
+    发布 iDictionary 客户端版本更新。
+    可以指定版本号并编辑更新日志，此操作会对所有用户生效。
+  </p>
+
+  <div id="appVersionStatus" class="status">
+    正在读取客户端版本……
+  </div>
+
+  <div class="button-row">
+    <button class="primary" type="button" onclick="openAppVersionModal()">
+      发布客户端版本
+    </button>
+  </div>
+
+</section>
+
+</main>
 
 
 </main>
@@ -282,7 +307,7 @@ button {
 
     <p>
       即将把当前管理端的词典发布到在线库中。
-      \n请确认词典内容无误。
+      &#10请确认词典内容无误。
     </p>
 
     <div id="publishPreview" class="status">
@@ -324,8 +349,88 @@ button {
   </div>
 </div>
 
+
+<div id="appVersionModal" class="publish-modal hidden">
+  <div class="publish-modal-content">
+    <h2>发布客户端版本</h2>
+
+    <p>
+      所有用户都会收到此版本的更新信息。
+    </p>
+
+    <label class="form-label" for="appManualVersion">
+      客户端版本号
+    </label>
+    <input
+      id="appManualVersion"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+    >
+
+    <label class="form-label" for="appChangelog">
+      更新日志
+    </label>
+    <textarea
+      id="appChangelog"
+      placeholder="换行符：&#10"
+      rows="6"
+    ></textarea>
+
+    <div id="appVersionPreview" class="status">
+      正在读取当前版本……
+    </div>
+
+    <label class="form-label" for="appVersionToken">
+      Passkey
+    </label>
+    <input
+      id="appVersionToken"
+      type="password"
+      placeholder="请输入 Passkey"
+      autocomplete="off"
+      spellcheck="false"
+    >
+
+    <div class="publish-modal-actions">
+      <button class="secondary" onclick="closeAppVersionModal()">
+        取消
+      </button>
+      <button class="primary" onclick="publishAppVersion()">
+        确认发布
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
 let entries = [];
+let currentAppVersion = null;
+
+async function loadAppVersion() {
+  const status = document.getElementById("appVersionStatus");
+
+  try {
+    const response = await fetch(
+      "app-version.json?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("无法读取 app-version.json");
+    }
+
+    currentAppVersion = await response.json();
+
+    status.textContent =
+      "当前客户端版本：" + currentAppVersion.version;
+
+  } catch (error) {
+    status.textContent = "读取客户端版本失败：" + error.message;
+  }
+}
+
+loadAppVersion();
 let version = "0.0.0";
 let updatedAt = "";
 let editingIndex = -1;
