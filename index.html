@@ -93,18 +93,21 @@ textarea,
   -webkit-touch-callout: default;
 }
 
-
 header {
+  width: calc(100% - 32px);
+  max-width: 720px;
+  margin: 0 auto;
   padding:
-  calc(30px + env(safe-area-inset-top))
-  22px
-  20px;
-  background: rgba(255, 255, 255, 0.32);
-  border-bottom: 1px solid rgba(255,255,255,0.16);
+    calc(24px + env(safe-area-inset-top))
+    22px
+    14px;
+  box-sizing: border-box;
+  background: rgba(255,255,255,var(--header-light-opacity, 0.16));
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 0 0 22px 22px;
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
 }
-
 
 .header-top {
   display: flex;
@@ -112,7 +115,6 @@ header {
   justify-content: space-between;
   gap: 15px;
 }
-
 
 .app-button.settings-button {
   position: relative;
@@ -588,7 +590,7 @@ body.dark-mode {
 }
 
 body.dark-mode header {
-  background: rgba(35,35,38,0.38);
+  background: rgba(35,35,38,var(--header-dark-opacity, 0.38));
   border-bottom-color: rgba(255,255,255,0.08);
 }
 
@@ -651,35 +653,39 @@ body.dark-mode input {
   -webkit-backdrop-filter: blur(25px) saturate(180%);
 }
 
+#searchInput {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 0 16px 0 46px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.07);
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,0.10);
+  backdrop-filter: blur(25px) saturate(180%);
+  -webkit-backdrop-filter: blur(25px) saturate(180%);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
 #searchInput:focus {
   border-color: rgba(0,0,0,0.32);
   box-shadow:
-    inset 0 1px 0 rgba(0,0,0,0.32),
-    inset 1px 0 0 rgba(0,0,0,0.025),
-    inset -1px 0 0 rgba(0,0,0,0.025),
-    0 7px 18px rgba(0,0,0,0.11)
+    inset 0 1px 2px rgba(0,0,0,0.14);
 }
 
 body.dark-mode #searchInput {
   background: rgba(255,255,255,0.035);
   border-color: rgba(255,255,255,0.12);
   box-shadow:
-    0 7px 18px rgba(255,255,255,0.07);
+    inset 0 1px 2px rgba(255,255,255,0.08);
 }
 
 body.dark-mode #searchInput:focus {
   border-color: rgba(255,255,255,0.32);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.38),
-    inset 1px 0 0 rgba(255,255,255,0.015),
-    inset -1px 0 0 rgba(255,255,255,0.015),
-    0 7px 18px rgba(255,255,255,0.085);
-}
-
-body.dark-mode input:focus {
-  background: rgba(255,255,255,0.12);
-  border-color: rgba(255,255,255,0.65);
-  box-shadow: inset 0 1px 2px rgba(255,255,255,0.2);
+    inset 0 1px 2px rgba(255,255,255,0.12);
 }
 
 body.dark-mode .result-name,
@@ -1249,9 +1255,6 @@ body.dark-mode .choice-button {
     <div class="header-top">
       <div>
         <h1>iDictionary</h1>
-        <div class="subtitle">
-          Primitive language IDcode two-way query dictionary
-        </div>
       </div>
 
       <button class="settings-button app-button glass-button" id="openBackgroundSettings"
@@ -1972,32 +1975,63 @@ function createSliderController(config) {
   }
 
   function syncValue() {
-    updateVisuals();
+  updateVisuals();
 
-    document.body.style.setProperty(
-      config.cssVariable,
-      input.value + "px"
-    );
+  document.body.style.setProperty(
+    config.cssVariable,
+    input.value + "px"
+  );
 
-    localStorage.setItem(config.storageKey, input.value);
-  }
+  if (config.storageKey === "uiBlur") {
+  const progress =
+    (Number(input.value) - Number(input.min)) /
+    (Number(input.max) - Number(input.min));
+
+  document.body.style.setProperty(
+    "--header-light-opacity",
+    String(0.16 - progress * 0.12)
+  );
+
+  document.body.style.setProperty(
+    "--header-dark-opacity",
+    String(0.38 - progress * 0.30)
+  );
+}
+
+  localStorage.setItem(config.storageKey, input.value);
+}
 
   function setValue(value) {
-    const min = Number(input.min);
-    const max = Number(input.max);
-    const number = Number(value);
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const number = Number(value);
 
-    if (!Number.isFinite(number)) return;
+  if (!Number.isFinite(number)) return;
 
-    input.value = String(Math.max(min, Math.min(max, number)));
+  input.value = String(Math.max(min, Math.min(max, number)));
 
-    updateVisuals();
+  updateVisuals();
 
-    document.body.style.setProperty(
-      config.cssVariable,
-      input.value + "px"
-    );
-  }
+  document.body.style.setProperty(
+    config.cssVariable,
+    input.value + "px"
+  );
+
+  if (config.storageKey === "uiBlur") {
+  const progress =
+    (Number(input.value) - min) / (max - min);
+
+  document.body.style.setProperty(
+    "--header-light-opacity",
+    String(0.16 - progress * 0.12)
+  );
+
+  document.body.style.setProperty(
+    "--header-dark-opacity",
+    String(0.38 - progress * 0.30)
+  );
+}
+}
 
   function clearPulse() {
     clearTimeout(pulseTimer);
