@@ -6,7 +6,6 @@
 - 给iDictionary和eDitit添加了pwa图标
 
 ## v0.4（2026-12-4）
-- 优化iDictionary词条呈现逻辑，减少卡顿
 - iDictionary新增随机浏览功能，每次打开随机抓取5个词条
 - iDictionary新增当前词典收录词条统计功能
 - iDictionary新增客户端更新弹窗公告
@@ -20,20 +19,19 @@
 ## v0.6（2026-12-5）
 - iDictionary新增客制化主题功能
 - 优化iDictionary和eDitit的UI体验
+- 为适配自定义背景功能，界面滚动回弹暂时关闭
 
 ## v0.7（2026-12-6）
 - 优化移动设备使用自定义背景无法全屏显示的问题
-- 为适配自定义背景功能，界面滚动回弹暂时关闭
 - 修复iOS端iDictionary的背景显示、UI错误问题
 - 重写部分交互逻辑，适配基于Safari的显示问题
-- 统一iDictionary的UI风格
 - 优化自定义背景的可读性
 
 ## v0.8（2026-12-）
 - eDitit新增发布客户端更新功能，并可降级更新客户端
 - 优化eDitit的UI体验，独立词典编辑面板
 - eDitit新增深色模式
-- 
+- 优化了iDictionary的UI体验，并统一采用Liquid Glass设计语言
 
 ### 待实现更新
 - iDictionary新增词典浏览页面，支持筛选搜索，可筛选首id，id位数等条件，可全部浏览筛选条件下的所有词条
