@@ -549,7 +549,6 @@ body.dark-mode .app-button.close-button {
   border: 1px solid rgba(255,255,255,0.9);
   border-radius: 14px;
   background: rgba(255,255,255,0.38);
-  color: #3768bd;
   font-size: 14px;
   box-shadow:
     inset 0 1px 2px rgba(255,255,255,0.9),
@@ -571,7 +570,6 @@ body.dark-mode .app-button.close-button {
 #resetBackground {
   width: 100%;
   margin-top: 22px;
-  color: #747b87;
 }
 
 body.dark-mode {
@@ -921,8 +919,7 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
 }
 
 .background-options button,
-.upload-background,
-#resetBackground {
+.upload-background {
   min-height: 42px;
   padding: 0 22px;
   border-radius: 999px;
@@ -944,7 +941,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
 }
 
 #resetBackground {
-  color: #FF383C;
   font-size: 15px;
 }
 
@@ -970,10 +966,6 @@ body.dark-mode #resetBackground {
 body.dark-mode button,
 body.dark-mode .upload-background {
   -webkit-tap-highlight-color: transparent;
-}
-
-body.dark-mode #resetBackground {
-  color: #FF383C !important;
 }
 
 body.dark-mode .background-options button,
@@ -1205,6 +1197,15 @@ body.dark-mode .blue-button {
   box-shadow:
     inset 0 1px 1px rgba(255,255,255,0.20),
     0 3px 10px rgba(0,0,0,0.08);
+}
+
+#resetBackground {
+  color: #FF383C;
+  font-size: 15px;
+}
+
+body.dark-mode #resetBackground {
+  color: #FF383C;
 }
 
 .choice-button {
