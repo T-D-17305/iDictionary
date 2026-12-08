@@ -1789,7 +1789,7 @@ document.addEventListener("click", event => {
   touchGuardSuppressButton = null;
 }, true);
 
-document.addEventListener("click", event => {
+document.addEventListener("pointerdown", event => {
   const button = event.target.closest?.("button");
 
   if (!button || button.closest(".custom-slider")) return;
