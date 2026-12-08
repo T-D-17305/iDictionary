@@ -1790,7 +1790,7 @@ document.addEventListener("click", event => {
 }, true);
 
 document.addEventListener("click", event => {
-  const button = event.target.closest?.(".app-button");
+  const button = event.target.closest?.("button");
 
   if (!button || button.closest(".custom-slider")) return;
 
