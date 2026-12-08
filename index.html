@@ -1141,7 +1141,7 @@ body::before {
   transform: scale(1.05);
 }
 
-.app-button:active::after {
+.app-button.glow-playing::after {
   animation: app-button-glow 0.55s ease-out forwards;
 }
 
@@ -1789,6 +1789,37 @@ document.addEventListener("click", event => {
   touchGuardSuppressButton = null;
 }, true);
 
+document.addEventListener("click", event => {
+  const button = event.target.closest?.(".app-button");
+
+  if (!button || button.closest(".custom-slider")) return;
+
+  const rect = button.getBoundingClientRect();
+
+  const x = event.detail === 0
+    ? rect.width / 2
+    : event.clientX - rect.left;
+
+  const y = event.detail === 0
+    ? rect.height / 2
+    : event.clientY - rect.top;
+
+  button.style.setProperty("--touch-x", x + "px");
+  button.style.setProperty("--touch-y", y + "px");
+
+  button.classList.remove("glow-playing");
+  void button.offsetWidth;
+  button.classList.add("glow-playing");
+});
+
+document.addEventListener("animationend", event => {
+  if (
+    event.animationName === "app-button-glow" &&
+    event.pseudoElement === "::after"
+  ) {
+    event.target.classList.remove("glow-playing");
+  }
+});
 
 loadDictionary();
 loadAppVersion();
