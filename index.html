@@ -57,16 +57,12 @@ body {
     "Segoe UI", sans-serif;
 }
 
+html.scroll-locked,
 body.scroll-locked {
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: none;
 }
 
-body.scroll-locked [data-scroll-lock] {
-  touch-action: pan-y;
-  overscroll-behavior: contain;
-}
 
 html,
 body,
@@ -1195,6 +1191,31 @@ body.dark-mode #confirmResetBackground {
   color: #FF383C;
 }
 
+.background-settings-content,
+.update-modal-content,
+.confirm-dialog {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.background-settings-content {
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.update-modal-content {
+  max-height: 80vh;
+  max-height: 80dvh;
+}
+
+.confirm-dialog {
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
 </style>
 </head>
 
@@ -1896,6 +1917,7 @@ backgroundImageInput.addEventListener("change", event => {
   event.target.value = "";
 });
 
+
 function updatePageScrollLock() {
   const layers = document.querySelectorAll("[data-scroll-lock]");
 
@@ -1904,58 +1926,98 @@ function updatePageScrollLock() {
       getComputedStyle(layer).display !== "none";
   });
 
-  const body = document.body;
-  const isLocked = body.classList.contains("scroll-locked");
+  document.documentElement.classList.toggle(
+    "scroll-locked",
+    hasOpenLayer
+  );
 
-  if (hasOpenLayer && !isLocked) {
-    const scrollY = window.scrollY;
-
-    body.dataset.scrollLockY = String(scrollY);
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.left = "0";
-    body.style.right = "0";
-    body.style.width = "100%";
-
-    body.classList.add("scroll-locked");
-  }
-
-  if (!hasOpenLayer && isLocked) {
-    const scrollY = Number(body.dataset.scrollLockY || 0);
-
-    body.classList.remove("scroll-locked");
-    body.style.removeProperty("position");
-    body.style.removeProperty("top");
-    body.style.removeProperty("left");
-    body.style.removeProperty("right");
-    body.style.removeProperty("width");
-
-    delete body.dataset.scrollLockY;
-
-    window.scrollTo(0, scrollY);
-  }
+  document.body.classList.toggle(
+    "scroll-locked",
+    hasOpenLayer
+  );
 }
-
-document.addEventListener("selectstart", event => {
-  const target = event.target.nodeType === Node.TEXT_NODE
-    ? event.target.parentElement
-    : event.target;
-
-  if (target.closest?.("[data-scroll-lock]")) {
-    event.preventDefault();
-  }
-}, true);
 
 const scrollLockObserver = new MutationObserver(updatePageScrollLock);
 
 document.querySelectorAll("[data-scroll-lock]").forEach(layer => {
   scrollLockObserver.observe(layer, {
-  attributes: true,
-  attributeFilter: ["hidden", "style"]
-	});
+    attributes: true,
+    attributeFilter: ["hidden", "style"]
+  });
 });
 
 updatePageScrollLock();
+
+let scrollLockTouchY = 0;
+
+document.addEventListener("touchstart", event => {
+  if (
+    !document.body.classList.contains("scroll-locked") ||
+    event.touches.length !== 1
+  ) return;
+
+  scrollLockTouchY = event.touches[0].clientY;
+}, {
+  passive: true,
+  capture: true
+});
+
+document.addEventListener("touchmove", event => {
+  if (!document.body.classList.contains("scroll-locked")) return;
+
+  if (event.touches.length !== 1) {
+    event.preventDefault();
+    return;
+  }
+
+  const currentY = event.touches[0].clientY;
+  const deltaY = currentY - scrollLockTouchY;
+
+  scrollLockTouchY = currentY;
+
+  const target = event.target.nodeType === Node.ELEMENT_NODE
+    ? event.target
+    : event.target.parentElement;
+
+  const layer = target.closest("[data-scroll-lock]");
+
+  if (
+    !layer ||
+    layer.hidden ||
+    getComputedStyle(layer).display === "none"
+  ) {
+    event.preventDefault();
+    return;
+  }
+
+  let element = target;
+
+  while (element && element !== layer) {
+    const style = getComputedStyle(element);
+
+    const isScrollable =
+      (style.overflowY === "auto" || style.overflowY === "scroll") &&
+      element.scrollHeight > element.clientHeight + 1;
+
+    if (isScrollable) {
+      const canScroll =
+        deltaY > 0
+          ? element.scrollTop > 0
+          : deltaY < 0
+            ? element.scrollTop + element.clientHeight < element.scrollHeight - 1
+            : true;
+
+      if (canScroll) return;
+    }
+
+    element = element.parentElement;
+  }
+
+  event.preventDefault();
+}, {
+  passive: false,
+  capture: true
+});
 
 
 function createSliderController(config) {
