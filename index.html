@@ -788,16 +788,7 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   padding: 0 22px;
 }
 
-.upload-background {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-}
-
 #resetBackground {
-  display: block;
-  width: 100%;
   margin-top: 22px;
 }
 
@@ -994,6 +985,12 @@ body.dark-mode .glass-button {
   box-shadow: 0 3px 10px rgba(0,0,0,0.08);
 }
 
+/* 通用玻璃按钮：整行宽度模式 */
+.glass-button.is-full-width {
+  display: flex;
+  width: 100%;
+}
+
 /* 第二类：蓝色实底按钮 */
 .blue-button {
   border: 1px solid rgba(255,255,255,0.28);
@@ -1162,7 +1159,7 @@ body.dark-mode #confirmResetBackground {
 
     <div class="settings-label">自定义背景</div>
 
-    <label class="upload-background app-button glass-button">
+    <label class="upload-background app-button glass-button is-full-width">
       从相册选择图片
       <input
         type="file"
@@ -1212,7 +1209,7 @@ body.dark-mode #confirmResetBackground {
 >
 </div>
 
-<button type="button" id="resetBackground" class="app-button glass-button">
+<button type="button" id="resetBackground" class="app-button glass-button is-full-width">
   恢复默认背景
 </button>
 </div>
