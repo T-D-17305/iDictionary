@@ -106,27 +106,13 @@ header {
   gap: 15px;
 }
 
-.app-button.settings-button {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  width: 46px;
-  height: 46px;
-  min-width: 0;
-  padding: 0;
-  flex-shrink: 0;
-  border: 1px solid rgba(255,255,255,0.85);
-  border-radius: 50%;
-  background: rgba(255,255,255,0.35);
-  color: #687386;
+.settings-button {
   font-size: 20px;
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,0.95),
-    0 4px 12px rgba(0,0,0,0.04);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  color: #687386;
+}
+
+body.dark-mode .settings-button {
+  color: #ffffff;
 }
 
 .header-content {
@@ -503,33 +489,7 @@ footer {
   gap: 12px;
 }
 
-.app-button.close-button {
-  box-sizing: border-box;
-  width: 46px;
-  height: 46px;
-  min-width: 0;
-  padding: 0;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,0.55);
-  background: rgba(255,255,255,0.12);
-  color: var(--text);
-  font-size: 35px;
-  line-height: 1;
-  font-weight: 650;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,0.65),
-    0 2px 8px rgba(0,0,0,0.04);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-}
 
-body.dark-mode .app-button.close-button {
-  background: rgba(255,255,255,0.045) !important;
-}
 
 body.dark-mode {
   color-scheme: dark;
@@ -667,13 +627,6 @@ body.dark-mode .code {
 
 body.dark-mode .arrow {
   color: #a1a1aa;
-}
-
-body.dark-mode .app-button.close-button:not(.blue-button),
-body.dark-mode .settings-button {
-  color: #ffffff;
-  background: rgba(255,255,255,0.09);
-  border-color: rgba(255,255,255,0.18);
 }
 
 body.dark-mode .detail-code {
@@ -842,34 +795,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   background: transparent !important;
 }
 
-
-.background-options button,
-.upload-background,
-#resetBackground {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  box-sizing: border-box;
-  min-height: 42px;
-  padding: 0 22px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 400;
-  border: 1px solid rgba(255,255,255,0.75);
-  background: rgba(255,255,255,0.24);
-  color: var(--text);
-  box-shadow:
-    inset 0 0.5px 0.5px rgba(255,255,255,0.55),
-    0 3px 10px rgba(0,0,0,0.04);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
 .background-options button {
   flex: 1;
 }
@@ -883,44 +808,18 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   margin-top: 22px;
 }
 
-body.dark-mode .background-options button,
-body.dark-mode .upload-background {
-  color: #f2f2f7;
-}
-
-body.dark-mode .background-options button,
-body.dark-mode .upload-background,
-body.dark-mode #resetBackground {
-  border: 1px solid rgba(255,255,255,0.10) !important;
-  background: rgba(255,255,255,0.055) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.42),
-    inset 1px 0 0 rgba(255,255,255,0.035),
-    inset -1px 0 0 rgba(255,255,255,0.035) !important;
-}
-
 body.dark-mode .result-card,
 body.dark-mode .empty,
 body.dark-mode .detail,
 body.dark-mode .code,
-body.dark-mode .app-button.close-button:not(.blue-button),
 body.dark-mode .update-modal-content,
-body.dark-mode .background-settings-content,
-body.dark-mode .settings-button,
-body.dark-mode .background-options button,
-body.dark-mode .upload-background,
-body.dark-mode #resetBackground {
+body.dark-mode .background-settings-content {
   border: 1px solid rgba(255,255,255,0.10) !important;
 
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.42),
     inset 1px 0 0 rgba(255,255,255,0.035),
     inset -1px 0 0 rgba(255,255,255,0.035) !important;
-}
-
-body.dark-mode button,
-body.dark-mode .upload-background {
-  -webkit-tap-highlight-color: transparent;
 }
 
 body.dark-mode #resetBackground {
@@ -966,7 +865,6 @@ body.dark-mode #resetBackground {
   padding: 4px 2px 24px;
 }
 
-
 .confirm-actions {
   display: flex;
   gap: 12px;
@@ -974,34 +872,11 @@ body.dark-mode #resetBackground {
 }
 
 .confirm-actions button {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
   flex: 1;
   min-width: 0;
   height: 46px;
-  border-radius: 999px;
   font-size: 15px;
   font-weight: 500;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.confirm-actions button:not(.choice-button) {
-  background: rgba(255, 255, 255, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 1px 0 0 rgba(255, 255, 255, 0.10),
-    inset -1px 0 0 rgba(255, 255, 255, 0.10);
-}
-
-body.dark-mode .confirm-actions button:not(.choice-button) {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 1px 0 0 rgba(255, 255, 255, 0.035),
-    inset -1px 0 0 rgba(255, 255, 255, 0.035);
 }
 
 body.dark-mode .confirm-dialog {
@@ -1042,20 +917,23 @@ body::before {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  border-radius: 999px;
-    min-width: 116px;
+  box-sizing: border-box;
+  min-width: 116px;
   padding: 11px 24px;
+  border-radius: 999px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
-}
-
-.app-button {
   transform: scale(1);
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.app-button:active {
+  transform: scale(1.05);
+}
+
+/* 点击扩散动画：保留原有交互 */
 button::after {
   content: "";
   position: absolute;
@@ -1075,10 +953,6 @@ button::after {
   transform: translate(-50%, -50%) scale(0);
 }
 
-.app-button:active {
-  transform: scale(1.05);
-}
-
 button.glow-playing::after {
   animation: app-button-glow 0.55s ease-out forwards;
 }
@@ -1094,16 +968,13 @@ button.glow-playing::after {
   }
 }
 
+/* 第一类：通用玻璃按钮 */
 .glass-button {
   border: 1px solid rgba(255,255,255,0.75);
   border-radius: 999px;
   background: rgba(255,255,255,0.64);
   color: var(--button-text, var(--text));
-
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,0.85),
-    0 3px 10px rgba(0,0,0,0.04);
-
+  box-shadow: 0 3px 10px rgba(0,0,0,0.04);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
 }
@@ -1111,73 +982,74 @@ button.glow-playing::after {
 body.dark-mode .glass-button {
   border-color: rgba(255,255,255,0.10);
   background: rgba(255,255,255,0.055);
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.42),
-    inset 1px 0 0 rgba(255,255,255,0.035),
-    inset -1px 0 0 rgba(255,255,255,0.035);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
 }
 
+/* 第二类：蓝色实底按钮 */
 .blue-button {
   border: 1px solid rgba(255,255,255,0.28);
   border-radius: 999px;
   background: #0087FF;
   color: #ffffff;
-
-  box-shadow:
-    inset 0 1px 1px rgba(255,255,255,0.20),
-    0 3px 10px rgba(0,0,0,0.08);
-
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-body.dark-mode .blue-button {
-  background: #0087FF;
-  color: #ffffff;
-  border-color: rgba(255,255,255,0.28);
-
-  box-shadow:
-    inset 0 1px 1px rgba(255,255,255,0.20),
-    0 3px 10px rgba(0,0,0,0.08);
-}
-
-body.dark-mode #resetBackground {
-  color: #FF383C;
-}
-
+/* 第三类：选择按钮 */
 .choice-button {
-  border: 1px solid transparent;
-  border-top-color: rgba(255,255,255,0.28);
-  border-left-color: rgba(255,255,255,0.07);
-  border-right-color: rgba(255,255,255,0.07);
-  border-bottom-color: transparent;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 999px;
   background: rgba(128,128,128,0.55);
   color: var(--button-text, #202124);
-  box-shadow:
-  0 3px 10px rgba(0,0,0,0.06);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.06);
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
 }
 
 body.dark-mode .choice-button {
+  border-color: rgba(255,255,255,0.10);
   background: rgba(119,119,119,0.35);
   color: var(--button-text, #f2f2f7);
-  border-top-color: rgba(255,255,255,0.18);
-  border-left-color: rgba(255,255,255,0.035);
-  border-right-color: rgba(255,255,255,0.035);
-  border-bottom-color: transparent;
-  box-shadow:
-  0 3px 10px rgba(0,0,0,0.06);
 }
 
-.close-button.blue-button {
-  background: #0087FF;
+/* 第四类：圆形按钮 */
+.circle-button {
+  width: 46px;
+  height: 46px;
+  min-width: 0;
+  padding: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.55);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.18);
+  color: var(--text);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+body.dark-mode .circle-button {
+  border-color: rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.06);
   color: #ffffff;
-  border: 1px solid rgba(255,255,255,0.28);
-  box-shadow:
-    inset 0 1px 1px rgba(255,255,255,0.20),
-    0 3px 10px rgba(0,0,0,0.08);
+}
+
+.settings-button {
+  font-size: 20px;
+}
+
+.close-button {
+  font-size: 35px;
+  line-height: 1;
+  font-weight: 650;
+}
+
+body.dark-mode #resetBackground {
+  color: #FF383C;
 }
 
 #confirmResetBackground,
