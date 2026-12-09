@@ -1,5 +1,4 @@
-
-<!DOCTYPE html>
+à<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -799,12 +798,16 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   flex: 1;
 }
 
-.upload-background,
-#resetBackground {
+.upload-background {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
 }
 
 #resetBackground {
+  display: block;
+  width: 100%;
   margin-top: 22px;
 }
 
@@ -874,6 +877,7 @@ body.dark-mode #resetBackground {
 .confirm-actions button {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   height: 46px;
   font-size: 15px;
   font-weight: 500;
@@ -915,16 +919,28 @@ body::before {
 
 .app-button {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   isolation: isolate;
   box-sizing: border-box;
+
   min-width: 116px;
-  padding: 11px 24px;
+  min-height: 48px;
+  padding: 12px 24px;
+
   border-radius: 999px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
+
   transform: scale(1);
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1018,6 +1034,7 @@ body.dark-mode .choice-button {
   width: 46px;
   height: 46px;
   min-width: 0;
+  min-height: 0;
   padding: 0;
   flex-shrink: 0;
   display: flex;
