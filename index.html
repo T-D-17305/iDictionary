@@ -668,6 +668,7 @@ body.dark-mode[data-background-url] #searchInput {
 
   backdrop-filter: blur(25px) saturate(180%);
   -webkit-backdrop-filter: blur(25px) saturate(180%);
+  -webkit-tap-highlight-color: transparent;
 
   transition: box-shadow 0.2s ease;
 }
@@ -938,11 +939,14 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
 
 /* 弹窗触碰时整体放大 */
 .confirm-dialog {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .confirm-dialog.is-pressed {
-  transform: scale(1.05);
+  transform: scale(1.01);
+  opacity: 0.65;
 }
 
 body.dark-mode .confirm-dialog {
@@ -1227,6 +1231,7 @@ body.dark-mode .code {
     0 8px 24px rgba(0, 0, 0, 0.045),
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     inset 0 -1px 0 rgba(0, 0, 0, 0.075);
+    -webkit-tap-highlight-color: transparent;
 }
 
 body.dark-mode .search-input-wrap {
@@ -1902,7 +1907,7 @@ function startGlow(target, event) {
 function getGlowTargetAtPoint(x, y) {
   const element = document.elementFromPoint(x, y);
 
-  return element?.closest?.("button, .search-input-wrap") || null;
+  return element?.closest?.("button, .upload-background") || null;
 }
 
 document.addEventListener("pointerdown", event => {
