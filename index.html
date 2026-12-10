@@ -507,6 +507,7 @@ body.dark-mode input {
   isolation: isolate;
   border-radius: 999px;
   overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* 搜索框描边由统一的 SVG 边线控制 */
@@ -1875,7 +1876,9 @@ function startGlow(target, event) {
 function getGlowTargetAtPoint(x, y) {
   const element = document.elementFromPoint(x, y);
 
-  return element?.closest?.("button, .upload-background") || null;
+  return element?.closest?.(
+    "button, .upload-background, .search-input-wrap"
+  ) || null;
 }
 
 document.addEventListener("pointerdown", event => {
