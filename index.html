@@ -538,7 +538,43 @@ body.dark-mode input {
 .search-input-wrap {
   position: relative;
   width: 100%;
-	margin: 0;
+  margin: 0;
+  isolation: isolate;
+  border-radius: 999px;
+}
+
+/* 搜索框圆周细线 */
+.search-input-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 0.35px;
+  pointer-events: none;
+
+  background: conic-gradient(
+    from 0deg,
+    rgba(255,255,255,0.48) 0deg,
+    rgba(255,255,255,0.30) 45deg,
+    rgba(0,0,0,0.48) 90deg,
+    rgba(255,255,255,0.30) 135deg,
+    rgba(255,255,255,0.48) 180deg,
+    rgba(255,255,255,0.30) 225deg,
+    rgba(0,0,0,0.48) 270deg,
+    rgba(255,255,255,0.30) 315deg,
+    rgba(255,255,255,0.48) 360deg
+  );
+
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
 
 .search-icon {
@@ -550,7 +586,7 @@ body.dark-mode input {
   transform: translateY(-50%);
   color: #9299a5;
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
 }
 
 #searchInput {
@@ -560,7 +596,9 @@ body.dark-mode input {
   padding: 0 16px 0 46px;
   box-sizing: border-box;
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.22);
+  border: none;
+	position: relative;
+	z-index: 1;
   background: rgba(255,255,255,0.07);
   box-shadow:
     0 7px 18px rgba(0,0,0,0.09)
@@ -829,6 +867,9 @@ body.dark-mode #resetBackground {
   padding: 26px 22px 18px;
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.65);
+  transform: scale(1);
+	transform-origin: center;
+	transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     inset 1px 0 0 rgba(255, 255, 255, 0.12),
@@ -864,6 +905,9 @@ body.dark-mode #resetBackground {
   height: 46px;
   font-size: 16px;
   font-weight: 500;
+  .confirm-dialog:has(.confirm-actions button:active) {
+  transform: scale(1.05);
+}
 }
 
 body.dark-mode .confirm-dialog {
