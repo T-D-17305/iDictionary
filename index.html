@@ -936,8 +936,9 @@ body::before {
 }
 
 
-/* 按下时从触点扩散的玻璃高光 */
-button::after {
+/* 按钮和搜索框共用触点扩散高光 */
+button::after,
+.search-input-wrap::after {
   content: "";
   position: absolute;
   width: 12px;
@@ -946,11 +947,12 @@ button::after {
   top: var(--touch-y, 50%);
   border-radius: 50%;
   pointer-events: none;
+  z-index: 1;
 
   background: radial-gradient(
     circle,
-    rgba(255,255,255,0.72),
-    rgba(255,255,255,0.32) 45%,
+    rgba(255,255,255,0.42),
+    rgba(255,255,255,0.18) 45%,
     transparent 75%
   );
 
@@ -958,18 +960,19 @@ button::after {
   transform: translate(-50%, -50%) scale(0);
 }
 
-button.glow-playing::after {
+button.glow-playing::after,
+.search-input-wrap.glow-playing::after {
   animation: app-button-glow 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
 @keyframes app-button-glow {
   0% {
-    opacity: 0.85;
+    opacity: 0.55;
     transform: translate(-50%, -50%) scale(0);
   }
 
   100% {
-    opacity: 0.48;
+    opacity: 0.28;
     transform: translate(-50%, -50%) scale(var(--glow-scale, 18));
   }
 }
@@ -1688,66 +1691,39 @@ searchClearButton.addEventListener("click", () => {
   searchInput.focus();
 });
 
+
 let touchGuardButton = null;
 let touchGuardPointerId = null;
-let touchGuardLeftButton = false;
-let touchGuardRect = null;
 let touchGuardSuppressButton = null;
 
+// 点击判定：只看松手时是否位于按钮内部
 document.querySelectorAll("button, .upload-background").forEach(button => {
   button.addEventListener("pointerdown", event => {
     if (touchGuardButton) return;
 
-    const rect = button.getBoundingClientRect();
-
     touchGuardButton = button;
     touchGuardPointerId = event.pointerId;
-    touchGuardLeftButton = false;
     touchGuardSuppressButton = null;
-    touchGuardRect = {
-      left: rect.left,
-      right: rect.right,
-      top: rect.top,
-      bottom: rect.bottom
-    };
-
-    button.style.setProperty("--touch-x", (event.clientX - rect.left) + "px");
-    button.style.setProperty("--touch-y", (event.clientY - rect.top) + "px");
   });
 });
-
-document.addEventListener("pointermove", event => {
-  if (!touchGuardButton || event.pointerId !== touchGuardPointerId) return;
-
-  const rect = touchGuardRect;
-  if (
-    event.clientX < rect.left ||
-    event.clientX > rect.right ||
-    event.clientY < rect.top ||
-    event.clientY > rect.bottom
-  ) {
-    touchGuardLeftButton = true;
-  }
-}, true);
 
 document.addEventListener("pointerup", event => {
   if (!touchGuardButton || event.pointerId !== touchGuardPointerId) return;
 
-  const rect = touchGuardRect;
+  const rect = touchGuardButton.getBoundingClientRect();
+
   const inside =
     event.clientX >= rect.left &&
     event.clientX <= rect.right &&
     event.clientY >= rect.top &&
     event.clientY <= rect.bottom;
 
-  if (touchGuardLeftButton || !inside) {
+  if (!inside) {
     touchGuardSuppressButton = touchGuardButton;
   }
 
   touchGuardButton = null;
   touchGuardPointerId = null;
-  touchGuardLeftButton = false;
-  touchGuardRect = null;
 }, true);
 
 document.addEventListener("pointercancel", event => {
@@ -1755,9 +1731,7 @@ document.addEventListener("pointercancel", event => {
 
   touchGuardButton = null;
   touchGuardPointerId = null;
-  touchGuardLeftButton = false;
   touchGuardSuppressButton = null;
-  touchGuardRect = null;
 }, true);
 
 document.addEventListener("click", event => {
@@ -1775,11 +1749,56 @@ document.addEventListener("click", event => {
 }, true);
 
 
-let pressedGlowButton = null;
+// 触点高光：进入时播放，离开时清除
+let pressedGlowTarget = null;
+let pressedGlowPointerId = null;
 let pressedDialog = null;
 
+function clearGlow() {
+  if (pressedGlowTarget) {
+    pressedGlowTarget.classList.remove("glow-playing");
+  }
+
+  pressedGlowTarget = null;
+}
+
+function startGlow(target, event) {
+  const rect = target.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  target.style.setProperty("--touch-x", x + "px");
+  target.style.setProperty("--touch-y", y + "px");
+
+  const farthestX = Math.max(x, rect.width - x);
+  const farthestY = Math.max(y, rect.height - y);
+  const distance = Math.hypot(farthestX, farthestY);
+
+  target.style.setProperty(
+    "--glow-scale",
+    Math.ceil(distance / 6)
+  );
+
+  target.classList.remove("glow-playing");
+  void target.offsetWidth;
+  target.classList.add("glow-playing");
+
+  pressedGlowTarget = target;
+}
+
+function isInsideTarget(target, event) {
+  const rect = target.getBoundingClientRect();
+
+  return (
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom
+  );
+}
+
 document.addEventListener("pointerdown", event => {
-  // 弹窗本体或内部选择按钮被触碰时，整体放大
   const dialog = event.target.closest?.(".confirm-dialog");
 
   if (dialog) {
@@ -1787,40 +1806,39 @@ document.addEventListener("pointerdown", event => {
     dialog.classList.add("is-pressed");
   }
 
-  const button = event.target.closest?.("button");
+  const target = event.target.closest?.("button, .search-input-wrap");
 
-  if (!button || button.closest(".custom-slider")) return;
+  if (!target || target.closest(".custom-slider")) return;
 
-  const rect = button.getBoundingClientRect();
+  pressedGlowPointerId = event.pointerId;
+  startGlow(target, event);
+}, true);
 
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
+document.addEventListener("pointermove", event => {
+  if (event.pointerId !== pressedGlowPointerId) return;
 
-  button.style.setProperty("--touch-x", x + "px");
-  button.style.setProperty("--touch-y", y + "px");
+  if (pressedGlowTarget) {
+    if (isInsideTarget(pressedGlowTarget, event)) return;
 
-  // 根据触点到最远角落的距离计算扩散范围
-  const farthestX = Math.max(x, rect.width - x);
-  const farthestY = Math.max(y, rect.height - y);
-
-  const distance = Math.hypot(farthestX, farthestY);
-  const scale = Math.ceil(distance / 6);
-
-  button.style.setProperty("--glow-scale", scale);
-
-  button.classList.remove("glow-playing");
-  void button.offsetWidth;
-  button.classList.add("glow-playing");
-
-  pressedGlowButton = button;
-});
-
-// 手指抬起或触控取消时，立即清除高光
-function clearPressEffects() {
-  if (pressedGlowButton) {
-    pressedGlowButton.classList.remove("glow-playing");
-    pressedGlowButton = null;
+    clearGlow();
   }
+
+  // 离开后重新进入：从新的进入坐标重新播放
+  const element = document.elementFromPoint(event.clientX, event.clientY);
+  const target = element?.closest?.("button, .search-input-wrap");
+
+  if (
+    target &&
+    !target.closest(".custom-slider") &&
+    isInsideTarget(target, event)
+  ) {
+    startGlow(target, event);
+  }
+}, true);
+
+function clearPressEffects() {
+  clearGlow();
+  pressedGlowPointerId = null;
 
   if (pressedDialog) {
     pressedDialog.classList.remove("is-pressed");
