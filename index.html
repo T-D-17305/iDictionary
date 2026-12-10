@@ -482,26 +482,19 @@ footer {
 
 body.dark-mode {
   color-scheme: dark;
-  
-  --modal-background: #272727;
+
+  --dark-page-background: #000000;
+  --dark-glass-surface: #1c1b1d;
+  --dark-modal-background: #212121;
+  --dark-choice-background: #3c3c3c;
+
+  --modal-background: var(--dark-modal-background);
 
   --text: #f2f2f7;
   --secondary: #a1a1aa;
 
   color: var(--text);
-
-  background:
-    radial-gradient(
-      ellipse at 15% 8%,
-      rgba(255,255,255,0.07),
-      transparent 45%
-    ),
-    radial-gradient(
-      ellipse at 90% 35%,
-      rgba(255,255,255,0.035),
-      transparent 45%
-    ),
-    #171719;
+  background: var(--dark-page-background);
 }
 
 body.dark-mode header {
@@ -527,6 +520,10 @@ body.dark-mode .detail {
   box-shadow:
     inset 0 1px 1px rgba(255,255,255,0.12),
     0 8px 25px rgba(0,0,0,0.12);
+}
+
+body.dark-mode .result-card {
+  background: var(--dark-glass-surface);
 }
 
 body.dark-mode input {
@@ -589,43 +586,68 @@ body.dark-mode input {
   z-index: 3;
 }
 
+.search-clear-button {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 27px;
+  height: 27px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: #9299a5;
+
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+
+  cursor: pointer;
+  z-index: 3;
+}
+
+.search-clear-button[hidden] {
+  display: none;
+}
+
+body.dark-mode .search-clear-button {
+  color: rgba(255,255,255,0.65);
+}
+
 #searchInput {
   display: block;
   width: 100%;
   height: 42px;
-  padding: 0 16px 0 46px;
+  padding: 0 48px 0 46px;
   box-sizing: border-box;
   border-radius: 999px;
   border: none;
-	position: relative;
-	z-index: 1;
-  background: rgba(255,255,255,0.07);
-  box-shadow:
-    0 7px 18px rgba(0,0,0,0.09)
-  backdrop-filter: blur(25px) saturate(180%);
-  -webkit-backdrop-filter: blur(25px) saturate(180%);
-}
+  position: relative;
+  z-index: 1;
 
-#searchInput {
-  display: block;
-  width: 100%;
-  height: 42px;
-  padding: 0 16px 0 46px;
-  box-sizing: border-box;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.22);
   background: rgba(255,255,255,0.07);
-  box-shadow:
-    inset 0 1px 2px rgba(0,0,0,0.10);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.10);
+
   backdrop-filter: blur(25px) saturate(180%);
   -webkit-backdrop-filter: blur(25px) saturate(180%);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  transition: box-shadow 0.2s ease;
 }
 
 #searchInput:focus {
-  border-color: rgba(0,0,0,0.32);
-  box-shadow:
-    inset 0 1px 2px rgba(0,0,0,0.14);
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.14);
+}
+
+#searchInput::-webkit-search-cancel-button {
+  display: none;
 }
 
 body.dark-mode #searchInput {
@@ -664,7 +686,7 @@ body.dark-mode .detail-code {
 
 body.dark-mode .background-settings-content {
   color: #f2f2f7;
-  background: #272727;
+  background: var(--dark-page-background);
   border-color: rgba(255,255,255,0.16);
 }
 
@@ -840,10 +862,6 @@ body.dark-mode .background-settings-content {
     inset 0 1px 0 rgba(255,255,255,0.42),
     inset 1px 0 0 rgba(255,255,255,0.035),
     inset -1px 0 0 rgba(255,255,255,0.035) !important;
-}
-
-body.dark-mode #resetBackground {
-  background: rgba(255,255,255,0.055) !important;
 }
 
 .confirm-overlay {
@@ -1028,7 +1046,7 @@ button.glow-playing::after {
 
 body.dark-mode .glass-button {
   border-color: rgba(255,255,255,0.10);
-  background: rgba(255,255,255,0.055);
+  background: var(--dark-glass-surface);
   box-shadow: 0 3px 10px rgba(0,0,0,0.08);
 }
 
@@ -1062,7 +1080,7 @@ body.dark-mode .glass-button {
 
 body.dark-mode .choice-button {
   border-color: rgba(255,255,255,0.10);
-  background: #3c3c3c;
+  background: var(--dark-choice-background);
   color: var(--button-text, #f2f2f7);
 }
 
@@ -1622,11 +1640,21 @@ document.getElementById("closeUpdateModal")
   });
 
 
-searchInput.addEventListener(
-  "input",
-  searchDictionary
-);
+const searchClearButton =
+  document.getElementById("searchClearButton");
 
+searchInput.addEventListener("input", () => {
+  searchDictionary();
+  searchClearButton.hidden = !searchInput.value;
+});
+
+searchClearButton.addEventListener("click", () => {
+  searchInput.value = "";
+  searchInput.dispatchEvent(new Event("input", {
+    bubbles: true
+  }));
+  searchInput.focus();
+});
 
 let touchGuardButton = null;
 let touchGuardPointerId = null;
