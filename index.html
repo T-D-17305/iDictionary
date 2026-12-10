@@ -234,7 +234,7 @@ input:focus {
 .code {
   min-width: 48px;
   height: 48px;
-  border-radius: 15px;
+  border-radius: 18px;
   background: rgba(255,255,255,0.30);
   color: #3768bd;
   display: flex;
@@ -1153,11 +1153,11 @@ body.dark-mode .update-modal-content,
 body.dark-mode .background-settings-content,
 body.dark-mode .confirm-dialog,
 body.dark-mode .code {
-  border-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.045);
 
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.065),
     inset 0 -1px 0 rgba(0, 0, 0, 0.32);
 }
 
@@ -1172,12 +1172,17 @@ body.dark-mode .code {
 }
 
 body.dark-mode .search-input-wrap {
-  border-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.045);
 
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.065),
     inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+}
+
+/* 数字 ID 使用独立的圆角矩形 */
+.code {
+  border-radius: 18px;
 }
 
 </style>
