@@ -418,7 +418,8 @@ footer {
 .background-settings-content {
   width: 100%;
   max-width: 380px;
-  padding: 24px;
+  --settings-panel-padding: clamp(16px, 4vw, 24px);
+	padding: var(--settings-panel-padding);
   border-radius: 25px;
   background: #f2f1f5;
   border: 1px solid rgba(255,255,255,0.9);
@@ -429,7 +430,16 @@ footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 25px;
+  gap: 12px;
+
+  min-height: 46px;
+
+  margin:
+    0
+    calc(var(--settings-panel-padding) * -0.5)
+    clamp(18px, 5vw, 25px);
+
+  padding-inline: calc(var(--settings-panel-padding) * 0.5);
 }
 
 .settings-heading h2 {
