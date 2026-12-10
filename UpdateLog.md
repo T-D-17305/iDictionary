@@ -27,6 +27,7 @@
 
 ## v0.7（2026-12-）
 - eDitit新增发布客户端更新功能，并可降级更新客户端
+- 
 - 优化eDitit的UI体验，独立词典编辑面板
 - eDitit新增深色模式
 - 优化了iDictionary的UI体验，并统一采用Liquid Glass设计语言
