@@ -550,18 +550,14 @@ body.dark-mode input {
   padding: 0.35px;
   pointer-events: none;
 
-  background: conic-gradient(
-    from 0deg,
-    rgba(255,255,255,0.48) 0deg,
-    rgba(255,255,255,0.30) 45deg,
-    rgba(0,0,0,0.48) 90deg,
-    rgba(255,255,255,0.30) 135deg,
-    rgba(255,255,255,0.48) 180deg,
-    rgba(255,255,255,0.30) 225deg,
-    rgba(0,0,0,0.48) 270deg,
-    rgba(255,255,255,0.30) 315deg,
-    rgba(255,255,255,0.48) 360deg
-  );
+  background: linear-gradient(
+  to bottom,
+  rgba(255,255,255,0.48) 0%,
+  rgba(255,255,255,0.30) 35%,
+  rgba(0,0,0,0.48) 50%,
+  rgba(255,255,255,0.30) 65%,
+  rgba(255,255,255,0.48) 100%
+);
 
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -600,25 +596,23 @@ body.dark-mode input {
   align-items: center;
   justify-content: center;
 
-  border: 1px solid currentColor;
+  border: none;
   border-radius: 50%;
   background: transparent;
-  color: #9299a5;
-
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1;
 
   cursor: pointer;
   z-index: 3;
 }
 
-.search-clear-button[hidden] {
-  display: none;
+.search-clear-button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-body.dark-mode .search-clear-button {
-  color: rgba(255,255,255,0.65);
+.search-clear-button[hidden] {
+  display: none;
 }
 
 #searchInput {
@@ -1322,15 +1316,36 @@ body.dark-mode #confirmResetBackground {
     autocomplete="off"
   >
 
-  <button
-    type="button"
-    id="searchClearButton"
-    class="search-clear-button"
-    aria-label="清除搜索内容"
-    hidden
-  >
-    ×
-  </button>
+  
+<button
+  type="button"
+  id="searchClearButton"
+  class="search-clear-button"
+  aria-label="清除搜索内容"
+  hidden
+>
+  <svg viewBox="0 0 27 27" aria-hidden="true">
+    <defs>
+      <mask id="clearXMask">
+        <rect width="27" height="27" fill="white"/>
+        <path
+          d="M9 9 L18 18 M18 9 L9 18"
+          stroke="black"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+      </mask>
+    </defs>
+    <circle
+      cx="13.5"
+      cy="13.5"
+      r="12.5"
+      fill="rgba(128,128,128,0.58)"
+      mask="url(#clearXMask)"
+    />
+  </svg>
+</button>
+
 </div>
 
 </div>
