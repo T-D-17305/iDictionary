@@ -1039,7 +1039,7 @@ button.glow-playing::after {
 }
 
 body.dark-mode .glass-button {
-  border-color: rgba(255,255,255,0.10);
+  border: none;
   background: var(--dark-glass-surface);
   box-shadow: 0 3px 10px rgba(0,0,0,0.08);
 }
@@ -1061,6 +1061,10 @@ body.dark-mode .glass-button {
   -webkit-backdrop-filter: blur(12px);
 }
 
+body.dark-mode .blue-button {
+  border: none;
+}
+
 /* 第三类：选择按钮 */
 .choice-button {
   border: 1px solid rgba(255,255,255,0.14);
@@ -1073,7 +1077,7 @@ body.dark-mode .glass-button {
 }
 
 body.dark-mode .choice-button {
-  border-color: rgba(255,255,255,0.10);
+  border: none;
   background: var(--dark-choice-background);
   color: var(--button-text, #f2f2f7);
 }
