@@ -1183,9 +1183,14 @@ body.dark-mode #confirmResetBackground {
 }
 
 
-/* iOS 风格统一玻璃表面 */
 :root {
-  --ios-surface-radius: clamp(28px, 7vw, 56px);
+  --ios-surface-radius: 28px;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --ios-surface-radius: 24px;
+  }
 }
 
 /* 浅色模式 */
