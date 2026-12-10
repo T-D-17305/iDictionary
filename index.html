@@ -526,43 +526,9 @@ body.dark-mode input {
   border-radius: 999px;
 }
 
-/* 搜索框圆周细线 */
+/* 搜索框描边由统一的 SVG 边线控制 */
 .search-input-wrap::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  padding: 0.35px;
-  pointer-events: none;
-
-  background: conic-gradient(
-  from 0deg,
-  rgba(255,255,255,0.48) 0deg,
-  rgba(255,255,255,0.48) 30deg,
-  rgba(255,255,255,0.24) 43deg,
-  rgba(0,0,0,0.48) 58deg,
-  rgba(0,0,0,0.48) 122deg,
-  rgba(255,255,255,0.24) 137deg,
-  rgba(255,255,255,0.48) 150deg,
-  rgba(255,255,255,0.48) 210deg,
-  rgba(255,255,255,0.24) 223deg,
-  rgba(0,0,0,0.48) 238deg,
-  rgba(0,0,0,0.48) 302deg,
-  rgba(255,255,255,0.24) 317deg,
-  rgba(255,255,255,0.48) 330deg,
-  rgba(255,255,255,0.48) 360deg
-);
-
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
+  content: none;
 }
 
 .search-icon {
@@ -1154,6 +1120,30 @@ body.dark-mode #confirmResetBackground {
   max-height: calc(100vh - 48px);
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
+}
+
+/* 统一双色边线 */
+.edge-line-target {
+  position: relative;
+  border-color: transparent !important;
+}
+
+.edge-line-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.edge-line-overlay path {
+  fill: none;
+  stroke-width: 0.55;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: butt;
+  stroke-linejoin: round;
 }
 
 </style>
@@ -2336,6 +2326,211 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
 
 
 </script>
+
+
+(() => {
+  const selectors = [
+    ".search-input-wrap",
+    ".result-card",
+    ".empty",
+    ".detail",
+    ".update-modal-content",
+    ".background-settings-content",
+    ".confirm-dialog"
+  ];
+
+  const initialized = new WeakMap();
+	let edgeOverlaySequence = 0;
+
+  function createOverlay(element) {
+    if (initialized.has(element)) return initialized.get(element);
+
+    const svg = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg"
+    );
+
+    svg.setAttribute("class", "edge-line-overlay");
+    svg.id = "edgeOverlay" + (++edgeOverlaySequence);
+    svg.setAttribute("aria-hidden", "true");
+
+    element.classList.add("edge-line-target");
+    element.appendChild(svg);
+
+    initialized.set(element, svg);
+    return svg;
+  }
+
+  function updateOverlay(element) {
+    if (!element.isConnected) return;
+
+    const svg = createOverlay(element);
+    const rect = element.getBoundingClientRect();
+
+    const width = rect.width;
+    const height = rect.height;
+
+    if (width <= 1 || height <= 1) return;
+
+    const style = getComputedStyle(element);
+    const radiusValue = parseFloat(style.borderTopLeftRadius) || 0;
+
+    const isCapsule = element.classList.contains("search-input-wrap");
+
+    const radius = isCapsule
+      ? height / 2
+      : Math.min(radiusValue, width / 2, height / 2);
+
+    const inset = 0.3;
+    const x1 = inset;
+    const y1 = inset;
+    const x2 = width - inset;
+    const y2 = height - inset;
+    const r = Math.max(0, radius - inset);
+
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.replaceChildren();
+
+    const defs = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "defs"
+    );
+
+    function addGradient(id, x1, y1, x2, y2, reverse = false) {
+      const gradient = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "linearGradient"
+      );
+
+      gradient.setAttribute("id", id);
+      gradient.setAttribute("gradientUnits", "userSpaceOnUse");
+      gradient.setAttribute("x1", x1);
+      gradient.setAttribute("y1", y1);
+      gradient.setAttribute("x2", x2);
+      gradient.setAttribute("y2", y2);
+
+      const stops = reverse
+        ? [
+            ["0%", "black"],
+            ["35%", "black"],
+            ["65%", "white"],
+            ["100%", "white"]
+          ]
+        : [
+            ["0%", "white"],
+            ["35%", "white"],
+            ["65%", "black"],
+            ["100%", "black"]
+          ];
+
+      stops.forEach(([offset, color]) => {
+        const stop = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "stop"
+        );
+
+        stop.setAttribute("offset", offset);
+        stop.setAttribute("stop-color", color);
+        stop.setAttribute("stop-opacity", "0.48");
+        gradient.appendChild(stop);
+      });
+
+      defs.appendChild(gradient);
+    }
+
+    addGradient(`${svg.id}-edgeTL`, x1 + r, y1, x1, y1 + r);
+		addGradient(`${svg.id}-edgeTR`, x2 - r, y1, x2, y1 + r);
+		addGradient(`${svg.id}-edgeBR`, x2, y2 - r, x2 - r, y2, true);
+		addGradient(`${svg.id}-edgeBL`, x1 + r, y2, x1, y2 - r, true);
+
+    svg.appendChild(defs);
+
+    function addPath(d, stroke) {
+      const path = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path"
+      );
+
+      path.setAttribute("d", d);
+      path.setAttribute("stroke", stroke);
+      svg.appendChild(path);
+    }
+
+    const white = "rgba(255,255,255,0.48)";
+    const black = "rgba(0,0,0,0.48)";
+
+    // 顶部和底部直线
+    addPath(`M ${x1 + r} ${y1} H ${x2 - r}`, white);
+    addPath(`M ${x2 - r} ${y2} H ${x1 + r}`, white);
+
+    // 左侧和右侧直线
+    if (!isCapsule && height > 2 * r) {
+      addPath(`M ${x1} ${y1 + r} V ${y2 - r}`, black);
+      addPath(`M ${x2} ${y2 - r} V ${y1 + r}`, black);
+    }
+
+    // 四个圆角：渐变只发生在圆角弧线上
+    if (r > 0) {
+      addPath(
+        `M ${x1 + r} ${y1} A ${r} ${r} 0 0 0 ${x1} ${y1 + r}`,
+        "url(#" + svg.id + "-edgeTL)"
+      );
+
+      addPath(
+        `M ${x2 - r} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y1 + r}`,
+        "url(#" + svg.id + "-edgeTR)"
+      );
+
+      addPath(
+        `M ${x2} ${y2 - r} A ${r} ${r} 0 0 1 ${x2 - r} ${y2}`,
+        "url(#" + svg.id + "-edgeBR)"
+      );
+
+      addPath(
+        `M ${x1 + r} ${y2} A ${r} ${r} 0 0 1 ${x1} ${y2 - r}`,
+        "url(#" + svg.id + "-edgeBL)"
+      );
+    }
+  }
+
+  function scan() {
+    selectors.forEach(selector => {
+      document.querySelectorAll(selector).forEach(element => {
+        updateOverlay(element);
+      });
+    });
+  }
+
+  const resizeObserver = new ResizeObserver(entries => {
+    entries.forEach(entry => updateOverlay(entry.target));
+  });
+
+  function observeElements() {
+    selectors.forEach(selector => {
+      document.querySelectorAll(selector).forEach(element => {
+        if (!initialized.has(element)) {
+          createOverlay(element);
+          resizeObserver.observe(element);
+        }
+
+        updateOverlay(element);
+      });
+    });
+  }
+
+  const mutationObserver = new MutationObserver(() => {
+    observeElements();
+  });
+
+  observeElements();
+
+  mutationObserver.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+
+  window.addEventListener("resize", scan);
+})();
 
 </body>
 </html>
