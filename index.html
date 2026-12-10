@@ -1305,7 +1305,8 @@ body.dark-mode #confirmResetBackground {
 
 <main>
   <div class="search-box">
-    <div class="search-input-wrap">
+    
+<div class="search-input-wrap">
   <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="10.8" cy="10.8" r="6.8"
       fill="none" stroke="currentColor" stroke-width="2.8"/>
@@ -1320,7 +1321,18 @@ body.dark-mode #confirmResetBackground {
     placeholder="搜索ID或中文含义"
     autocomplete="off"
   >
+
+  <button
+    type="button"
+    id="searchClearButton"
+    class="search-clear-button"
+    aria-label="清除搜索内容"
+    hidden
+  >
+    ×
+  </button>
 </div>
+
 </div>
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
