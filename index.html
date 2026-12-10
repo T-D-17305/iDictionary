@@ -1122,29 +1122,62 @@ body.dark-mode #confirmResetBackground {
   overflow-y: auto;
 }
 
-/* 统一双色边线 */
-.edge-line-target {
-  position: relative;
-  border-color: transparent !important;
+
+/* iOS 风格统一玻璃表面 */
+:root {
+  --ios-surface-radius: clamp(28px, 7vw, 56px);
 }
 
-.edge-line-overlay {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: auto;
-  bottom: auto;
-  overflow: visible;
-  pointer-events: none;
-  z-index: 10;
+/* 浅色模式 */
+.result-card,
+.empty,
+.detail,
+.update-modal-content,
+.background-settings-content,
+.confirm-dialog,
+.code {
+  border-radius: var(--ios-surface-radius);
+  border: 1px solid rgba(100, 100, 100, 0.17);
+
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.075);
 }
 
-.edge-line-overlay path {
-  fill: none;
-  stroke-width: 0.4;
-  vector-effect: non-scaling-stroke;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* 深色模式 */
+body.dark-mode .result-card,
+body.dark-mode .empty,
+body.dark-mode .detail,
+body.dark-mode .update-modal-content,
+body.dark-mode .background-settings-content,
+body.dark-mode .confirm-dialog,
+body.dark-mode .code {
+  border-color: rgba(255, 255, 255, 0.09);
+
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+}
+
+/* 搜索框保持胶囊形，但使用相同的玻璃边缘 */
+.search-input-wrap {
+  border: 1px solid rgba(100, 100, 100, 0.17);
+
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.075);
+}
+
+body.dark-mode .search-input-wrap {
+  border-color: rgba(255, 255, 255, 0.09);
+
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
 }
 
 </style>
@@ -2326,224 +2359,6 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
 });
 
 
-</script>
-
-<script>
-(() => {
-  const selectors = [
-    ".search-input-wrap",
-    ".result-card",
-    ".empty",
-    ".detail",
-    ".update-modal-content",
-    ".background-settings-content",
-    ".confirm-dialog"
-  ];
-
-  const initialized = new WeakMap();
-	let edgeOverlaySequence = 0;
-
-  function createOverlay(element) {
-    if (initialized.has(element)) return initialized.get(element);
-
-    const svg = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "svg"
-    );
-
-    svg.setAttribute("class", "edge-line-overlay");
-    svg.id = "edgeOverlay" + (++edgeOverlaySequence);
-    svg.setAttribute("aria-hidden", "true");
-
-    element.classList.add("edge-line-target");
-    element.appendChild(svg);
-
-    initialized.set(element, svg);
-    return svg;
-  }
-
-  function updateOverlay(element) {
-    if (!element.isConnected) return;
-
-    const svg = createOverlay(element);
-        const width = element.offsetWidth;
-    const height = element.offsetHeight;
-
-    if (width <= 1 || height <= 1) return;
-
-    const style = getComputedStyle(element);
-
-    const borderTop = parseFloat(style.borderTopWidth) || 0;
-    const borderRight = parseFloat(style.borderRightWidth) || 0;
-    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
-    const borderLeft = parseFloat(style.borderLeftWidth) || 0;
-
-    // SVG 从组件外边框的位置开始绘制
-    svg.style.left = `${-borderLeft}px`;
-    svg.style.top = `${-borderTop}px`;
-    svg.style.width = `${width}px`;
-    svg.style.height = `${height}px`;
-
-    const radiusValue = parseFloat(style.borderTopLeftRadius) || 0;
-
-    const isCapsule = element.classList.contains("search-input-wrap");
-
-    const radius = isCapsule
-      ? height / 2
-      : Math.min(radiusValue, width / 2, height / 2);
-
-    // 线条中心对齐边框中心
-    const x1 = borderLeft / 2;
-    const y1 = borderTop / 2;
-    const x2 = width - borderRight / 2;
-    const y2 = height - borderBottom / 2;
-
-    const inset = Math.max(
-      borderTop,
-      borderRight,
-      borderBottom,
-      borderLeft
-    ) / 2;
-
-    const r = Math.max(0, radius - inset);
-
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    svg.replaceChildren();
-
-    
-    function addPath(d, stroke) {
-      const path = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "path"
-      );
-
-      path.setAttribute("d", d);
-      path.setAttribute("stroke", stroke);
-      svg.appendChild(path);
-    }
-
-    const opacity = 0.72;
-
-    const white = `rgba(255,255,255,${opacity})`;
-    const black = `rgba(0,0,0,${opacity})`;
-
-    // 顶部和底部直线
-    addPath(`M ${x1 + r} ${y1} H ${x2 - r}`, white);
-    addPath(`M ${x2 - r} ${y2} H ${x1 + r}`, white);
-
-    // 左侧和右侧直线
-    if (!isCapsule && height > 2 * r) {
-      addPath(`M ${x1} ${y1 + r} V ${y2 - r}`, black);
-      addPath(`M ${x2} ${y2 - r} V ${y1 + r}`, black);
-    }
-
-    // 沿圆弧连续改变颜色，避免直线渐变造成的断层
-    function addCornerArc(cx, cy, startAngle, endAngle, from, to) {
-      const segments = 40;
-
-      for (let i = 0; i < segments; i++) {
-        const t1 = i / segments;
-        const t2 = (i + 1) / segments;
-
-        const a1 = startAngle + (endAngle - startAngle) * t1;
-        const a2 = startAngle + (endAngle - startAngle) * t2;
-
-        const xStart = cx + r * Math.cos(a1 * Math.PI / 180);
-        const yStart = cy + r * Math.sin(a1 * Math.PI / 180);
-
-        const xEnd = cx + r * Math.cos(a2 * Math.PI / 180);
-        const yEnd = cy + r * Math.sin(a2 * Math.PI / 180);
-
-        const colorT = (t1 + t2) / 2;
-
-        const red = Math.round(from[0] + (to[0] - from[0]) * colorT);
-        const green = Math.round(from[1] + (to[1] - from[1]) * colorT);
-        const blue = Math.round(from[2] + (to[2] - from[2]) * colorT);
-
-        const color = `rgba(${red},${green},${blue},${opacity})`;
-
-        addPath(
-          `M ${xStart} ${yStart} L ${xEnd} ${yEnd}`,
-          color
-        );
-      }
-    }
-
-    if (r > 0) {
-      // 左上：白色过渡到黑色
-      addCornerArc(
-        x1 + r, y1 + r,
-        -90, -180,
-        [255, 255, 255], [0, 0, 0]
-      );
-
-      // 右上：白色过渡到黑色
-      addCornerArc(
-        x2 - r, y1 + r,
-        -90, 0,
-        [255, 255, 255], [0, 0, 0]
-      );
-
-      // 右下：黑色过渡到白色
-      addCornerArc(
-        x2 - r, y2 - r,
-        0, 90,
-        [0, 0, 0], [255, 255, 255]
-      );
-
-      // 左下：白色过渡到黑色
-      addCornerArc(
-        x1 + r, y2 - r,
-        90, 180,
-        [255, 255, 255], [0, 0, 0]
-      );
-    }
-
-
-  function scan() {
-    selectors.forEach(selector => {
-      document.querySelectorAll(selector).forEach(element => {
-        updateOverlay(element);
-      });
-    });
-  }
-
-  const resizeObserver = new ResizeObserver(entries => {
-    entries.forEach(entry => updateOverlay(entry.target));
-  });
-
-  function observeElements() {
-    selectors.forEach(selector => {
-      document.querySelectorAll(selector).forEach(element => {
-        if (!initialized.has(element)) {
-          createOverlay(element);
-          resizeObserver.observe(element);
-        }
-
-        updateOverlay(element);
-      });
-    });
-  }
-
-    const mutationObserver = new MutationObserver(records => {
-    const hasExternalChange = records.some(record => {
-      return !record.target.closest(".edge-line-overlay");
-    });
-
-    if (hasExternalChange) {
-      observeElements();
-    }
-  });
-
-  observeElements();
-
-  mutationObserver.observe(document.body, {
-    childList: true,
-    subtree: true
-  });
-
-  window.addEventListener("resize", scan);
-})();
 </script>
 
 </body>
