@@ -11,12 +11,61 @@
 <title>iDictionary</title>
 
 <style>
+
+:root {
+  color-scheme: light;
+
+  --page-bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #20232a;
+  --muted: #858b96;
+  --border: #e1e4e9;
+  --input-bg: #fafbfc;
+
+  --secondary-bg: #edf0f4;
+  --secondary-text: #333b49;
+
+  --danger-bg: #fff0f0;
+  --danger-text: #c43d3d;
+
+  --code-bg: #edf2fc;
+  --code-text: #3768bd;
+  --row-border: #edf0f3;
+
+  --soft-panel: #f5f7fa;
+  --empty-text: #999999;
+}
+
+body.dark-mode {
+  color-scheme: dark;
+
+  --page-bg: #12161d;
+  --surface: #1c222c;
+  --text: #e8edf5;
+  --muted: #a2adbd;
+  --border: #394353;
+  --input-bg: #252d39;
+
+  --secondary-bg: #303b4b;
+  --secondary-text: #dbe4f1;
+
+  --danger-bg: #3b282d;
+  --danger-text: #ff9299;
+
+  --code-bg: #26364e;
+  --code-text: #a8c8ff;
+  --row-border: #34404f;
+
+  --soft-panel: #252d39;
+  --empty-text: #a2adbd;
+}
+
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: #f5f6f8;
-  color: #20232a;
+  background: var(--page-bg);
+  color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -31,12 +80,36 @@ header {
 }
 
 h1 { margin: 0 0 6px; font-size: 25px; }
-.subtitle { color: #858b96; font-size: 13px; }
+.subtitle { color: var(--muted); font-size: 13px; }
 
 main { padding: 20px 15px 50px; }
 
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.theme-toggle {
+  flex: 0 0 auto;
+  width: clamp(40px, 5vw, 44px);
+  aspect-ratio: 1;
+  padding: 0;
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--secondary-bg);
+  color: var(--text);
+
+  font-size: 20px;
+  line-height: 1;
+}
+
 .panel {
-  background: white;
+  background: var(--surface);
   border-radius: 15px;
   padding: 17px;
   margin-bottom: 15px;
@@ -51,12 +124,12 @@ main { padding: 20px 15px 50px; }
 input, textarea {
   width: 100%;
   padding: 13px;
-  border: 1px solid #e1e4e9;
+  border: 1px solid var(--border);
   border-radius: 9px;
   font-size: 15px;
   margin-bottom: 11px;
   font-family: inherit;
-  background: #fafbfc;
+  background: var(--input-bg);
 }
 
 textarea { min-height: 90px; resize: vertical; }
@@ -71,8 +144,8 @@ button {
 }
 
 .primary { background: #376dcc; color: white; }
-.secondary { background: #edf0f4; color: #333b49; }
-.danger { background: #fff0f0; color: #c43d3d; }
+.secondary { background: var(--secondary-bg); color: var(--secondary-text); }
+.danger { background: var(--danger-bg); color: var(--danger-text); }
 .button-row { display: flex; gap: 9px; flex-wrap: wrap; }
 .button-row button { flex: 1; }
 
@@ -89,8 +162,8 @@ button {
 .entry:last-child { border-bottom: none; }
 
 .entry-code {
-  background: #edf2fc;
-  color: #3768bd;
+  background: var(--code-bg);
+  color: var(--code-text);
   border-radius: 9px;
   min-width: 43px;
   height: 43px;
@@ -103,7 +176,7 @@ button {
 .entry-info { flex: 1; min-width: 0; }
 .entry-name { font-weight: 650; }
 .entry-desc {
-  color: #858b96;
+  color: var(--muted);
   font-size: 12px;
   margin-top: 5px;
   line-height: 1.5;
@@ -114,13 +187,13 @@ button {
 .entry-actions button { padding: 9px; }
 
 .count {
-  color: #858b96;
+  color: var(--muted);
   font-size: 13px;
   margin-bottom: 10px;
 }
 
 .status {
-  color: #858b96;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.7;
   margin-top: 12px;
@@ -133,7 +206,7 @@ button {
 .empty {
   text-align: center;
   padding: 25px;
-  color: #999;
+  color: var(--empty-text);
   font-size: 14px;
 }
 
@@ -149,7 +222,7 @@ button {
 .publish-modal {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,.45);
+  background: rgba(0,0,0,.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -158,7 +231,7 @@ button {
 }
 
 .publish-modal-content {
-  background: white;
+  background: var(--surface);
   width: 100%;
   max-width: 420px;
   border-radius: 15px;
@@ -171,7 +244,7 @@ button {
 }
 
 .publish-modal-content p {
-  color: #858b96;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -198,8 +271,20 @@ button {
 
 <header>
   <div class="header-inner">
-    <h1>eDitit</h1>
-    <div class="subtitle">Dictionary Management Center</div>
+    <div class="header-top">
+      <div>
+        <h1>eDitit</h1>
+        <div class="subtitle">Dictionary Management Center</div>
+      </div>
+
+      <button
+        type="button"
+        class="theme-toggle"
+        id="themeToggle"
+        aria-label="切换深色模式"
+        aria-pressed="false"
+      >☾</button>
+    </div>
   </div>
 </header>
 
@@ -209,7 +294,7 @@ button {
     <div class="panel-title">词典状态</div>
     <div id="status">正在读取词典……</div>
     <div id="versionInfo" class="status"
-  style="background:#f5f7fa;padding:12px;border-radius:9px;margin-top:12px">
+  style="background:var(--soft-panel);padding:12px;border-radius:9px;margin-top:12px">
   正式版本：读取中……
 </div>
     <div class="button-row" style="margin-top:14px">
@@ -438,6 +523,36 @@ let publishedVersion = "0.0.0";
 let hasUnpublishedChanges = false;
 
 const $ = id => document.getElementById(id);
+
+function applyAdminTheme(mode) {
+  const isDark = mode === "dark";
+
+  document.body.classList.toggle("dark-mode", isDark);
+
+  const button = $("themeToggle");
+
+  button.textContent = isDark ? "☀" : "☾";
+  button.setAttribute("aria-pressed", String(isDark));
+  button.setAttribute(
+    "aria-label",
+    isDark ? "切换浅色模式" : "切换深色模式"
+  );
+
+  localStorage.setItem(
+    "adminColorMode",
+    isDark ? "dark" : "light"
+  );
+}
+
+applyAdminTheme(
+  localStorage.getItem("adminColorMode") || "light"
+);
+
+$("themeToggle").addEventListener("click", () => {
+  const isDark = document.body.classList.contains("dark-mode");
+
+  applyAdminTheme(isDark ? "light" : "dark");
+});
 
 function updateStatus(message) {
   $("status").textContent = message;
