@@ -2518,8 +2518,14 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
     });
   }
 
-  const mutationObserver = new MutationObserver(() => {
-    observeElements();
+    const mutationObserver = new MutationObserver(records => {
+    const hasExternalChange = records.some(record => {
+      return !record.target.closest(".edge-line-overlay");
+    });
+
+    if (hasExternalChange) {
+      observeElements();
+    }
   });
 
   observeElements();
