@@ -3,7 +3,6 @@
 <html lang="zh-CN">
 <head>
 <link rel="manifest" href="./admin-manifest.webmanifest">
-<meta name="theme-color" content="#2563eb">
 <link rel="apple-touch-icon" href="./admin-icon-192.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -62,8 +61,14 @@ body.dark-mode {
 
 * { box-sizing: border-box; }
 
+html {
+  background: var(--page-bg);
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--page-bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -529,7 +534,11 @@ function applyAdminTheme(mode) {
   const isDark = mode === "dark";
 
   document.body.classList.toggle("dark-mode", isDark);
-
+  document.querySelector('meta[name="theme-color"]')
+    .setAttribute(
+      "content",
+      isDark ? "#252b34" : "#f5f6f8"
+    );
   const button = $("themeToggle");
 
   button.textContent = isDark ? "☀" : "☾";
