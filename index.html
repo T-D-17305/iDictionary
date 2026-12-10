@@ -1130,9 +1130,10 @@ body.dark-mode #confirmResetBackground {
 
 .edge-line-overlay {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
   overflow: visible;
   pointer-events: none;
   z-index: 10;
@@ -2365,14 +2366,24 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
     if (!element.isConnected) return;
 
     const svg = createOverlay(element);
-    const rect = element.getBoundingClientRect();
-
-    const width = rect.width;
-    const height = rect.height;
+        const width = element.offsetWidth;
+    const height = element.offsetHeight;
 
     if (width <= 1 || height <= 1) return;
 
     const style = getComputedStyle(element);
+
+    const borderTop = parseFloat(style.borderTopWidth) || 0;
+    const borderRight = parseFloat(style.borderRightWidth) || 0;
+    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+    const borderLeft = parseFloat(style.borderLeftWidth) || 0;
+
+    // SVG 从组件外边框的位置开始绘制
+    svg.style.left = `${-borderLeft}px`;
+    svg.style.top = `${-borderTop}px`;
+    svg.style.width = `${width}px`;
+    svg.style.height = `${height}px`;
+
     const radiusValue = parseFloat(style.borderTopLeftRadius) || 0;
 
     const isCapsule = element.classList.contains("search-input-wrap");
@@ -2381,11 +2392,19 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
       ? height / 2
       : Math.min(radiusValue, width / 2, height / 2);
 
-    const inset = 0.3;
-    const x1 = inset;
-    const y1 = inset;
-    const x2 = width - inset;
-    const y2 = height - inset;
+    // 线条中心对齐边框中心
+    const x1 = borderLeft / 2;
+    const y1 = borderTop / 2;
+    const x2 = width - borderRight / 2;
+    const y2 = height - borderBottom / 2;
+
+    const inset = Math.max(
+      borderTop,
+      borderRight,
+      borderBottom,
+      borderLeft
+    ) / 2;
+
     const r = Math.max(0, radius - inset);
 
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
