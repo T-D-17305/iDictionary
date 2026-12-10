@@ -1141,9 +1141,9 @@ body.dark-mode #confirmResetBackground {
 
 .edge-line-overlay path {
   fill: none;
-  stroke-width: 0.55;
+  stroke-width: 0.4;
   vector-effect: non-scaling-stroke;
-  stroke-linecap: butt;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
@@ -2410,60 +2410,7 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.replaceChildren();
 
-    const defs = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "defs"
-    );
-
-    function addGradient(id, x1, y1, x2, y2, reverse = false) {
-      const gradient = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "linearGradient"
-      );
-
-      gradient.setAttribute("id", id);
-      gradient.setAttribute("gradientUnits", "userSpaceOnUse");
-      gradient.setAttribute("x1", x1);
-      gradient.setAttribute("y1", y1);
-      gradient.setAttribute("x2", x2);
-      gradient.setAttribute("y2", y2);
-
-      const stops = reverse
-        ? [
-            ["0%", "black"],
-            ["35%", "black"],
-            ["65%", "white"],
-            ["100%", "white"]
-          ]
-        : [
-            ["0%", "white"],
-            ["35%", "white"],
-            ["65%", "black"],
-            ["100%", "black"]
-          ];
-
-      stops.forEach(([offset, color]) => {
-        const stop = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "stop"
-        );
-
-        stop.setAttribute("offset", offset);
-        stop.setAttribute("stop-color", color);
-        stop.setAttribute("stop-opacity", "0.48");
-        gradient.appendChild(stop);
-      });
-
-      defs.appendChild(gradient);
-    }
-
-    addGradient(`${svg.id}-edgeTL`, x1 + r, y1, x1, y1 + r);
-		addGradient(`${svg.id}-edgeTR`, x2 - r, y1, x2, y1 + r);
-		addGradient(`${svg.id}-edgeBR`, x2, y2 - r, x2 - r, y2, true);
-		addGradient(`${svg.id}-edgeBL`, x1 + r, y2, x1, y2 - r, true);
-
-    svg.appendChild(defs);
-
+    
     function addPath(d, stroke) {
       const path = document.createElementNS(
         "http://www.w3.org/2000/svg",
@@ -2475,8 +2422,10 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
       svg.appendChild(path);
     }
 
-    const white = "rgba(255,255,255,0.48)";
-    const black = "rgba(0,0,0,0.48)";
+    const opacity = 0.72;
+
+    const white = `rgba(255,255,255,${opacity})`;
+    const black = `rgba(0,0,0,${opacity})`;
 
     // 顶部和底部直线
     addPath(`M ${x1 + r} ${y1} H ${x2 - r}`, white);
@@ -2488,29 +2437,68 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
       addPath(`M ${x2} ${y2 - r} V ${y1 + r}`, black);
     }
 
-    // 四个圆角：渐变只发生在圆角弧线上
+    // 沿圆弧连续改变颜色，避免直线渐变造成的断层
+    function addCornerArc(cx, cy, startAngle, endAngle, from, to) {
+      const segments = 40;
+
+      for (let i = 0; i < segments; i++) {
+        const t1 = i / segments;
+        const t2 = (i + 1) / segments;
+
+        const a1 = startAngle + (endAngle - startAngle) * t1;
+        const a2 = startAngle + (endAngle - startAngle) * t2;
+
+        const xStart = cx + r * Math.cos(a1 * Math.PI / 180);
+        const yStart = cy + r * Math.sin(a1 * Math.PI / 180);
+
+        const xEnd = cx + r * Math.cos(a2 * Math.PI / 180);
+        const yEnd = cy + r * Math.sin(a2 * Math.PI / 180);
+
+        const colorT = (t1 + t2) / 2;
+
+        const red = Math.round(from[0] + (to[0] - from[0]) * colorT);
+        const green = Math.round(from[1] + (to[1] - from[1]) * colorT);
+        const blue = Math.round(from[2] + (to[2] - from[2]) * colorT);
+
+        const color = `rgba(${red},${green},${blue},${opacity})`;
+
+        addPath(
+          `M ${xStart} ${yStart} L ${xEnd} ${yEnd}`,
+          color
+        );
+      }
+    }
+
     if (r > 0) {
-      addPath(
-        `M ${x1 + r} ${y1} A ${r} ${r} 0 0 0 ${x1} ${y1 + r}`,
-        "url(#" + svg.id + "-edgeTL)"
+      // 左上：白色过渡到黑色
+      addCornerArc(
+        x1 + r, y1 + r,
+        -90, -180,
+        [255, 255, 255], [0, 0, 0]
       );
 
-      addPath(
-        `M ${x2 - r} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y1 + r}`,
-        "url(#" + svg.id + "-edgeTR)"
+      // 右上：白色过渡到黑色
+      addCornerArc(
+        x2 - r, y1 + r,
+        -90, 0,
+        [255, 255, 255], [0, 0, 0]
       );
 
-      addPath(
-        `M ${x2} ${y2 - r} A ${r} ${r} 0 0 1 ${x2 - r} ${y2}`,
-        "url(#" + svg.id + "-edgeBR)"
+      // 右下：黑色过渡到白色
+      addCornerArc(
+        x2 - r, y2 - r,
+        0, 90,
+        [0, 0, 0], [255, 255, 255]
       );
 
-      addPath(
-        `M ${x1 + r} ${y2} A ${r} ${r} 0 0 1 ${x1} ${y2 - r}`,
-        "url(#" + svg.id + "-edgeBL)"
+      // 左下：白色过渡到黑色
+      addCornerArc(
+        x1 + r, y2 - r,
+        90, 180,
+        [255, 255, 255], [0, 0, 0]
       );
     }
-  }
+
 
   function scan() {
     selectors.forEach(selector => {
