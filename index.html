@@ -584,13 +584,20 @@ body[data-background-url] #searchInput {
   background: transparent;
 }
 
-/* 深色模式使用原有深色表面颜色 */
-body.dark-mode[data-background-url] .result-card::before,
+/* 深色模式：词条卡片使用原有深色 */
+body.dark-mode[data-background-url] .result-card::before {
+  background: rgba(
+    28, 27, 29,
+    var(--custom-surface-opacity)
+  );
+}
+
+/* 深色模式：其他组件保留原有白色玻璃色系 */
 body.dark-mode[data-background-url] .empty::before,
 body.dark-mode[data-background-url] .detail::before,
 body.dark-mode[data-background-url] .search-input-wrap::before {
   background: rgba(
-    var(--custom-surface-dark-rgb),
+    255, 255, 255,
     var(--custom-surface-opacity)
   );
 }
