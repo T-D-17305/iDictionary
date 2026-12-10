@@ -148,12 +148,6 @@ main {
   margin-bottom: 12px;
 }
 
-.result-card,
-.detail {
-  backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--ui-blur, 12px)) saturate(180%);
-}
-
 input {
   width: 100%;
   padding: 15px;
@@ -530,6 +524,80 @@ body.dark-mode input {
 /* 搜索框描边由统一的 SVG 边线控制 */
 .search-input-wrap::before {
   content: none;
+}
+
+/* 自定义背景下的独立玻璃遮罩 */
+body[data-background-url] {
+  --custom-surface-opacity: 0.3;
+  --custom-surface-blur: 2px;
+  --custom-surface-light-rgb: 255, 255, 255;
+  --custom-surface-dark-rgb: 28, 27, 29;
+}
+
+body[data-background-url] .result-card,
+body[data-background-url] .empty,
+body[data-background-url] .detail,
+body[data-background-url] .search-input-wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+/* 遮罩位于组件背景之上、内容之下 */
+body[data-background-url] .result-card::before,
+body[data-background-url] .empty::before,
+body[data-background-url] .detail::before,
+body[data-background-url] .search-input-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+
+  background: rgba(
+    var(--custom-surface-light-rgb),
+    var(--custom-surface-opacity)
+  );
+
+  backdrop-filter: blur(var(--custom-surface-blur));
+  -webkit-backdrop-filter: blur(var(--custom-surface-blur));
+}
+
+/* 自定义背景下，仅由独立遮罩控制模糊 */
+body[data-background-url] .result-card,
+body[data-background-url] .empty,
+body[data-background-url] .detail,
+body[data-background-url] #searchInput {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 自定义背景下，遮罩接管组件表面颜色 */
+body[data-background-url] .result-card,
+body[data-background-url] .empty,
+body[data-background-url] .detail {
+  background: transparent;
+}
+
+/* 搜索框整体使用遮罩，输入框本身不再单独覆盖遮罩 */
+body[data-background-url] #searchInput {
+  background: transparent;
+}
+
+/* 深色模式使用原有深色表面颜色 */
+body.dark-mode[data-background-url] .result-card::before,
+body.dark-mode[data-background-url] .empty::before,
+body.dark-mode[data-background-url] .detail::before,
+body.dark-mode[data-background-url] .search-input-wrap::before {
+  background: rgba(
+    var(--custom-surface-dark-rgb),
+    var(--custom-surface-opacity)
+  );
+}
+
+/* 深色模式下，避免原始搜索框背景覆盖遮罩 */
+body.dark-mode[data-background-url] #searchInput {
+  background: transparent;
 }
 
 .search-icon {
@@ -2110,6 +2178,20 @@ document.addEventListener("touchmove", event => {
   capture: true
 });
 
+function applyUiSurfaceSettings(value) {
+  const blur = Math.max(0, Math.min(5, Number(value)));
+  const opacity = 0.1 + blur * 0.1;
+
+  document.body.style.setProperty(
+    "--custom-surface-opacity",
+    String(opacity)
+  );
+
+  document.body.style.setProperty(
+    "--custom-surface-blur",
+    blur + "px"
+  );
+}
 
 function createSliderController(config) {
   const input = document.getElementById(config.inputId);
@@ -2135,64 +2217,41 @@ function createSliderController(config) {
     progressBar.style.width = progress + "%";
   }
 
-  function syncValue() {
-  updateVisuals();
+    function syncValue() {
+    updateVisuals();
 
-  document.body.style.setProperty(
-    config.cssVariable,
-    input.value + "px"
-  );
+    if (config.storageKey === "uiBlur") {
+      applyUiSurfaceSettings(input.value);
+    } else {
+      document.body.style.setProperty(
+        config.cssVariable,
+        input.value + "px"
+      );
+    }
 
-  if (config.storageKey === "uiBlur") {
-  const progress =
-    (Number(input.value) - Number(input.min)) /
-    (Number(input.max) - Number(input.min));
+    localStorage.setItem(config.storageKey, input.value);
+  }
 
-  document.body.style.setProperty(
-    "--header-light-opacity",
-    String(0.16 - progress * 0.12)
-  );
+    function setValue(value) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const number = Number(value);
 
-  document.body.style.setProperty(
-    "--header-dark-opacity",
-    String(0.38 - progress * 0.30)
-  );
-}
+    if (!Number.isFinite(number)) return;
 
-  localStorage.setItem(config.storageKey, input.value);
-}
+    input.value = String(Math.max(min, Math.min(max, number)));
 
-  function setValue(value) {
-  const min = Number(input.min);
-  const max = Number(input.max);
-  const number = Number(value);
+    updateVisuals();
 
-  if (!Number.isFinite(number)) return;
-
-  input.value = String(Math.max(min, Math.min(max, number)));
-
-  updateVisuals();
-
-  document.body.style.setProperty(
-    config.cssVariable,
-    input.value + "px"
-  );
-
-  if (config.storageKey === "uiBlur") {
-  const progress =
-    (Number(input.value) - min) / (max - min);
-
-  document.body.style.setProperty(
-    "--header-light-opacity",
-    String(0.16 - progress * 0.12)
-  );
-
-  document.body.style.setProperty(
-    "--header-dark-opacity",
-    String(0.38 - progress * 0.30)
-  );
-}
-}
+    if (config.storageKey === "uiBlur") {
+      applyUiSurfaceSettings(input.value);
+    } else {
+      document.body.style.setProperty(
+        config.cssVariable,
+        input.value + "px"
+      );
+    }
+  }
 
   function clearPulse() {
     clearTimeout(pulseTimer);
