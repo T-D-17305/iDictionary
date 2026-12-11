@@ -419,7 +419,7 @@ footer {
 .background-settings-content {
   width: 100%;
   max-width: 380px;
-  --settings-panel-padding-x: clamp(28px, 7vw, 38px);
+  --settings-panel-padding-x: clamp(22px, 5vw, 30px);
   --settings-panel-padding-y: clamp(14px, 3vw, 18px);
   padding:
     var(--settings-panel-padding-y)
@@ -445,7 +445,7 @@ footer {
 }
 
 .settings-heading h2 {
-  margin: 0;
+  margin: 0 0 0 clamp(4px, 1.5vw, 8px);
   font-size: 20px;
 }
 
@@ -726,6 +726,8 @@ body.dark-mode .background-settings-content {
   color: #f2f2f7;
   background: var(--dark-page-background);
   border-color: rgba(255,255,255,0.16);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 body.dark-mode .settings-label {
@@ -1017,6 +1019,13 @@ body::before {
 /* 只有圆形按钮按下时放大 */
 .circle-button:active {
   transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.5px solid rgba(0, 0, 0, 0.48);
+}
+
+body.dark-mode .circle-button:active {
+  background: rgba(0, 0, 0, 0.12);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 
@@ -1259,24 +1268,90 @@ body.dark-mode .confirm-dialog {
   -webkit-backdrop-filter: blur(20px) saturate(145%);
 }
 
-/* 搜索框保持胶囊形，但使用相同的玻璃边缘 */
-.search-input-wrap {
-  border: 1px solid rgba(100, 100, 100, 0.17);
+/* 设置面板保持原有实色，不使用背景模糊；边缘反射和阴影沿用玻璃组件 */
+.background-settings-content {
+  background:
+    linear-gradient(#f2f1f5, #f2f1f5) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.045),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.075);
-    -webkit-tap-highlight-color: transparent;
+body.dark-mode .background-settings-content {
+  background:
+    linear-gradient(#000000, #000000) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 搜索框：复用主要玻璃表面的方向性边缘反射 */
+.search-input-wrap {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+      rgba(255, 255, 255, 0.58),
+      rgba(255, 255, 255, 0.58)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+  box-shadow: 0 7px 22px rgba(35, 42, 55, 0.045);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.search-input-wrap #searchInput {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.search-input-wrap #searchInput:focus {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 body.dark-mode .search-input-wrap {
-  border-color: rgba(255, 255, 255, 0.045);
-
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.065),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+  background:
+    linear-gradient(
+      rgba(35, 35, 38, 0.62),
+      rgba(35, 35, 38, 0.62)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.19);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
 }
 
 /* 数字 ID 使用独立的圆角矩形 */
