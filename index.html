@@ -406,14 +406,62 @@ footer {
   inset: 0;
   z-index: 10000;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 20px;
+  padding:
+    20px
+    20px
+    calc(20px + env(safe-area-inset-bottom));
   background: rgba(0,0,0,0.20);
 }
 
 .background-settings[hidden] {
   display: none;
+}
+
+.background-settings.is-opening {
+  animation: backgroundSettingsOverlayIn 360ms ease-out both;
+}
+
+.background-settings.is-closing {
+  animation: backgroundSettingsOverlayOut 300ms ease-in both;
+}
+
+.background-settings.is-opening .background-settings-content {
+  animation: backgroundSettingsPanelIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.background-settings.is-closing .background-settings-content {
+  animation: backgroundSettingsPanelOut 300ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes backgroundSettingsOverlayIn {
+  from { background-color: rgba(0,0,0,0); }
+  to { background-color: rgba(0,0,0,0.20); }
+}
+
+@keyframes backgroundSettingsOverlayOut {
+  from { background-color: rgba(0,0,0,0.20); }
+  to { background-color: rgba(0,0,0,0); }
+}
+
+@keyframes backgroundSettingsPanelIn {
+  from { transform: translate3d(0, calc(100% + 24px), 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes backgroundSettingsPanelOut {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, calc(100% + 24px), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background-settings.is-opening,
+  .background-settings.is-closing,
+  .background-settings.is-opening .background-settings-content,
+  .background-settings.is-closing .background-settings-content {
+    animation-duration: 1ms;
+  }
 }
 
 .background-settings-content {
@@ -2604,15 +2652,39 @@ backgroundDBRequest.onerror = () => {
   console.error("背景图片数据库打开失败");
 };
 
+function openBackgroundSettings() {
+  backgroundPanel.classList.remove("is-closing");
+  backgroundPanel.hidden = false;
+
+  // 确保从屏幕底部的初始状态开始播放展开动画
+  void backgroundPanel.offsetWidth;
+  backgroundPanel.classList.add("is-opening");
+}
+
+function closeBackgroundSettings() {
+  if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) {
+    return;
+  }
+
+  backgroundPanel.classList.remove("is-opening");
+  backgroundPanel.classList.add("is-closing");
+}
+
+backgroundPanel.addEventListener("animationend", event => {
+  if (
+    event.target !== backgroundPanel ||
+    event.animationName !== "backgroundSettingsOverlayOut"
+  ) return;
+
+  backgroundPanel.hidden = true;
+  backgroundPanel.classList.remove("is-opening", "is-closing");
+});
+
 document.getElementById("openBackgroundSettings")
-  .addEventListener("click", () => {
-    backgroundPanel.hidden = false;
-  });
+  .addEventListener("click", openBackgroundSettings);
 
 document.getElementById("closeBackgroundSettings")
-  .addEventListener("click", () => {
-    backgroundPanel.hidden = true;
-  });
+  .addEventListener("click", closeBackgroundSettings);
 
 const savedColorMode = localStorage.getItem("colorMode");
 
