@@ -1194,39 +1194,52 @@ body.dark-mode #confirmResetBackground {
   --ios-surface-radius: clamp(24px, 9vw, 42px);
 }
 
-/* 浅色模式 */
+/* iOS 27 风格玻璃表面：浅色模式 */
+.result-card,
 .empty,
 .detail,
 .update-modal-content,
 .background-settings-content,
 .confirm-dialog {
   border-radius: var(--ios-surface-radius);
-  border: 1px solid rgba(100, 100, 100, 0.17);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.76);
 
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.055),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.075);
+    0 14px 38px rgba(35, 42, 55, 0.10),
+    inset 0 1.2px 0 rgba(255, 255, 255, 0.98),
+    inset 1px 0 0 rgba(255, 255, 255, 0.72),
+    inset -1px 0 0 rgba(255, 255, 255, 0.48),
+    inset 0 -1px 0 rgba(80, 88, 102, 0.10);
+
+  backdrop-filter: blur(32px) saturate(185%);
+  -webkit-backdrop-filter: blur(32px) saturate(185%);
 }
 
-/* 词条卡片采用 iOS 18 风格的固定圆角矩形 */
+/* 词条卡片保留 iOS 18 固定圆角矩形 */
 .result-card {
   border-radius: 24px;
 }
 
-/* 深色模式 */
+/* iOS 27 风格玻璃表面：深色模式 */
 body.dark-mode .result-card,
 body.dark-mode .empty,
 body.dark-mode .detail,
 body.dark-mode .update-modal-content,
 body.dark-mode .background-settings-content,
 body.dark-mode .confirm-dialog {
-  border-color: rgba(255, 255, 255, 0.045);
+  background: rgba(35, 35, 38, 0.82);
+  border-color: rgba(255, 255, 255, 0.22);
 
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.065),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+    0 18px 48px rgba(0, 0, 0, 0.42),
+    inset 0 1.2px 0 rgba(255, 255, 255, 0.20),
+    inset 1px 0 0 rgba(255, 255, 255, 0.075),
+    inset -1px 0 0 rgba(255, 255, 255, 0.035),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.38);
+
+  backdrop-filter: blur(32px) saturate(175%);
+  -webkit-backdrop-filter: blur(32px) saturate(175%);
 }
 
 /* 搜索框保持胶囊形，但使用相同的玻璃边缘 */
