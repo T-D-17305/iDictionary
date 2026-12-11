@@ -75,9 +75,12 @@ textarea,
 }
 
 header {
+  position: sticky;
+  top: 0;
+  z-index: 900;
   width: 100%;
-	max-width: none;
-	margin: 0;
+  max-width: none;
+  margin: 0 auto;
   padding:
     calc(18px + env(safe-area-inset-top))
     22px
@@ -92,13 +95,57 @@ header {
   border-radius: 0;
   backdrop-filter: blur(15px) saturate(160%);
   -webkit-backdrop-filter: blur(15px) saturate(160%);
+  transition:
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .header-top {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 15px;
+  min-height: 44px;
+}
+
+.header-title {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  margin: 0;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  transform-origin: center;
+  transition:
+    left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    font-size 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.header-compact header {
+  width: min(calc(100% - clamp(28px, 6vw, 56px)), 720px);
+  padding:
+    calc(8px + env(safe-area-inset-top))
+    clamp(16px, 3vw, 22px)
+    8px;
+  border-radius: 0 0 24px 24px;
+}
+
+body.header-compact .header-title {
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px;
+}
+
+body.header-compact .settings-button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.settings-button {
+  transition: opacity 260ms ease;
 }
 
 .settings-button {
@@ -117,7 +164,7 @@ body.dark-mode .settings-button {
 
 h1 {
   font-size: 27px;
-  margin: 0 0 7px;
+  margin: 0;
 }
 
 .subtitle {
@@ -406,10 +453,10 @@ footer {
   inset: 0;
   z-index: 10000;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   padding:
-    20px
+    calc(20px + env(safe-area-inset-top))
     20px
     calc(20px + env(safe-area-inset-bottom));
   background: rgba(0,0,0,0.20);
@@ -446,13 +493,25 @@ footer {
 }
 
 @keyframes backgroundSettingsPanelIn {
-  from { transform: translate3d(0, calc(100% + 24px), 0); }
+  from {
+    transform: translate3d(
+      0,
+      calc(50dvh + 50% + 24px),
+      0
+    );
+  }
   to { transform: translate3d(0, 0, 0); }
 }
 
 @keyframes backgroundSettingsPanelOut {
   from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, calc(100% + 24px), 0); }
+  to {
+    transform: translate3d(
+      0,
+      calc(50dvh + 50% + 24px),
+      0
+    );
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -467,6 +526,11 @@ footer {
 .background-settings-content {
   width: 100%;
   max-width: 380px;
+  max-height: min(84vh, 760px);
+  max-height: min(84dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   --settings-panel-padding-x: clamp(22px, 5vw, 30px);
   --settings-panel-padding-y: clamp(14px, 3vw, 18px);
   padding:
@@ -1494,7 +1558,7 @@ body.dark-mode[data-background-url] .result-card {
   <div class="header-content">
     <div class="header-top">
       <div>
-        <h1>iDictionary</h1>
+        <h1 class="header-title">搜寻</h1>
       </div>
 
       <button class="app-button circle-button settings-button" id="openBackgroundSettings"
@@ -2660,6 +2724,17 @@ function openBackgroundSettings() {
   void backgroundPanel.offsetWidth;
   backgroundPanel.classList.add("is-opening");
 }
+
+// 页面向下滚动时收窄标题栏，回到顶部时恢复展开状态。
+function updateHeaderScrollState() {
+  document.body.classList.toggle("header-compact", window.scrollY > 36);
+}
+
+window.addEventListener("scroll", updateHeaderScrollState, {
+  passive: true
+});
+
+updateHeaderScrollState();
 
 function closeBackgroundSettings() {
   if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) {
