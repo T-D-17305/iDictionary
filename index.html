@@ -126,13 +126,13 @@ header::before {
 
 .header-title {
   position: absolute;
-  left: 22px;
+  left: 50%;
   top: 50%;
   margin: 0;
   white-space: nowrap;
   font-size: 27px;
-  transform: translate3d(0, -50%, 0) scale(1);
-  transform-origin: left center;
+  transform: translate3d(calc(-50cqw + 22px), -50%, 0) scale(1);
+  transform-origin: center center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   will-change: transform;
@@ -146,7 +146,7 @@ body.header-compact header::before {
 
 body.header-compact .header-title {
   transform:
-    translate3d(calc(50cqw - 22px - 50%), calc(-50% - 40px), 0)
+    translate3d(-50%, calc(-50% - 32px), 0)
     scale(0.667);
 }
 
