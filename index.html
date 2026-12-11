@@ -80,7 +80,7 @@ header {
   z-index: 900;
   width: 100%;
   max-width: none;
-  margin: 0 auto;
+  margin: 0;
   padding:
     calc(18px + env(safe-area-inset-top))
     22px
@@ -96,9 +96,7 @@ header {
   backdrop-filter: blur(15px) saturate(160%);
   -webkit-backdrop-filter: blur(15px) saturate(160%);
   transition:
-    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    padding 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    padding 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .header-top {
@@ -116,27 +114,29 @@ header {
   top: 50%;
   margin: 0;
   white-space: nowrap;
-  transform: translateY(-50%);
-  transform-origin: center;
+  font-size: 27px;
+  transform: translateY(-50%) scale(1);
+  transform-origin: left center;
+  will-change: left, transform;
   transition:
     left 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    font-size 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.header-compact header {
-  width: min(calc(100% - clamp(28px, 6vw, 56px)), 720px);
+  width: 100%;
+  max-width: none;
   padding:
     calc(8px + env(safe-area-inset-top))
-    clamp(16px, 3vw, 22px)
+    22px
     8px;
-  border-radius: 0 0 24px 24px;
+  border-radius: 0;
 }
 
 body.header-compact .header-title {
   left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 18px;
+  transform: translate(-50%, -50%) scale(0.667);
+  transform-origin: center center;
 }
 
 body.header-compact .settings-button {
@@ -165,6 +165,7 @@ body.dark-mode .settings-button {
 h1 {
   font-size: 27px;
   margin: 0;
+  line-height: 1.2;
 }
 
 .subtitle {
