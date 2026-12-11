@@ -1364,6 +1364,38 @@ body.dark-mode .search-input-wrap {
   -webkit-backdrop-filter: blur(var(--custom-surface-blur, 2px)) saturate(145%);
 }
 
+/* 自定义背景下：词条卡片表面由滑块遮罩控制，
+   边缘渐变高光固定，不随透明度和模糊滑块变化 */
+body[data-background-url] .result-card {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.dark-mode[data-background-url] .result-card {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* 数字 ID 使用独立的圆角矩形 */
 .code {
   border-radius: 18px;
