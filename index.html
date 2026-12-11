@@ -591,6 +591,20 @@ body[data-background-url] #searchInput {
   background: transparent;
 }
 
+/* 自定义背景时，搜索框外层只保留固定边缘高光，不叠加固定色面 */
+body[data-background-url] .search-input-wrap {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+}
+
 /* 深色模式：词条卡片使用原有深色 */
 body.dark-mode[data-background-url] .result-card::before {
   background: rgba(
@@ -599,12 +613,19 @@ body.dark-mode[data-background-url] .result-card::before {
   );
 }
 
-/* 深色模式：其他组件保留原有白色玻璃色系 */
+/* 深色模式：空状态和详情保留白色玻璃色系 */
 body.dark-mode[data-background-url] .empty::before,
-body.dark-mode[data-background-url] .detail::before,
-body.dark-mode[data-background-url] .search-input-wrap::before {
+body.dark-mode[data-background-url] .detail::before {
   background: rgba(
     255, 255, 255,
+    var(--custom-surface-opacity)
+  );
+}
+
+/* 深色模式搜索框：使用深色表面，透明度与模糊仍由滑块控制 */
+body.dark-mode[data-background-url] .search-input-wrap::before {
+  background: rgba(
+    var(--custom-surface-dark-rgb),
     var(--custom-surface-opacity)
   );
 }
@@ -612,6 +633,20 @@ body.dark-mode[data-background-url] .search-input-wrap::before {
 /* 深色模式下，避免原始搜索框背景覆盖遮罩 */
 body.dark-mode[data-background-url] #searchInput {
   background: transparent;
+}
+
+/* 深色模式搜索框保留白色上下反射，左右融入深色表面 */
+body.dark-mode[data-background-url] .search-input-wrap {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
 }
 
 .search-icon {
