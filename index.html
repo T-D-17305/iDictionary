@@ -198,7 +198,6 @@ input:focus {
 .result-card {
   position: relative;
   background: #ffffff;
-  border-radius: 20px;
   padding: 17px;
   display: flex;
   align-items: center;
@@ -261,7 +260,6 @@ input:focus {
 .empty {
   background: rgba(255,255,255,0.20);
   padding: 30px 15px;
-  border-radius: 20px;
   text-align: center;
   color: #9298a2;
   font-size: 14px;
@@ -275,7 +273,6 @@ input:focus {
   display: none;
   position: relative;
   background: #ffffff;
-  border-radius: 24px;
   padding: 23px;
   margin-top: 20px;
   border: 1px solid rgba(255,255,255,0.22);
@@ -365,7 +362,6 @@ footer {
   overscroll-behavior-y: contain;
 -webkit-overflow-scrolling: touch;
   padding: 26px;
-  border-radius: 24px;
   border: 1px solid rgba(255,255,255,0.9);
 	box-shadow: 0 12px 40px rgba(0,0,0,0.2);
 }
@@ -420,7 +416,6 @@ footer {
   max-width: 380px;
   --settings-panel-padding: clamp(16px, 4vw, 24px);
 	padding: var(--settings-panel-padding);
-  border-radius: 25px;
   background: #f2f1f5;
   border: 1px solid rgba(255,255,255,0.9);
 	box-shadow: 0 15px 45px rgba(0,0,0,0.12);
@@ -897,7 +892,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   width: 100%;
   max-width: 340px;
   padding: 26px 22px 18px;
-  border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.65);
   transform: scale(1);
 	transform-origin: center;
@@ -1181,13 +1175,8 @@ body.dark-mode #confirmResetBackground {
 
 
 :root {
-  --ios-surface-radius: clamp(20px, 2.5vw, 28px);
-}
-
-@media (min-width: 600px) {
-  :root {
-    --ios-surface-radius: 24px;
-  }
+  /* 主要表面圆角：随屏幕宽度自适应，保持 iOS 控制中心式的大圆角 */
+  --ios-surface-radius: clamp(24px, 9vw, 42px);
 }
 
 /* 浅色模式 */
@@ -1196,8 +1185,7 @@ body.dark-mode #confirmResetBackground {
 .detail,
 .update-modal-content,
 .background-settings-content,
-.confirm-dialog,
-.code {
+.confirm-dialog {
   border-radius: var(--ios-surface-radius);
   border: 1px solid rgba(100, 100, 100, 0.17);
 
@@ -1213,8 +1201,7 @@ body.dark-mode .empty,
 body.dark-mode .detail,
 body.dark-mode .update-modal-content,
 body.dark-mode .background-settings-content,
-body.dark-mode .confirm-dialog,
-body.dark-mode .code {
+body.dark-mode .confirm-dialog {
   border-color: rgba(255, 255, 255, 0.045);
 
   box-shadow:
