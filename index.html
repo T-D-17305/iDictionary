@@ -28,6 +28,7 @@
   --glass: rgba(255, 255, 255, 0.58);
   --glass-border: rgba(255, 255, 255, 0.78);
   --glass-shadow: 0 8px 30px rgba(55, 85, 130, 0.09);
+  --header-surface-rgb: 255, 255, 255;
 }
 
 html {
@@ -82,11 +83,15 @@ header {
     22px
     14px;
   box-sizing: border-box;
-  background: rgba(255,255,255,var(--header-light-opacity, 0.16));
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--header-surface-rgb), 1) 0%,
+    rgba(var(--header-surface-rgb), 0.6) 100%
+  );
   border: none;
   border-radius: 0;
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 .header-top {
@@ -414,8 +419,11 @@ footer {
 .background-settings-content {
   width: 100%;
   max-width: 380px;
-  --settings-panel-padding: clamp(16px, 4vw, 24px);
-	padding: var(--settings-panel-padding);
+  --settings-panel-padding-x: clamp(22px, 5.5vw, 30px);
+  --settings-panel-padding-y: clamp(14px, 3vw, 18px);
+  padding:
+    var(--settings-panel-padding-y)
+    var(--settings-panel-padding-x);
   background: #f2f1f5;
   border: 1px solid rgba(255,255,255,0.9);
 	box-shadow: 0 15px 45px rgba(0,0,0,0.12);
@@ -431,7 +439,7 @@ footer {
 
   margin:
     0
-    calc(var(--settings-panel-padding) * -0.5)
+    calc(var(--settings-panel-padding-x) * -0.5)
     clamp(18px, 5vw, 25px);
 }
 
@@ -461,6 +469,7 @@ body.dark-mode {
   --dark-glass-surface: #1c1b1d;
   --dark-modal-background: #212121;
   --dark-choice-background: #3c3c3c;
+  --header-surface-rgb: 28, 28, 30;
 
   --modal-background: var(--dark-modal-background);
 
@@ -472,7 +481,11 @@ body.dark-mode {
 }
 
 body.dark-mode header {
-  background: rgba(35,35,38,var(--header-dark-opacity, 0.38));
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--header-surface-rgb), 1) 0%,
+    rgba(var(--header-surface-rgb), 0.6) 100%
+  );
   border-bottom-color: rgba(255,255,255,0.08);
 }
 
@@ -1180,7 +1193,6 @@ body.dark-mode #confirmResetBackground {
 }
 
 /* 浅色模式 */
-.result-card,
 .empty,
 .detail,
 .update-modal-content,
@@ -1193,6 +1205,11 @@ body.dark-mode #confirmResetBackground {
     0 12px 32px rgba(0, 0, 0, 0.055),
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     inset 0 -1px 0 rgba(0, 0, 0, 0.075);
+}
+
+/* 词条卡片采用 iOS 18 风格的固定圆角矩形 */
+.result-card {
+  border-radius: 24px;
 }
 
 /* 深色模式 */
