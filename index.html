@@ -1465,6 +1465,19 @@ body.dark-mode .background-settings-content {
   -webkit-backdrop-filter: none;
 }
 
+/* 默认背景下：词条卡片取消内透边缘高光与阴影，保留原有模糊设置 */
+body:not([data-background-url]) .result-card {
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+}
+
+body.dark-mode:not([data-background-url]) .result-card {
+  background: var(--dark-glass-surface);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
 /* 搜索框：复用主要玻璃表面的方向性边缘反射 */
 .search-input-wrap {
   border: 1px solid transparent;
