@@ -126,17 +126,20 @@ header::before {
 
 .header-title {
   position: absolute;
-  left: 50%;
+  left: 22px;
   top: 50%;
   margin: 0;
   white-space: nowrap;
   font-size: 27px;
-  transform: translate3d(calc(-50cqw + 22px), -50%, 0) scale(1);
+  translate: 0 -50%;
+  transform: scale(1);
   transform-origin: center center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  will-change: transform;
+  will-change: left, translate, transform;
   transition:
+    left 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 340ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -145,9 +148,9 @@ body.header-compact header::before {
 }
 
 body.header-compact .header-title {
-  transform:
-    translate3d(-50%, calc(-50% - 32px), 0)
-    scale(0.667);
+  left: 50%;
+  translate: -50% calc(-50% - 24px);
+  transform: scale(0.667);
 }
 
 body.header-compact .settings-button {
