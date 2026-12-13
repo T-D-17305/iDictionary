@@ -2054,6 +2054,7 @@ body.dark-mode[data-background-url] .empty {
 
 <script>
 let dictionary = [];
+let cachedRandomEntries = [];
 
 const searchInput =
   document.getElementById("searchInput");
@@ -2231,7 +2232,7 @@ function searchDictionary() {
     }
 
     resultTitle.textContent = "随机浏览";
-    render(getRandomEntries(dictionary, 5));
+    render(cachedRandomEntries);
     return;
   }
 
@@ -2282,6 +2283,9 @@ async function loadDictionary() {
     if (dictionary.length === 0) {
       throw new Error("未在词典中找到有效词条");
     }
+
+    // 每次应用启动并成功加载词典时抽取一次，搜索和退出搜索均复用同一组词条。
+    cachedRandomEntries = getRandomEntries(dictionary, 5);
         document.getElementById("dictionaryVersion").textContent =
       data.version || "未知";
 
@@ -2410,7 +2414,11 @@ const appHeader = document.querySelector("header");
 
 // 搜索栏与标题栏共用同一条 CSS 高度公式，避免 ResizeObserver 延迟造成间距跳动。
 
-let searchAnimationTimer = null;
+let searchEntryTimer = null;
+let searchExitTimer = null;
+let searchHeaderRestoreTimer = null;
+let searchBarReturnTimer = null;
+let searchRevealTimer = null;
 let searchViewportHeight = 0;
 let searchKeyboardWasOpen = false;
 let searchBarTransitionHandler = null;
@@ -2432,10 +2440,15 @@ function enterSearchMode() {
   if (
     document.body.classList.contains("search-active") ||
     document.body.classList.contains("search-exiting") ||
-    document.body.classList.contains("search-restoring")
+    document.body.classList.contains("search-restoring") ||
+    document.body.classList.contains("search-revealing")
   ) return;
 
-  clearTimeout(searchAnimationTimer);
+  clearTimeout(searchEntryTimer);
+  clearTimeout(searchExitTimer);
+  clearTimeout(searchHeaderRestoreTimer);
+  clearTimeout(searchBarReturnTimer);
+  clearTimeout(searchRevealTimer);
   if (searchBarTransitionHandler) {
     searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
     searchBarTransitionHandler = null;
@@ -2477,7 +2490,7 @@ function enterSearchMode() {
   document.body.classList.add("search-active");
   searchDictionary();
 
-  searchAnimationTimer = setTimeout(() => {
+  searchEntryTimer = setTimeout(() => {
     if (!document.body.classList.contains("search-active")) return;
 
     searchActiveBar.style.transition =
@@ -2508,6 +2521,9 @@ function finishSearchHeaderRestore() {
     searchHeaderTransitionHandler = null;
   }
 
+  if (!document.body.classList.contains("search-restoring")) return;
+
+  clearTimeout(searchHeaderRestoreTimer);
   document.body.classList.remove("search-restoring");
   document.body.classList.add("search-revealing");
   searchViewportHeight = 0;
@@ -2515,8 +2531,8 @@ function finishSearchHeaderRestore() {
 
   searchDictionary();
 
-  clearTimeout(searchAnimationTimer);
-  searchAnimationTimer = setTimeout(() => {
+  clearTimeout(searchRevealTimer);
+  searchRevealTimer = setTimeout(() => {
     document.body.classList.remove("search-revealing");
   }, 420);
 }
@@ -2529,6 +2545,12 @@ function exitSearchMode() {
 
   closeDetail();
   searchInput.blur();
+
+  clearTimeout(searchEntryTimer);
+  clearTimeout(searchExitTimer);
+  clearTimeout(searchHeaderRestoreTimer);
+  clearTimeout(searchBarReturnTimer);
+  clearTimeout(searchRevealTimer);
 
   // 无论通过何种方式退出，都清除本次查询内容。
   searchInput.value = "";
@@ -2558,8 +2580,7 @@ function exitSearchMode() {
       "translate3d(" + deltaX + "px, " + deltaY + "px, 0)";
   });
 
-  clearTimeout(searchAnimationTimer);
-  searchAnimationTimer = setTimeout(() => {
+  searchExitTimer = setTimeout(() => {
     if (!document.body.classList.contains("search-exiting")) return;
 
     document.body.classList.remove("search-exiting");
@@ -2571,13 +2592,18 @@ function exitSearchMode() {
     };
     appHeader.addEventListener("transitionend", searchHeaderTransitionHandler);
 
-    clearTimeout(searchAnimationTimer);
-    searchAnimationTimer = setTimeout(finishSearchHeaderRestore, 540);
+    clearTimeout(searchHeaderRestoreTimer);
+    searchHeaderRestoreTimer = setTimeout(finishSearchHeaderRestore, 580);
   }, 60);
 
   const finishBarReturn = () => {
     if (!document.body.classList.contains("search-exiting") &&
         !document.body.classList.contains("search-restoring")) return;
+
+    if (searchBarTransitionHandler) {
+      searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+      searchBarTransitionHandler = null;
+    }
 
     if (searchBarTransitionHandler) {
       searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
@@ -2596,9 +2622,9 @@ function exitSearchMode() {
     finishBarReturn();
   };
   searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
-  searchAnimationTimer = setTimeout(() => {
+  searchBarReturnTimer = setTimeout(() => {
     finishBarReturn();
-  }, 460);
+  }, 420);
 }
 
 searchInput.addEventListener("focus", enterSearchMode);
@@ -3335,7 +3361,7 @@ function openBackgroundSettings() {
 }
 
 // 沉浸进度由滚动增量连续驱动，达到上限后保持，反向滚动时直接回退。
-const HEADER_COLLAPSE_DISTANCE = 120;
+const HEADER_COLLAPSE_DISTANCE = 90;
 const headerTitle = document.querySelector(".header-title");
 let headerImmersionProgress = Math.max(
   0,
