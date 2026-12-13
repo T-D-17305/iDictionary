@@ -2624,19 +2624,44 @@ searchInput.addEventListener("input", () => {
   searchClearButton.hidden = !searchInput.value;
 });
 
-// 右侧叉号现在是“退出搜索”，不再只是清空并重新聚焦。
-searchClearButton.addEventListener("click", exitSearchMode);
+// 右侧叉号只清空查询内容，不退出搜索模式。
+searchClearButton.addEventListener("click", () => {
+  searchInput.value = "";
+  searchClearButton.hidden = true;
+  searchDictionary();
+  searchInput.focus();
+});
 
 document.addEventListener("pointerdown", event => {
   if (!document.body.classList.contains("search-active")) return;
+  if (document.body.classList.contains("has-detail")) return;
 
   const target = event.target;
   const insideSearch = searchActiveBar.contains(target);
-  const insideRows = searchPreview.contains(target);
   const insideDetail = document.getElementById("detail").contains(target);
+  if (insideSearch || insideDetail) return;
 
-  if ((!insideSearch && !insideRows && !insideDetail) || target === searchPreview) {
+  const searchBarRect = searchActiveBar.getBoundingClientRect();
+
+  // 点击搜索框顶部的空白区域时退出。
+  if (event.clientY < searchBarRect.top) {
     exitSearchMode();
+    return;
+  }
+
+  // 仅允许点击搜索结果内容区左右两侧的留白退出；
+  // 点击结果行本身仍保留原有的词条详情交互。
+  if (target === searchPreview) {
+    const previewStyle = getComputedStyle(searchPreview);
+    const leftInset = parseFloat(previewStyle.paddingLeft) || 0;
+    const rightInset = parseFloat(previewStyle.paddingRight) || 0;
+    const previewRect = searchPreview.getBoundingClientRect();
+    const contentLeft = previewRect.left + leftInset;
+    const contentRight = previewRect.right - rightInset;
+
+    if (event.clientX < contentLeft || event.clientX > contentRight) {
+      exitSearchMode();
+    }
   }
 }, true);
 
@@ -2657,7 +2682,8 @@ function handleSearchViewportResize() {
   if (
     searchKeyboardWasOpen &&
     searchViewportHeight &&
-    currentHeight >= searchViewportHeight - 80
+    currentHeight >= searchViewportHeight - 80 &&
+    !searchInput.value.trim()
   ) {
     exitSearchMode();
   }
