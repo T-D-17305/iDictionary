@@ -439,6 +439,30 @@ footer {
 	box-shadow: 0 12px 40px rgba(0,0,0,0.2);
 }
 
+/* 弹窗出现时从 102% 缩放并淡入至实际大小 */
+.update-modal:not([hidden]) .update-modal-content,
+.confirm-overlay:not([hidden]) .confirm-dialog {
+  animation: modalAppear 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-modal:not([hidden]) .update-modal-content,
+  .confirm-overlay:not([hidden]) .confirm-dialog {
+    animation-duration: 1ms;
+  }
+}
+
 .update-modal-content h2 {
   margin-top: 0;
   font-size: 21px;
