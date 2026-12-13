@@ -21,6 +21,7 @@
 }
 
 :root {
+  --safe-area-top: env(safe-area-inset-top, 0px);
   color-scheme: light;
   --text: #20232a;
   --modal-background: #eaeaea;
@@ -161,15 +162,6 @@ body.header-compact .header-title {
   transform: scale(0.667);
 }
 
-.header-search {
-  width: 100%;
-  margin-top: 14px;
-}
-
-body.header-compact .header-search {
-  margin-top: 7px;
-}
-
 body.header-compact .settings-button {
   position: absolute;
   right: 0;
@@ -221,6 +213,7 @@ main {
 .search-box {
   position: relative;
   width: 100%;
+  min-height: 42px;
   box-sizing: border-box;
   padding: 0;
   margin: 0;
@@ -755,16 +748,24 @@ body.dark-mode input {
 .search-preview-match { color: var(--text); }
 .search-preview-empty { padding: 12px 0; color: var(--secondary); text-align: left; }
 
-/* 搜索时，标题栏与搜索栏作为整体上移；搜索栏停在顶部安全区下方。 */
-body.search-active header {
-  transform: translate3d(0, var(--search-header-shift, 0px), 0);
+/* 标题栏与悬浮搜索栏分离运动：进入时标题栏先上移，退出时搜索栏先归位。 */
+body.search-active header,
+body.search-exiting header {
+  transform: translate3d(0, -110%, 0);
 }
 
-body.search-exiting header {
+body.search-restoring header,
+body.search-revealing header {
   transform: translate3d(0, 0, 0);
 }
 
-/* 随机浏览区域先向下移并淡出；退出时等待 header 归位后再显示。 */
+/* 搜索栏仅在搜索状态下独立固定，不改变它在页面中的原始占位。 */
+body.search-active .search-box.search-bar-placeholder,
+body.search-exiting .search-box.search-bar-placeholder {
+  min-height: 42px;
+}
+
+/* 随机浏览内容进入搜索时下移淡出；退出时等待标题栏复位后再淡入。 */
 #resultTitle, #results {
   transition:
     opacity 300ms ease,
@@ -773,7 +774,9 @@ body.search-exiting header {
 body.search-active #resultTitle,
 body.search-active #results,
 body.search-exiting #resultTitle,
-body.search-exiting #results {
+body.search-exiting #results,
+body.search-restoring #resultTitle,
+body.search-restoring #results {
   opacity: 0;
   transform: translate3d(0, 26px, 0);
   pointer-events: none;
@@ -804,7 +807,7 @@ body.search-active #searchPreview {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
-  transition-delay: 100ms;
+  transition-delay: 420ms;
 }
 body.search-exiting #searchPreview {
   opacity: 0;
@@ -816,7 +819,9 @@ body.search-exiting #searchPreview {
 body.search-active .status,
 body.search-active footer,
 body.search-exiting .status,
-body.search-exiting footer {
+body.search-exiting footer,
+body.search-restoring .status,
+body.search-restoring footer {
   opacity: 0;
   pointer-events: none;
 }
@@ -1824,55 +1829,7 @@ body.dark-mode[data-background-url] .empty {
         ⚙
       </button>
     </div>
-    <div class="header-search">
-      <div class="search-active-bar" id="searchActiveBar">
-        <div class="search-input-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.8" cy="10.8" r="6.8"
-              fill="none" stroke="currentColor" stroke-width="2.8"/>
-            <path d="M16 16L21 21"
-              fill="none" stroke="currentColor" stroke-width="2.8"
-              stroke-linecap="round"/>
-          </svg>
 
-          <input
-            id="searchInput"
-            type="search"
-            placeholder="搜索ID或中文含义"
-            autocomplete="off"
-          >
-
-          <button
-            type="button"
-            id="searchClearButton"
-            class="search-clear-button"
-            aria-label="清除搜索内容"
-            hidden
-          >
-            <svg viewBox="0 0 27 27" aria-hidden="true">
-              <defs>
-                <mask id="clearXMask">
-                  <rect width="27" height="27" fill="white"/>
-                  <path
-                    d="M9 9 L18 18 M18 9 L9 18"
-                    stroke="black"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                  />
-                </mask>
-              </defs>
-              <circle
-                cx="13.5"
-                cy="13.5"
-                r="12.5"
-                fill="rgba(128,128,128,0.58)"
-                mask="url(#clearXMask)"
-              />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </header>
 
@@ -1972,6 +1929,56 @@ body.dark-mode[data-background-url] .empty {
 </div>
 
 <main>
+  <div class="search-box">
+    <div class="search-active-bar" id="searchActiveBar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"
+              fill="none" stroke="currentColor" stroke-width="2.8"/>
+            <path d="M16 16L21 21"
+              fill="none" stroke="currentColor" stroke-width="2.8"
+              stroke-linecap="round"/>
+          </svg>
+
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="搜索ID或中文含义"
+            autocomplete="off"
+          >
+
+          <button
+            type="button"
+            id="searchClearButton"
+            class="search-clear-button"
+            aria-label="清除搜索内容"
+            hidden
+          >
+            <svg viewBox="0 0 27 27" aria-hidden="true">
+              <defs>
+                <mask id="clearXMask">
+                  <rect width="27" height="27" fill="white"/>
+                  <path
+                    d="M9 9 L18 18 M18 9 L9 18"
+                    stroke="black"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                </mask>
+              </defs>
+              <circle
+                cx="13.5"
+                cy="13.5"
+                r="12.5"
+                fill="rgba(128,128,128,0.58)"
+                mask="url(#clearXMask)"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
@@ -2386,83 +2393,195 @@ const searchClearButton =
 
 const searchActiveBar = document.getElementById("searchActiveBar");
 const searchPreview = document.getElementById("searchPreview");
+const searchBox = document.querySelector(".search-box");
 const appHeader = document.querySelector("header");
 let searchAnimationTimer = null;
 let searchViewportHeight = 0;
+let searchKeyboardWasOpen = false;
+let searchBarTransitionHandler = null;
 let searchHeaderTransitionHandler = null;
 
+function getSearchSafeTop() {
+  const safeArea = parseFloat(
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--safe-area-top")
+  ) || 0;
+  const visualOffset = window.visualViewport
+    ? window.visualViewport.offsetTop
+    : 0;
+
+  return Math.max(safeArea, visualOffset) + 8;
+}
+
 function enterSearchMode() {
-  if (document.body.classList.contains("search-active")) return;
+  if (
+    document.body.classList.contains("search-active") ||
+    document.body.classList.contains("search-exiting") ||
+    document.body.classList.contains("search-restoring")
+  ) return;
 
   clearTimeout(searchAnimationTimer);
+  if (searchBarTransitionHandler) {
+    searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+    searchBarTransitionHandler = null;
+  }
   if (searchHeaderTransitionHandler) {
     appHeader.removeEventListener("transitionend", searchHeaderTransitionHandler);
     searchHeaderTransitionHandler = null;
   }
 
-  document.body.classList.remove("search-exiting", "search-revealing");
+  document.body.classList.remove("search-revealing");
+  searchBox.classList.add("search-bar-placeholder");
+
+  const homeRect = searchActiveBar.getBoundingClientRect();
+  const targetTop = getSearchSafeTop();
+
+  searchActiveBar.style.position = "fixed";
+  searchActiveBar.style.top = homeRect.top + "px";
+  searchActiveBar.style.left = homeRect.left + "px";
+  searchActiveBar.style.width = homeRect.width + "px";
+  searchActiveBar.style.margin = "0";
+  searchActiveBar.style.zIndex = "1200";
+  searchActiveBar.style.transition = "none";
+  searchActiveBar.style.transform = "none";
+
   searchPreview.hidden = false;
   void searchPreview.offsetWidth;
 
-  const barRect = searchActiveBar.getBoundingClientRect();
-  const targetTop = window.visualViewport
-    ? window.visualViewport.offsetTop + 8
-    : 8;
-  const headerShift = targetTop - barRect.top;
-
-  document.body.style.setProperty("--search-header-shift", headerShift + "px");
   document.body.style.setProperty(
     "--search-preview-top",
-    (targetTop + barRect.height + 2) + "px"
+    (targetTop + homeRect.height + 2) + "px"
   );
 
   searchViewportHeight = window.visualViewport
     ? window.visualViewport.height
     : window.innerHeight;
+  searchKeyboardWasOpen = false;
 
+  // 标题栏先开始上移；搜索栏延迟启动自己的独立动画。
   document.body.classList.add("search-active");
   searchDictionary();
+
+  searchAnimationTimer = setTimeout(() => {
+    if (!document.body.classList.contains("search-active")) return;
+
+    searchActiveBar.style.transition =
+      "transform 380ms cubic-bezier(0.22, 1, 0.36, 1)";
+    void searchActiveBar.offsetWidth;
+
+    requestAnimationFrame(() => {
+      searchActiveBar.style.transform =
+        "translate3d(0, " + (targetTop - homeRect.top) + "px, 0)";
+    });
+
+    searchBarTransitionHandler = event => {
+      if (event.target !== searchActiveBar || event.propertyName !== "transform") return;
+      searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+      searchBarTransitionHandler = null;
+
+      searchActiveBar.style.transition = "none";
+      searchActiveBar.style.top = targetTop + "px";
+      searchActiveBar.style.transform = "none";
+    };
+    searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
+  }, 110);
 }
 
-function revealAfterHeaderReturns() {
-  clearTimeout(searchAnimationTimer);
-  searchPreview.hidden = true;
-  document.body.classList.remove("search-exiting");
-  document.body.classList.add("search-revealing");
-  document.body.style.removeProperty("--search-header-shift");
-  document.body.style.removeProperty("--search-preview-top");
-  searchViewportHeight = 0;
+function finishSearchHeaderRestore() {
+  if (searchHeaderTransitionHandler) {
+    appHeader.removeEventListener("transitionend", searchHeaderTransitionHandler);
+    searchHeaderTransitionHandler = null;
+  }
 
+  document.body.classList.remove("search-restoring");
+  document.body.classList.add("search-revealing");
+  searchViewportHeight = 0;
+  searchKeyboardWasOpen = false;
+
+  searchDictionary();
+
+  clearTimeout(searchAnimationTimer);
   searchAnimationTimer = setTimeout(() => {
     document.body.classList.remove("search-revealing");
   }, 420);
 }
 
 function exitSearchMode() {
-  if (!document.body.classList.contains("search-active")) return;
+  if (
+    !document.body.classList.contains("search-active") ||
+    document.body.classList.contains("search-exiting")
+  ) return;
 
   closeDetail();
-  document.body.classList.remove("search-active", "has-detail");
-  document.body.classList.add("search-exiting");
   searchInput.blur();
 
-  const finish = () => {
+  // 无论通过何种方式退出，都清除本次查询内容。
+  searchInput.value = "";
+  searchClearButton.hidden = true;
+  searchPreview.replaceChildren();
+
+  const currentRect = searchActiveBar.getBoundingClientRect();
+  const homeRect = searchBox.getBoundingClientRect();
+
+  document.body.classList.add("search-exiting");
+
+  searchActiveBar.style.transition = "none";
+  searchActiveBar.style.top = currentRect.top + "px";
+  searchActiveBar.style.left = currentRect.left + "px";
+  searchActiveBar.style.width = currentRect.width + "px";
+  searchActiveBar.style.transform = "none";
+  void searchActiveBar.offsetWidth;
+
+  const finishBarReturn = () => {
     if (!document.body.classList.contains("search-exiting")) return;
-    if (searchHeaderTransitionHandler) {
-      appHeader.removeEventListener("transitionend", searchHeaderTransitionHandler);
-      searchHeaderTransitionHandler = null;
+
+    if (searchBarTransitionHandler) {
+      searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+      searchBarTransitionHandler = null;
     }
-    revealAfterHeaderReturns();
+
+    searchActiveBar.removeAttribute("style");
+    searchBox.classList.remove("search-bar-placeholder");
+    searchPreview.hidden = true;
+
+    document.body.style.removeProperty("--search-preview-top");
+    document.body.classList.remove("search-active");
+    document.body.classList.add("search-restoring");
+
+    // 强制提交搜索栏复位后的布局，再启动标题栏回程动画。
+    void appHeader.offsetWidth;
+    requestAnimationFrame(() => {
+      document.body.classList.remove("search-exiting");
+
+      searchHeaderTransitionHandler = event => {
+        if (event.target !== appHeader || event.propertyName !== "transform") return;
+        finishSearchHeaderRestore();
+      };
+      appHeader.addEventListener("transitionend", searchHeaderTransitionHandler);
+
+      clearTimeout(searchAnimationTimer);
+      searchAnimationTimer = setTimeout(finishSearchHeaderRestore, 540);
+    });
   };
 
-  searchHeaderTransitionHandler = event => {
-    if (event.target !== appHeader || event.propertyName !== "transform") return;
-    finish();
+  const deltaX = homeRect.left - currentRect.left;
+  const deltaY = homeRect.top - currentRect.top;
+
+  searchActiveBar.style.transition =
+    "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+  requestAnimationFrame(() => {
+    searchActiveBar.style.transform =
+      "translate3d(" + deltaX + "px, " + deltaY + "px, 0)";
+  });
+
+  searchBarTransitionHandler = event => {
+    if (event.target !== searchActiveBar || event.propertyName !== "transform") return;
+    finishBarReturn();
   };
-  appHeader.addEventListener("transitionend", searchHeaderTransitionHandler);
+  searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
 
   clearTimeout(searchAnimationTimer);
-  searchAnimationTimer = setTimeout(finish, 520);
+  searchAnimationTimer = setTimeout(finishBarReturn, 460);
 }
 
 searchInput.addEventListener("focus", enterSearchMode);
@@ -2472,11 +2591,8 @@ searchInput.addEventListener("input", () => {
   searchClearButton.hidden = !searchInput.value;
 });
 
-searchClearButton.addEventListener("click", () => {
-  searchInput.value = "";
-  searchInput.dispatchEvent(new Event("input", { bubbles: true }));
-  searchInput.focus();
-});
+// 右侧叉号现在是“退出搜索”，不再只是清空并重新聚焦。
+searchClearButton.addEventListener("click", exitSearchMode);
 
 document.addEventListener("pointerdown", event => {
   if (!document.body.classList.contains("search-active")) return;
@@ -2493,14 +2609,23 @@ document.addEventListener("pointerdown", event => {
 
 function handleSearchViewportResize() {
   if (!document.body.classList.contains("search-active")) return;
-  if (searchInput.value.trim()) return;
+  if (document.body.classList.contains("has-detail")) return;
 
   const currentHeight = window.visualViewport
     ? window.visualViewport.height
     : window.innerHeight;
 
-  if (searchViewportHeight &&
-      currentHeight >= searchViewportHeight - 80) {
+  // 先确认键盘确实打开过，再把视口恢复视为键盘收起。
+  if (searchViewportHeight && currentHeight < searchViewportHeight - 120) {
+    searchKeyboardWasOpen = true;
+    return;
+  }
+
+  if (
+    searchKeyboardWasOpen &&
+    searchViewportHeight &&
+    currentHeight >= searchViewportHeight - 80
+  ) {
     exitSearchMode();
   }
 }
@@ -2515,10 +2640,8 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape" &&
       document.body.classList.contains("search-active")) {
     searchInput.blur();
-    handleSearchViewportResize();
   }
 });
-
 
 let touchGuardButton = null;
 let touchGuardPointerId = null;
