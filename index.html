@@ -84,7 +84,7 @@ header {
   z-index: 900;
   isolation: isolate;
   width: 100%;
-  height: calc(76px + env(safe-area-inset-top) - 34px * var(--header-progress, 0));
+  height: calc(76px + env(safe-area-inset-top) - 38px * var(--header-progress, 0));
   max-width: none;
   margin: 0;
   padding: 0 22px;
@@ -139,7 +139,7 @@ header::before {
 .header-title {
   position: absolute;
   left: 0;
-  top: 50%;
+  top: calc(50% + 6px);
   margin: 0;
   white-space: nowrap;
   font-size: 27px;
@@ -202,13 +202,13 @@ main {
 
 .search-box {
   position: sticky;
-  top: var(--header-current-height, 100px);
+  top: calc(var(--header-current-height, 100px) + 10px);
   z-index: 901;
   width: 100%;
   min-height: 42px;
   box-sizing: border-box;
   padding: 0;
-  margin: 0;
+  margin: 10px 0 0;
   background: transparent;
   border: none;
   border-radius: 0;
