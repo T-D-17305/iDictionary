@@ -702,8 +702,8 @@ body.dark-mode input {
   display: flex;
   align-items: center;
   width: 100%;
-  transition: top 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: top;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .search-preview {
@@ -2341,8 +2341,9 @@ function enterSearchMode() {
 
   searchBarHomeRect = searchActiveBar.getBoundingClientRect();
 
+  searchActiveBar.style.transition = "none";
   searchActiveBar.style.position = "fixed";
-  searchActiveBar.style.top = searchBarHomeRect.top + "px";
+  searchActiveBar.style.top = "calc(env(safe-area-inset-top) + 8px)";
   searchActiveBar.style.left = searchBarHomeRect.left + "px";
   searchActiveBar.style.width = searchBarHomeRect.width + "px";
   searchActiveBar.style.zIndex = "1200";
@@ -2353,11 +2354,14 @@ function enterSearchMode() {
   document.body.classList.add("search-active");
   searchDictionary();
 
+  const targetRect = searchActiveBar.getBoundingClientRect();
+  searchActiveBar.style.transform =
+    "translateY(" + (searchBarHomeRect.top - targetRect.top) + "px)";
   void searchActiveBar.offsetWidth;
+
   requestAnimationFrame(() => {
-    searchActiveBar.style.removeProperty("top");
-    searchActiveBar.style.removeProperty("left");
-    searchActiveBar.style.removeProperty("width");
+    searchActiveBar.style.transition = "";
+    searchActiveBar.style.transform = "translateY(0)";
   });
 }
 
@@ -2367,25 +2371,26 @@ function exitSearchMode() {
   closeDetail();
 
   const currentRect = searchActiveBar.getBoundingClientRect();
+  const homeTop = searchBarHomeRect ? searchBarHomeRect.top : currentRect.top;
+
+  searchActiveBar.style.transition = "none";
   searchActiveBar.style.position = "fixed";
-  searchActiveBar.style.top = currentRect.top + "px";
+  searchActiveBar.style.top = homeTop + "px";
   searchActiveBar.style.left = currentRect.left + "px";
   searchActiveBar.style.width = currentRect.width + "px";
   searchActiveBar.style.zIndex = "1200";
+  searchActiveBar.style.transform =
+    "translateY(" + (currentRect.top - homeTop) + "px)";
 
-  document.body.style.setProperty(
-    "--search-home-top",
-    searchBarHomeRect ? searchBarHomeRect.top + "px" : currentRect.top + "px"
-  );
-
+  document.body.style.setProperty("--search-home-top", homeTop + "px");
   document.body.classList.remove("search-active", "has-detail");
   document.body.classList.add("search-exiting");
   searchInput.blur();
 
+  void searchActiveBar.offsetWidth;
   requestAnimationFrame(() => {
-    searchActiveBar.style.removeProperty("top");
-    searchActiveBar.style.removeProperty("left");
-    searchActiveBar.style.removeProperty("width");
+    searchActiveBar.style.transition = "";
+    searchActiveBar.style.transform = "translateY(0)";
   });
 
   clearTimeout(searchAnimationTimer);
