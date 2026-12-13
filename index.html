@@ -685,6 +685,11 @@ body.dark-mode input {
   align-items: center;
   gap: 10px;
   width: 100%;
+  transition:
+    top 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .search-cancel-button {
@@ -723,11 +728,6 @@ body.search-active .search-active-bar {
   top: calc(env(safe-area-inset-top) + 8px);
   left: 16px;
   width: calc(100% - 32px);
-  transition:
-    top 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    left 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.search-active .search-input-wrap {
