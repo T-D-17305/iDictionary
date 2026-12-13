@@ -22,11 +22,7 @@
 
 :root {
   --safe-area-top: env(safe-area-inset-top, 0px);
-  --header-current-height: calc(
-    76px
-    + env(safe-area-inset-top, 0px) * (1 - 0.5 * var(--header-progress, 0))
-    - 38px * var(--header-progress, 0)
-  );
+  --header-current-height: 76px;
   color-scheme: light;
   --text: #20232a;
   --modal-background: #eaeaea;
@@ -86,7 +82,7 @@ textarea,
 header {
   position: sticky;
   top: 0;
-  z-index: 2000;
+  z-index: 900;
   isolation: isolate;
   width: 100%;
   max-width: none;
@@ -207,7 +203,7 @@ main {
 .search-box {
   position: sticky;
   top: calc(var(--header-current-height) + 10px);
-  z-index: 1;
+  z-index: 899;
   width: 100%;
   min-height: 42px;
   box-sizing: border-box;
@@ -3332,6 +3328,16 @@ function syncHeaderImmersionLayout() {
     "--header-progress",
     headerImmersionProgress.toFixed(4)
   );
+
+  // 读取标题栏当前真实布局高度，同步更新搜索栏停靠位置。
+  // 这里在同一轮布局更新中完成测量，不依赖 ResizeObserver 的异步回调。
+  if (appHeader) {
+    const currentHeaderHeight = appHeader.getBoundingClientRect().height;
+    document.documentElement.style.setProperty(
+      "--header-current-height",
+      currentHeaderHeight + "px"
+    );
+  }
 
   if (headerTitle && appHeader) {
     const titleWidth = headerTitle.offsetWidth;
