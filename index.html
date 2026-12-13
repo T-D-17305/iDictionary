@@ -171,6 +171,8 @@ body.header-compact .header-search {
 }
 
 body.header-compact .settings-button {
+  position: absolute;
+  right: 0;
   opacity: 0;
   transform: scale(0.72);
   pointer-events: none;
@@ -874,9 +876,16 @@ body[data-background-url] .search-input-wrap::before {
 
   background: rgba(
     var(--custom-surface-light-rgb),
-    0.3
+    var(--custom-surface-opacity)
   );
 
+  backdrop-filter: blur(var(--custom-surface-blur));
+  -webkit-backdrop-filter: blur(var(--custom-surface-blur));
+}
+
+/* 搜索栏保留原有玻璃观感，但不再受界面模糊滑块控制 */
+body[data-background-url] .search-input-wrap::before {
+  background: rgba(var(--custom-surface-light-rgb), 0.3);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
 }
