@@ -84,7 +84,7 @@ header {
   z-index: 900;
   isolation: isolate;
   width: 100%;
-  height: calc(76px + env(safe-area-inset-top) - 38px * var(--header-progress, 0));
+  height: calc(76px + env(safe-area-inset-top) - (38px + env(safe-area-inset-top) * 0.5) * var(--header-progress, 0));
   max-width: none;
   margin: 0;
   padding: 0 22px;
@@ -139,7 +139,7 @@ header::before {
 .header-title {
   position: absolute;
   left: 0;
-  top: calc(50% + 6px);
+  top: 50%;
   margin: 0;
   white-space: nowrap;
   font-size: 27px;
@@ -3330,7 +3330,7 @@ function openBackgroundSettings() {
 }
 
 // 沉浸进度由滚动增量连续驱动，达到上限后保持，反向滚动时直接回退。
-const HEADER_COLLAPSE_DISTANCE = 160;
+const HEADER_COLLAPSE_DISTANCE = 120;
 const headerTitle = document.querySelector(".header-title");
 let headerImmersionProgress = Math.max(
   0,
