@@ -366,18 +366,36 @@ input:focus {
   color: var(--blue);
 }
 
-.detail-name {
+.detail-section {
+  margin-top: 18px;
+}
+
+.detail-label {
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
+.detail-main-meaning {
   color: var(--text);
   font-size: 21px;
   font-weight: 700;
-  margin-top: 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
+.detail-extended-meaning,
 .detail-description {
   color: var(--text);
   line-height: 1.8;
   font-size: 14px;
-  margin-top: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detail-description {
+  margin-top: 0;
 }
 
 .detail .app-button.blue-button {
@@ -1884,13 +1902,25 @@ body.dark-mode[data-background-url] .empty {
 </div>
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
-    <div class="detail-name" id="detailName"></div>
-    <div class="detail-description"
-         id="detailDescription"></div>
 
-	<button class="app-button blue-button" onclick="closeDetail()">
-  收起详情
-</button>
+    <div class="detail-section">
+      <div class="detail-label">主要含义</div>
+      <div class="detail-main-meaning" id="detailMainMeaning"></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">引申含义</div>
+      <div class="detail-extended-meaning" id="detailExtendedMeaning"></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">详细描述</div>
+      <div class="detail-description" id="detailDescription"></div>
+    </div>
+
+    <button class="app-button blue-button" onclick="closeDetail()">
+      收起详情
+    </button>
   </div>
   
   <div class="section-title" id="resultTitle">
@@ -1969,11 +1999,11 @@ function render(items) {
 
     const name = document.createElement("div");
     name.className = "result-name";
-    name.textContent = item.name;
+    name.textContent = item.mainMeaning;
 
     const description = document.createElement("div");
     description.className = "result-description";
-    description.textContent = item.description || "";
+    description.textContent = item.extendedMeaning || item.description || "";
 
     const arrow = document.createElement("div");
     arrow.className = "arrow";
@@ -1999,11 +2029,14 @@ function showDetail(item) {
   document.getElementById("detailCode").textContent =
     item.code;
 
-  document.getElementById("detailName").textContent =
-    item.name;
+  document.getElementById("detailMainMeaning").textContent =
+    item.mainMeaning || "";
+
+  document.getElementById("detailExtendedMeaning").textContent =
+    item.extendedMeaning || "暂无引申含义";
 
   document.getElementById("detailDescription").textContent =
-    item.description || "暂时没有详细说明";
+    item.description || "暂时没有详细描述";
 
   document.getElementById("detail").style.display =
     "block";
@@ -2044,9 +2077,9 @@ function searchDictionary() {
 
   const matched = dictionary.filter(item =>
     String(item.code).toLowerCase().includes(keyword) ||
-    String(item.name).toLowerCase().includes(keyword) ||
-    String(item.description || "")
-      .toLowerCase().includes(keyword)
+    String(item.mainMeaning || "").toLowerCase().includes(keyword) ||
+    String(item.extendedMeaning || "").toLowerCase().includes(keyword) ||
+    String(item.description || "").toLowerCase().includes(keyword)
   );
 
   resultTitle.textContent =
@@ -2073,11 +2106,15 @@ async function loadDictionary() {
       throw new Error("词典数据格式不正确");
     }
 
-    dictionary = data.entries.filter(item =>
-      item &&
-      item.code !== undefined &&
-      typeof item.name === "string"
-    );
+    dictionary = data.entries
+      .filter(item => item && item.code !== undefined)
+      .map(item => ({
+        code: String(item.code),
+        mainMeaning: String(item.mainMeaning ?? item.name ?? ""),
+        extendedMeaning: String(item.extendedMeaning || ""),
+        description: String(item.description || "")
+      }))
+      .filter(item => item.mainMeaning.trim());
 
     if (dictionary.length === 0) {
       throw new Error("未在词典中找到有效词条");
