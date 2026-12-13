@@ -2413,12 +2413,14 @@ function getSearchSafeTop() {
 }
 
 function enterSearchMode() {
-  if (
-    document.body.classList.contains("search-active") ||
-    document.body.classList.contains("search-exiting") ||
-    document.body.classList.contains("search-restoring") ||
-    document.body.classList.contains("search-revealing")
-  ) return;
+  const body = document.body;
+  const isSearchTransitioning =
+    body.classList.contains("search-exiting") ||
+    body.classList.contains("search-restoring") ||
+    body.classList.contains("search-revealing");
+
+  // 正常搜索状态不重复进入；退出/恢复动画中再次聚焦时，直接接管当前动画。
+  if (body.classList.contains("search-active") && !isSearchTransitioning) return;
 
   clearTimeout(searchEntryTimer);
   clearTimeout(searchExitTimer);
@@ -2434,7 +2436,11 @@ function enterSearchMode() {
     searchHeaderTransitionHandler = null;
   }
 
-  document.body.classList.remove("search-revealing");
+  body.classList.remove(
+    "search-exiting",
+    "search-restoring",
+    "search-revealing"
+  );
   searchBox.classList.add("search-bar-placeholder");
 
   const homeRect = searchActiveBar.getBoundingClientRect();
@@ -2463,7 +2469,7 @@ function enterSearchMode() {
   searchKeyboardWasOpen = false;
 
   // 标题栏先开始上移；搜索栏延迟启动自己的独立动画。
-  document.body.classList.add("search-active");
+  body.classList.add("search-active");
   searchDictionary();
 
   searchEntryTimer = setTimeout(() => {
@@ -3345,7 +3351,7 @@ function openBackgroundSettings() {
 }
 
 // 沉浸进度由滚动增量连续驱动，达到上限后保持，反向滚动时直接回退。
-const HEADER_COLLAPSE_DISTANCE = 90;
+const HEADER_COLLAPSE_DISTANCE = 110;
 const headerTitle = document.querySelector(".header-title");
 let headerImmersionProgress = Math.max(
   0,
