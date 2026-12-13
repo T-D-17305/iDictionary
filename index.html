@@ -22,6 +22,11 @@
 
 :root {
   --safe-area-top: env(safe-area-inset-top, 0px);
+  --header-current-height: calc(
+    76px
+    + env(safe-area-inset-top, 0px) * (1 - 0.5 * var(--header-progress, 0))
+    - 38px * var(--header-progress, 0)
+  );
   color-scheme: light;
   --text: #20232a;
   --modal-background: #eaeaea;
@@ -201,8 +206,8 @@ main {
 
 .search-box {
   position: sticky;
-  top: calc(var(--header-current-height, 100px) + 10px);
-  z-index: 901;
+  top: calc(var(--header-current-height) + 10px);
+  z-index: 899;
   width: 100%;
   min-height: 42px;
   box-sizing: border-box;
@@ -2387,22 +2392,7 @@ const searchPreview = document.getElementById("searchPreview");
 const searchBox = document.querySelector(".search-box");
 const appHeader = document.querySelector("header");
 
-// 搜索栏始终停靠在标题栏下沿；ResizeObserver 会同步标题栏过渡期间的实际高度。
-if (appHeader && "ResizeObserver" in window) {
-  const headerResizeObserver = new ResizeObserver(() => {
-    document.documentElement.style.setProperty(
-      "--header-current-height",
-      appHeader.getBoundingClientRect().height + "px"
-    );
-  });
-  headerResizeObserver.observe(appHeader);
-}
-if (appHeader) {
-  document.documentElement.style.setProperty(
-    "--header-current-height",
-    appHeader.getBoundingClientRect().height + "px"
-  );
-}
+// 搜索栏与标题栏共用同一条 CSS 高度公式，避免 ResizeObserver 延迟造成间距跳动。
 
 let searchAnimationTimer = null;
 let searchViewportHeight = 0;
