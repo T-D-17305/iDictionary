@@ -86,7 +86,7 @@ textarea,
 header {
   position: sticky;
   top: 0;
-  z-index: 900;
+  z-index: 2000;
   isolation: isolate;
   width: 100%;
   max-width: none;
@@ -143,7 +143,7 @@ header::before {
 .header-title {
   position: absolute;
   left: 0;
-  top: 50%;
+  top: calc(50% + 4px);
   margin: 0;
   white-space: nowrap;
   font-size: 27px;
@@ -207,7 +207,7 @@ main {
 .search-box {
   position: sticky;
   top: calc(var(--header-current-height) + 10px);
-  z-index: 899;
+  z-index: 1;
   width: 100%;
   min-height: 42px;
   box-sizing: border-box;
