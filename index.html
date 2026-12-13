@@ -95,7 +95,9 @@ header {
   border: 0;
   border-radius: 0;
   will-change: transform;
-  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 header::before {
@@ -126,6 +128,7 @@ header::before {
   gap: 15px;
   min-height: 44px;
   container-type: inline-size;
+  transition: min-height 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .header-title {
@@ -211,7 +214,9 @@ main {
 
 
 .search-box {
-  position: relative;
+  position: sticky;
+  top: var(--header-current-height, 100px);
+  z-index: 850;
   width: 100%;
   min-height: 42px;
   box-sizing: border-box;
@@ -2532,8 +2537,37 @@ function exitSearchMode() {
   searchActiveBar.style.transform = "none";
   void searchActiveBar.offsetWidth;
 
-  const finishBarReturn = () => {
+  const deltaX = homeRect.left - currentRect.left;
+  const deltaY = homeRect.top - currentRect.top;
+
+  // 搜索栏先启动回程；标题栏仅延迟少量时间便开始淡入，与搜索栏动画重叠。
+  searchActiveBar.style.transition =
+    "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+  requestAnimationFrame(() => {
+    searchActiveBar.style.transform =
+      "translate3d(" + deltaX + "px, " + deltaY + "px, 0)";
+  });
+
+  clearTimeout(searchAnimationTimer);
+  searchAnimationTimer = setTimeout(() => {
     if (!document.body.classList.contains("search-exiting")) return;
+
+    document.body.classList.remove("search-exiting");
+    document.body.classList.add("search-restoring");
+
+    searchHeaderTransitionHandler = event => {
+      if (event.target !== appHeader || event.propertyName !== "transform") return;
+      finishSearchHeaderRestore();
+    };
+    appHeader.addEventListener("transitionend", searchHeaderTransitionHandler);
+
+    clearTimeout(searchAnimationTimer);
+    searchAnimationTimer = setTimeout(finishSearchHeaderRestore, 540);
+  }, 90);
+
+  const finishBarReturn = () => {
+    if (!document.body.classList.contains("search-exiting") &&
+        !document.body.classList.contains("search-restoring")) return;
 
     if (searchBarTransitionHandler) {
       searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
@@ -2543,45 +2577,18 @@ function exitSearchMode() {
     searchActiveBar.removeAttribute("style");
     searchBox.classList.remove("search-bar-placeholder");
     searchPreview.hidden = true;
-
     document.body.style.removeProperty("--search-preview-top");
-    document.body.classList.remove("search-active");
-    document.body.classList.add("search-restoring");
-
-    // 强制提交搜索栏复位后的布局，再启动标题栏回程动画。
-    void appHeader.offsetWidth;
-    requestAnimationFrame(() => {
-      document.body.classList.remove("search-exiting");
-
-      searchHeaderTransitionHandler = event => {
-        if (event.target !== appHeader || event.propertyName !== "transform") return;
-        finishSearchHeaderRestore();
-      };
-      appHeader.addEventListener("transitionend", searchHeaderTransitionHandler);
-
-      clearTimeout(searchAnimationTimer);
-      searchAnimationTimer = setTimeout(finishSearchHeaderRestore, 540);
-    });
+    document.body.classList.remove("search-active", "search-exiting");
   };
-
-  const deltaX = homeRect.left - currentRect.left;
-  const deltaY = homeRect.top - currentRect.top;
-
-  searchActiveBar.style.transition =
-    "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
-  requestAnimationFrame(() => {
-    searchActiveBar.style.transform =
-      "translate3d(" + deltaX + "px, " + deltaY + "px, 0)";
-  });
 
   searchBarTransitionHandler = event => {
     if (event.target !== searchActiveBar || event.propertyName !== "transform") return;
     finishBarReturn();
   };
   searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
-
-  clearTimeout(searchAnimationTimer);
-  searchAnimationTimer = setTimeout(finishBarReturn, 460);
+  searchAnimationTimer = setTimeout(() => {
+    finishBarReturn();
+  }, 460);
 }
 
 searchInput.addEventListener("focus", enterSearchMode);
@@ -3317,21 +3324,44 @@ function openBackgroundSettings() {
   backgroundPanel.classList.add("is-opening");
 }
 
-// 使用不同的折叠与展开阈值，避免标题栏高度变化影响滚动位置后反复切换。
+// 标题栏采用阈值触发的沉浸切换，不跟随每一帧滚动距离缩放。
 let headerIsCompact = false;
+let lastHeaderScrollY = window.scrollY;
+let headerScrollDirection = 0;
+let headerDirectionTravel = 0;
 
 function updateHeaderScrollState() {
   if (
     document.body.classList.contains("search-active") ||
-    document.body.classList.contains("search-exiting")
-  ) return;
+    document.body.classList.contains("search-exiting") ||
+    document.body.classList.contains("search-restoring") ||
+    document.body.classList.contains("search-revealing")
+  ) {
+    lastHeaderScrollY = window.scrollY;
+    headerDirectionTravel = 0;
+    return;
+  }
 
   const currentScrollY = window.scrollY;
+  const delta = currentScrollY - lastHeaderScrollY;
+  lastHeaderScrollY = currentScrollY;
 
-  if (!headerIsCompact && currentScrollY > 64) {
+  if (Math.abs(delta) < 0.5) return;
+
+  const nextDirection = delta > 0 ? 1 : -1;
+  if (nextDirection !== headerScrollDirection) {
+    headerScrollDirection = nextDirection;
+    headerDirectionTravel = 0;
+  }
+  headerDirectionTravel += Math.abs(delta);
+
+  if (!headerIsCompact && currentScrollY > 64 &&
+      headerScrollDirection === 1 && headerDirectionTravel >= 24) {
     headerIsCompact = true;
     document.body.classList.add("header-compact");
-  } else if (headerIsCompact && currentScrollY < 12) {
+  } else if (headerIsCompact &&
+      (currentScrollY < 12 ||
+       (headerScrollDirection === -1 && headerDirectionTravel >= 40))) {
     headerIsCompact = false;
     document.body.classList.remove("header-compact");
   }
@@ -3342,6 +3372,23 @@ window.addEventListener("scroll", updateHeaderScrollState, {
 });
 
 updateHeaderScrollState();
+
+// 搜索栏始终停靠在标题栏下沿；ResizeObserver 会同步标题栏过渡期间的实际高度。
+if (appHeader && "ResizeObserver" in window) {
+  const headerResizeObserver = new ResizeObserver(() => {
+    document.documentElement.style.setProperty(
+      "--header-current-height",
+      appHeader.getBoundingClientRect().height + "px"
+    );
+  });
+  headerResizeObserver.observe(appHeader);
+}
+if (appHeader) {
+  document.documentElement.style.setProperty(
+    "--header-current-height",
+    appHeader.getBoundingClientRect().height + "px"
+  );
+}
 
 function closeBackgroundSettings() {
   if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) {
