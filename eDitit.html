@@ -313,17 +313,21 @@ button {
   <section class="panel">
     <div class="panel-title" id="formTitle">新增词条</div>
 
-    <label class="form-label" for="code">ID</label>
+    <label class="form-label" for="code">数字 ID</label>
     <input id="code" type="text"
       placeholder="例如：11" inputmode="numeric">
 
-    <label class="form-label" for="name">词条名称</label>
-    <input id="name" type="text"
-      placeholder="例如：食物">
+    <label class="form-label" for="mainMeaning">主要含义</label>
+    <textarea id="mainMeaning"
+      placeholder="填写这个 ID 最主要、最常用的含义"></textarea>
 
-    <label class="form-label" for="description">详细含义</label>
+    <label class="form-label" for="extendedMeaning">引申含义</label>
+    <textarea id="extendedMeaning"
+      placeholder="填写由主要含义延伸出的其他含义"></textarea>
+
+    <label class="form-label" for="description">详细描述</label>
     <textarea id="description"
-      placeholder="填写这个ID对应的完整含义"></textarea>
+      placeholder="填写用法、语境、补充说明等详细内容"></textarea>
 
     <div class="button-row">
       <button class="primary" onclick="saveEntry()"
@@ -611,8 +615,9 @@ function render() {
     .map((item, index) => ({...item, originalIndex:index}))
     .filter(item =>
       String(item.code).toLowerCase().includes(keyword) ||
-      item.name.toLowerCase().includes(keyword) ||
-      (item.description || "").toLowerCase().includes(keyword)
+      String(item.mainMeaning || "").toLowerCase().includes(keyword) ||
+      String(item.extendedMeaning || "").toLowerCase().includes(keyword) ||
+      String(item.description || "").toLowerCase().includes(keyword)
     );
 
   $("count").textContent =
@@ -643,11 +648,11 @@ function render() {
 
     const name = document.createElement("div");
     name.className = "entry-name";
-    name.textContent = item.name;
+    name.textContent = item.mainMeaning;
 
     const desc = document.createElement("div");
     desc.className = "entry-desc";
-    desc.textContent = item.description || "";
+    desc.textContent = item.extendedMeaning || item.description || "";
 
     info.append(name, desc);
 
@@ -676,7 +681,8 @@ function render() {
 
 function resetForm() {
   $("code").value = "";
-  $("name").value = "";
+  $("mainMeaning").value = "";
+  $("extendedMeaning").value = "";
   $("description").value = "";
   editingIndex = -1;
   $("formTitle").textContent = "新增词条";
@@ -686,7 +692,8 @@ function resetForm() {
 
 function saveEntry() {
   const code = $("code").value.trim();
-  const name = $("name").value.trim();
+  const mainMeaning = $("mainMeaning").value.trim();
+  const extendedMeaning = $("extendedMeaning").value.trim();
   const description = $("description").value.trim();
 
   if (!/^\d+$/.test(code)) {
@@ -694,8 +701,8 @@ function saveEntry() {
     return;
   }
 
-  if (!name) {
-    alert("请填写词条名称。");
+  if (!mainMeaning) {
+    alert("请填写主要含义。");
     return;
   }
 
@@ -708,7 +715,7 @@ function saveEntry() {
     return;
   }
 
-  const newEntry = { code, name, description };
+  const newEntry = { code, mainMeaning, extendedMeaning, description };
 
   if (editingIndex === -1) {
     entries.push(newEntry);
@@ -731,7 +738,8 @@ function editEntry(index) {
   const item = entries[index];
 
   $("code").value = item.code;
-  $("name").value = item.name;
+  $("mainMeaning").value = item.mainMeaning || "";
+  $("extendedMeaning").value = item.extendedMeaning || "";
   $("description").value = item.description || "";
 
   editingIndex = index;
@@ -745,7 +753,7 @@ function deleteEntry(index) {
   const item = entries[index];
 
   if (!confirm("确定删除ID " + item.code +
-    "（" + item.name + "）吗？")) {
+    "（" + item.mainMeaning + "）吗？")) {
     return;
   }
 
@@ -793,7 +801,8 @@ updateVersionInfo();
 
     entries = data.entries.map(item => ({
       code: String(item.code),
-      name: String(item.name),
+      mainMeaning: String(item.mainMeaning ?? item.name ?? ""),
+      extendedMeaning: String(item.extendedMeaning || ""),
       description: String(item.description || "")
     }));
 
@@ -926,8 +935,9 @@ function validateDictionary() {
     if (
       !item ||
       item.code === undefined ||
-      typeof item.name !== "string" ||
-      !item.name.trim()
+      !/^\d+$/.test(String(item.code)) ||
+      typeof item.mainMeaning !== "string" ||
+      !item.mainMeaning.trim()
     ) {
       throw new Error("存在无效词条，请检查后重试。");
     }
