@@ -2339,6 +2339,13 @@ let searchAnimationTimer = null;
 function enterSearchMode() {
   if (document.body.classList.contains("search-active")) return;
 
+  clearTimeout(searchAnimationTimer);
+  if (document.body.classList.contains("search-exiting")) {
+    document.body.classList.remove("search-exiting");
+    searchActiveBar.removeAttribute("style");
+    searchPreview.hidden = true;
+  }
+
   searchBarHomeRect = searchActiveBar.getBoundingClientRect();
 
   searchActiveBar.style.transition = "none";
