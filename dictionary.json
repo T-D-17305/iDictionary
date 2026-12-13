@@ -1,91 +1,84 @@
 {
-  "version": "0.1.8",
-  "updatedAt": "2026-12-08",
+  "version": "0.1.9",
+  "updatedAt": "2026-12-13",
   "entries": [
     {
       "code": "1",
-      "name": "你好；添麻烦了；道歉",
+      "mainMeaning": "示好",
+      "extendedMeaning": "你好；添麻烦了；道歉",
       "description": "表达问候、示好，表达歉意"
     },
     {
       "code": "2",
-      "name": "注意；警告；提醒",
-      "description": "表达危险，让他人集中注意"
+      "mainMeaning": "注意",
+      "extendedMeaning": "警告；提醒",
+      "description": "表达危险，或让他人集中注意"
     },
     {
       "code": "02",
-      "name": "更新",
+      "mainMeaning": "更新",
+      "extendedMeaning": "",
       "description": "重构界面底层，赋予层数代号，如果一个界面有面板，它的上一层的代号就要再加一，面板覆盖它所在的上一层，所有的弹窗都成最上层，从界面任意处向右滑动，页面边缘超过中心线一半就可以返回上一层"
     },
     {
       "code": "3",
-      "name": "喂；嘿；哎",
+      "mainMeaning": "喂",
+      "extendedMeaning": "嘿；哎",
       "description": "呼唤，寻求回应。"
     },
     {
       "code": "03",
-      "name": "更新",
+      "mainMeaning": "更新",
+      "extendedMeaning": "",
       "description": "详情独立界面，打开左上角是id，右面是最常用意，下面一行是所有用意，下半部分是详细解释和引申义，右上角是关闭，面板下面有独立按键，收藏和分享"
     },
     {
       "code": "4",
-      "name": "分享；给予；分配；赋予",
-      "description": "表达共同拥有或赠予他人"
+      "mainMeaning": "分享",
+      "extendedMeaning": "分配；共同拥有",
+      "description": "将己有的事物与他人分享，自己与他人同时且共同拥有"
     },
     {
       "code": "5",
-      "name": "告诉；启发",
+      "mainMeaning": "告诉",
+      "extendedMeaning": "讲授；启发",
       "description": "传递信息，让他人理解、明白"
     },
     {
-      "code": "05",
-      "name": "更新",
-      "description": "背景设置和关闭按钮往上一些，深色模式关闭按钮的叉改成黑色"
-    },
-    {
       "code": "6",
-      "name": "请求；需要；索取",
-      "description": "寻求帮助、物品"
-    },
-    {
-      "code": "06",
-      "name": "更新",
-      "description": "大标题和设置按钮往下移"
+      "mainMeaning": "请求",
+      "extendedMeaning": "索取；需要；申请",
+      "description": "向他人寻求帮助、物品"
     },
     {
       "code": "7",
-      "name": "感受、状态",
-      "description": "表达自身的感受、状态，对事物感到…."
+      "mainMeaning": "感受",
+      "extendedMeaning": "感觉；看法；状态",
+      "description": "表达自身的感受、看法、状态，对事物感到…."
     },
     {
       "code": "8",
-      "name": "是；对；正确；可以",
-      "description": "表达同意、的确、确实、可行"
-    },
-    {
-      "code": "08",
-      "name": "更新",
-      "description": "搜索框右侧加一个叉号，清空输入内容，搜索框内id前后加空格，确认恢复改成红色，界面模糊滑块无效"
+      "mainMeaning": "是",
+      "extendedMeaning": "对；正确；可以",
+      "description": "表达同意、的确、确实、可行、肯定"
     },
     {
       "code": "9",
-      "name": "不是；不对；错误；不可以",
-      "description": "表达拒绝、不同意、不行"
-    },
-    {
-      "code": "010",
-      "name": "更新",
-      "description": "给editit 加深色模式"
+      "mainMeaning": "不是",
+      "extendedMeaning": "不对；错误；不可以",
+      "description": "表达拒绝、不同意、不行、否定"
     },
     {
       "code": "11",
-      "name": "食物；….餐；….饭",
-      "description": "表达可以吃的、吸收的东西，前面加上早、中、晚可以表示早餐、午餐、早餐"
+      "mainMeaning": "食物",
+      "extendedMeaning": "….餐；….饭",
+      "description": "表达可以吃的东西，前面加上早、中、晚可以表示早餐、午餐、早餐"
     },
     {
       "code": "12",
-      "name": "水；喝水",
-      "description": "水源、可以喝的水，前面加有限的表达井水、水坑，前面加细的表达小溪，前面加小的表达河流，前面加中等的表达江流，前面加运动的表达瀑布，前面加大的表达湖泊，前面加无限的表达海洋"
+      "mainMeaning": "水",
+      "extendedMeaning": "喝水",
+      "description": "水源、可以喝的水。前面加有限的表达井水、水坑；加细的表达小溪；加小的表达河流，加中等的表达江流，加运动的表达瀑布，加大的表达湖泊，加无限的表达海洋"
     }
   ]
 }
