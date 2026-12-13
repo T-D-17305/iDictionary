@@ -2510,13 +2510,20 @@ function finishSearchHeaderRestore() {
   clearTimeout(searchRevealTimer);
   searchRevealTimer = setTimeout(() => {
     document.body.classList.remove("search-revealing");
+
+    // 恢复阶段如果用户再次点了搜索框，待界面完全复位后重新进入专注模式。
+    if (document.activeElement === searchInput) {
+      enterSearchMode();
+    }
   }, 420);
 }
 
 function exitSearchMode() {
   if (
     !document.body.classList.contains("search-active") ||
-    document.body.classList.contains("search-exiting")
+    document.body.classList.contains("search-exiting") ||
+    document.body.classList.contains("search-restoring") ||
+    document.body.classList.contains("search-revealing")
   ) return;
 
   closeDetail();
@@ -2591,7 +2598,7 @@ function exitSearchMode() {
     searchBox.classList.remove("search-bar-placeholder");
     searchPreview.hidden = true;
     document.body.style.removeProperty("--search-preview-top");
-    document.body.classList.remove("search-active", "search-exiting");
+    // search-active 保留到标题栏恢复完成，避免提前切回普通词条卡片。
   };
 
   searchBarTransitionHandler = event => {
