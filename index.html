@@ -718,23 +718,25 @@ body.dark-mode input {
 .search-preview[hidden] { display: none; }
 
 .search-preview-row {
-  display: grid;
-  grid-template-columns: minmax(42px, auto) minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(10px, 2.5vw, 20px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 7px;
+  row-gap: 2px;
   width: 100%;
-  padding: 15px 0;
+  padding: 8px 0;
   border-bottom: 1px solid rgba(128,128,128,0.24);
-  color: var(--text);
+  color: var(--secondary);
   text-align: left;
   cursor: pointer;
 }
 
 .search-preview-row:last-child { border-bottom: 0; }
-.search-preview-code { color: var(--blue); font-weight: 700; overflow-wrap: anywhere; }
-.search-preview-main, .search-preview-extended { min-width: 0; line-height: 1.55; overflow-wrap: anywhere; }
-.search-preview-extended { color: var(--secondary); font-size: 0.92em; }
-.search-preview-empty { padding: 24px 0; color: var(--secondary); text-align: left; }
+.search-preview-field { min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.search-preview-separator { color: var(--secondary); opacity: 0.75; }
+.search-preview-muted { color: var(--secondary); }
+.search-preview-match { color: var(--text); }
+.search-preview-empty { padding: 12px 0; color: var(--secondary); text-align: left; }
 
 body.search-active header {
   opacity: 0;
@@ -776,14 +778,14 @@ body.search-active #searchPreview,
 body.search-exiting #searchPreview {
   position: fixed;
   z-index: 1100;
-  top: calc(env(safe-area-inset-top) + 74px);
+  top: var(--search-preview-top, calc(env(safe-area-inset-top) + 74px));
   right: 0;
   bottom: 0;
   left: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 4px clamp(18px,4vw,32px) calc(20px + env(safe-area-inset-bottom));
+  padding: 2px clamp(18px,4vw,32px) calc(20px + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 body.search-active #searchPreview { opacity: 1; transform: translateY(0); pointer-events: auto; }
@@ -2061,8 +2063,30 @@ function render(items) {
   });
 }
 
-function renderSearchPreview(items) {
+function renderSearchPreview(items, keyword = "") {
   searchPreview.replaceChildren();
+  if (!keyword.trim()) return;
+
+  const matchedHan = new Set(
+    Array.from(keyword).filter(char => /\p{Script=Han}/u.test(char))
+  );
+  const isChineseSearch = matchedHan.size > 0;
+
+  function makeField(value) {
+    const field = document.createElement("span");
+    field.className = "search-preview-field";
+
+    for (const char of Array.from(String(value ?? ""))) {
+      const part = document.createElement("span");
+      part.className =
+        isChineseSearch && matchedHan.has(char)
+          ? "search-preview-match"
+          : "search-preview-muted";
+      part.textContent = char;
+      field.appendChild(part);
+    }
+    return field;
+  }
 
   if (items.length === 0) {
     const empty = document.createElement("div");
@@ -2078,19 +2102,17 @@ function renderSearchPreview(items) {
     row.tabIndex = 0;
     row.setAttribute("role", "button");
 
-    const code = document.createElement("div");
-    code.className = "search-preview-code";
-    code.textContent = item.code;
+    const code = makeField(item.code);
+    const separatorOne = document.createElement("span");
+    separatorOne.className = "search-preview-separator";
+    separatorOne.textContent = "｜";
+    const main = makeField(item.mainMeaning);
+    const separatorTwo = document.createElement("span");
+    separatorTwo.className = "search-preview-separator";
+    separatorTwo.textContent = "｜";
+    const extended = makeField(item.extendedMeaning || "—");
 
-    const main = document.createElement("div");
-    main.className = "search-preview-main";
-    main.textContent = item.mainMeaning;
-
-    const extended = document.createElement("div");
-    extended.className = "search-preview-extended";
-    extended.textContent = item.extendedMeaning || "—";
-
-    row.append(code, main, extended);
+    row.append(code, separatorOne, main, separatorTwo, extended);
     row.addEventListener("click", () => showDetail(item));
     row.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
@@ -2154,7 +2176,7 @@ function searchDictionary() {
 
   if (!keyword) {
     if (document.body.classList.contains("search-active")) {
-      renderSearchPreview(dictionary);
+      renderSearchPreview([], "");
       return;
     }
 
@@ -2171,7 +2193,7 @@ function searchDictionary() {
   );
 
   if (document.body.classList.contains("search-active")) {
-    renderSearchPreview(matched);
+    renderSearchPreview(matched, searchInput.value.trim());
     return;
   }
 
@@ -2335,6 +2357,7 @@ const searchActiveBar = document.getElementById("searchActiveBar");
 const searchPreview = document.getElementById("searchPreview");
 let searchBarHomeRect = null;
 let searchAnimationTimer = null;
+let searchViewportHeight = 0;
 
 function enterSearchMode() {
   if (document.body.classList.contains("search-active")) return;
@@ -2362,6 +2385,14 @@ function enterSearchMode() {
   searchDictionary();
 
   const targetRect = searchActiveBar.getBoundingClientRect();
+  document.body.style.setProperty(
+    "--search-preview-top",
+    (targetRect.bottom + 2) + "px"
+  );
+  searchViewportHeight = window.visualViewport
+    ? window.visualViewport.height
+    : window.innerHeight;
+
   searchActiveBar.style.transform =
     "translateY(" + (searchBarHomeRect.top - targetRect.top) + "px)";
   void searchActiveBar.offsetWidth;
@@ -2406,7 +2437,9 @@ function exitSearchMode() {
     searchActiveBar.removeAttribute("style");
     document.body.classList.remove("search-exiting");
     document.body.style.removeProperty("--search-home-top");
+    document.body.style.removeProperty("--search-preview-top");
     searchBarHomeRect = null;
+    searchViewportHeight = 0;
   }, 320);
 }
 
@@ -2435,6 +2468,26 @@ document.addEventListener("pointerdown", event => {
     exitSearchMode();
   }
 }, true);
+
+function handleSearchViewportResize() {
+  if (!document.body.classList.contains("search-active")) return;
+  if (searchInput.value.trim()) return;
+
+  const currentHeight = window.visualViewport
+    ? window.visualViewport.height
+    : window.innerHeight;
+
+  if (searchViewportHeight &&
+      currentHeight >= searchViewportHeight - 80) {
+    exitSearchMode();
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", handleSearchViewportResize);
+} else {
+  window.addEventListener("resize", handleSearchViewportResize);
+}
 
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" &&
