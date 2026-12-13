@@ -2400,6 +2400,24 @@ const searchActiveBar = document.getElementById("searchActiveBar");
 const searchPreview = document.getElementById("searchPreview");
 const searchBox = document.querySelector(".search-box");
 const appHeader = document.querySelector("header");
+
+// 搜索栏始终停靠在标题栏下沿；ResizeObserver 会同步标题栏过渡期间的实际高度。
+if (appHeader && "ResizeObserver" in window) {
+  const headerResizeObserver = new ResizeObserver(() => {
+    document.documentElement.style.setProperty(
+      "--header-current-height",
+      appHeader.getBoundingClientRect().height + "px"
+    );
+  });
+  headerResizeObserver.observe(appHeader);
+}
+if (appHeader) {
+  document.documentElement.style.setProperty(
+    "--header-current-height",
+    appHeader.getBoundingClientRect().height + "px"
+  );
+}
+
 let searchAnimationTimer = null;
 let searchViewportHeight = 0;
 let searchKeyboardWasOpen = false;
@@ -3373,22 +3391,7 @@ window.addEventListener("scroll", updateHeaderScrollState, {
 
 updateHeaderScrollState();
 
-// 搜索栏始终停靠在标题栏下沿；ResizeObserver 会同步标题栏过渡期间的实际高度。
-if (appHeader && "ResizeObserver" in window) {
-  const headerResizeObserver = new ResizeObserver(() => {
-    document.documentElement.style.setProperty(
-      "--header-current-height",
-      appHeader.getBoundingClientRect().height + "px"
-    );
-  });
-  headerResizeObserver.observe(appHeader);
-}
-if (appHeader) {
-  document.documentElement.style.setProperty(
-    "--header-current-height",
-    appHeader.getBoundingClientRect().height + "px"
-  );
-}
+
 
 function closeBackgroundSettings() {
   if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) {
