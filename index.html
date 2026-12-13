@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 
 <title>iDictionary</title>
 
@@ -2840,13 +2841,26 @@ document.getElementById("closeBackgroundSettings")
   .addEventListener("click", closeBackgroundSettings);
 
 const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const statusBarStyleMeta = document.querySelector(
+  'meta[name="apple-mobile-web-app-status-bar-style"]'
+);
 
 function updateThemeColor() {
-  if (!themeColorMeta) return;
-  themeColorMeta.setAttribute(
-    "content",
-    document.body.classList.contains("dark-mode") ? "#000000" : "#ffffff"
-  );
+  const isDarkMode = document.body.classList.contains("dark-mode");
+
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute(
+      "content",
+      isDarkMode ? "#000000" : "#ffffff"
+    );
+  }
+
+  if (statusBarStyleMeta) {
+    statusBarStyleMeta.setAttribute(
+      "content",
+      isDarkMode ? "black" : "default"
+    );
+  }
 }
 
 const savedColorMode = localStorage.getItem("colorMode");
@@ -2909,6 +2923,7 @@ document.getElementById("confirmResetBackground").addEventListener("click", () =
   });
 
   document.body.classList.remove("dark-mode");
+  updateThemeColor();
 
   const transaction = backgroundDBRequest.result
     .transaction("background", "readwrite");
