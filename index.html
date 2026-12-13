@@ -2500,7 +2500,7 @@ function finishSearchHeaderRestore() {
   if (!document.body.classList.contains("search-restoring")) return;
 
   clearTimeout(searchHeaderRestoreTimer);
-  document.body.classList.remove("search-restoring");
+  document.body.classList.remove("search-restoring", "search-active");
   document.body.classList.add("search-revealing");
   searchViewportHeight = 0;
   searchKeyboardWasOpen = false;
