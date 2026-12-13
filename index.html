@@ -680,6 +680,79 @@ body.dark-mode input {
   -webkit-tap-highlight-color: transparent;
 }
 
+.search-active-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.search-cancel-button {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: #007aff;
+  font: inherit;
+  font-size: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 220ms ease, width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.search-active header {
+  transform: translateY(-110%);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+body:not(.search-active) header {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.search-active .search-box {
+  min-height: 42px;
+}
+
+body.search-active .search-active-bar {
+  position: fixed;
+  z-index: 1200;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 16px;
+  width: calc(100% - 32px);
+  transition:
+    top 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.search-active .search-input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+body.search-active .search-cancel-button {
+  width: 42px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.search-active header,
+  body:not(.search-active) header,
+  body.search-active .search-active-bar,
+  .search-cancel-button {
+    transition-duration: 1ms;
+  }
+}
+
+
+
 /* 搜索框描边由统一的 SVG 边线控制 */
 .search-input-wrap::before {
   content: none;
@@ -1757,6 +1830,7 @@ body.dark-mode[data-background-url] .empty {
 <main>
   <div class="search-box">
     
+<div class="search-active-bar" id="searchActiveBar">
 <div class="search-input-wrap">
   <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="10.8" cy="10.8" r="6.8"
@@ -1803,6 +1877,8 @@ body.dark-mode[data-background-url] .empty {
   </svg>
 </button>
 
+</div>
+<button type="button" class="search-cancel-button" id="searchCancelButton">取消</button>
 </div>
 
 </div>
@@ -2127,6 +2203,72 @@ document.getElementById("closeUpdateModal")
 const searchClearButton =
   document.getElementById("searchClearButton");
 
+const searchActiveBar = document.getElementById("searchActiveBar");
+const searchCancelButton = document.getElementById("searchCancelButton");
+let searchBarHomeRect = null;
+let searchAnimationTimer = null;
+
+function enterSearchMode() {
+  if (document.body.classList.contains("search-active")) return;
+
+  searchBarHomeRect = searchActiveBar.getBoundingClientRect();
+  const rect = searchBarHomeRect;
+
+  searchActiveBar.style.position = "fixed";
+  searchActiveBar.style.top = rect.top + "px";
+  searchActiveBar.style.left = rect.left + "px";
+  searchActiveBar.style.width = rect.width + "px";
+  searchActiveBar.style.zIndex = "1200";
+
+  document.body.classList.add("search-active");
+  void searchActiveBar.offsetWidth;
+
+  requestAnimationFrame(() => {
+    searchActiveBar.style.top = "";
+    searchActiveBar.style.left = "";
+    searchActiveBar.style.width = "";
+  });
+
+  clearTimeout(searchAnimationTimer);
+  searchAnimationTimer = setTimeout(() => {
+    searchActiveBar.style.position = "";
+    searchActiveBar.style.top = "";
+    searchActiveBar.style.left = "";
+    searchActiveBar.style.width = "";
+    searchActiveBar.style.zIndex = "";
+  }, 390);
+}
+
+function exitSearchMode() {
+  if (!document.body.classList.contains("search-active")) return;
+
+  clearTimeout(searchAnimationTimer);
+  const rect = searchBarHomeRect;
+  if (rect) {
+    searchActiveBar.style.position = "fixed";
+    searchActiveBar.style.top = getComputedStyle(searchActiveBar).top;
+    searchActiveBar.style.left = getComputedStyle(searchActiveBar).left;
+    searchActiveBar.style.width = getComputedStyle(searchActiveBar).width;
+    void searchActiveBar.offsetWidth;
+
+    document.body.classList.remove("search-active");
+    requestAnimationFrame(() => {
+      searchActiveBar.style.top = rect.top + "px";
+      searchActiveBar.style.left = rect.left + "px";
+      searchActiveBar.style.width = rect.width + "px";
+    });
+  } else {
+    document.body.classList.remove("search-active");
+  }
+
+  searchInput.blur();
+  searchAnimationTimer = setTimeout(() => {
+    searchActiveBar.removeAttribute("style");
+  }, 390);
+}
+
+searchInput.addEventListener("focus", enterSearchMode);
+
 searchInput.addEventListener("input", () => {
   searchDictionary();
   searchClearButton.hidden = !searchInput.value;
@@ -2138,6 +2280,15 @@ searchClearButton.addEventListener("click", () => {
     bubbles: true
   }));
   searchInput.focus();
+});
+
+searchCancelButton.addEventListener("click", () => {
+  searchInput.value = "";
+  searchInput.dispatchEvent(new Event("input", {
+    bubbles: true
+  }));
+  searchClearButton.hidden = true;
+  exitSearchMode();
 });
 
 
