@@ -2557,6 +2557,11 @@ function exitSearchMode() {
   searchClearButton.hidden = true;
   searchPreview.replaceChildren();
 
+  if (searchBarTransitionHandler) {
+    searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+    searchBarTransitionHandler = null;
+  }
+
   const currentRect = searchActiveBar.getBoundingClientRect();
   const homeRect = searchBox.getBoundingClientRect();
 
@@ -2605,11 +2610,7 @@ function exitSearchMode() {
       searchBarTransitionHandler = null;
     }
 
-    if (searchBarTransitionHandler) {
-      searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
-      searchBarTransitionHandler = null;
-    }
-
+    clearTimeout(searchBarReturnTimer);
     searchActiveBar.removeAttribute("style");
     searchBox.classList.remove("search-bar-placeholder");
     searchPreview.hidden = true;
