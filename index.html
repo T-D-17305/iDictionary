@@ -776,7 +776,7 @@ body.search-active #searchPreview,
 body.search-exiting #searchPreview {
   position: fixed;
   z-index: 1100;
-  top: var(--search-preview-top, calc(env(safe-area-inset-top) + 76px));
+  top: calc(env(safe-area-inset-top) + 74px);
   right: 0;
   bottom: 0;
   left: 0;
@@ -795,7 +795,7 @@ body.search-active footer { opacity: 0; pointer-events: none; }
 body.search-active .detail {
   position: fixed;
   z-index: 1300;
-  top: var(--search-preview-top, calc(env(safe-area-inset-top) + 76px));
+  top: calc(env(safe-area-inset-top) + 74px);
   right: 0;
   bottom: 0;
   left: 0;
@@ -2348,11 +2348,10 @@ function enterSearchMode() {
   searchActiveBar.style.zIndex = "1200";
 
   searchPreview.hidden = false;
+  void searchPreview.offsetWidth;
+
   document.body.classList.add("search-active");
   searchDictionary();
-
-  const barRect = searchActiveBar.getBoundingClientRect();
-  document.body.style.setProperty("--search-preview-top", (barRect.bottom + 14) + "px");
 
   void searchActiveBar.offsetWidth;
   requestAnimationFrame(() => {
@@ -2394,7 +2393,6 @@ function exitSearchMode() {
     searchPreview.hidden = true;
     searchActiveBar.removeAttribute("style");
     document.body.classList.remove("search-exiting");
-    document.body.style.removeProperty("--search-preview-top");
     document.body.style.removeProperty("--search-home-top");
     searchBarHomeRect = null;
   }, 320);
