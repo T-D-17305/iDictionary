@@ -96,7 +96,7 @@ header {
   border: 0;
   border-radius: 0;
   will-change: transform;
-  transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 header::before {
@@ -766,18 +766,24 @@ body.search-exiting .search-box.search-bar-placeholder {
 body.search-active #resultTitle,
 body.search-active #results,
 body.search-exiting #resultTitle,
-body.search-exiting #results,
-body.search-restoring #resultTitle,
-body.search-restoring #results {
+body.search-exiting #results {
   opacity: 0;
   transform: translate3d(0, 26px, 0);
   pointer-events: none;
+}
+body.search-restoring #resultTitle,
+body.search-restoring #results {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition-delay: 180ms;
 }
 body.search-revealing #resultTitle,
 body.search-revealing #results {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   pointer-events: auto;
+  transition-delay: 0ms;
 }
 
 /* 预览固定在顶部搜索栏下方，不再参与 header 的位移计算。 */
@@ -811,11 +817,25 @@ body.search-exiting #searchPreview {
 body.search-active .status,
 body.search-active footer,
 body.search-exiting .status,
-body.search-exiting footer,
-body.search-restoring .status,
-body.search-restoring footer {
+body.search-exiting footer {
   opacity: 0;
   pointer-events: none;
+}
+.status,
+footer {
+  transition: opacity 300ms ease;
+}
+body.search-restoring .status,
+body.search-restoring footer {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 180ms;
+}
+body.search-revealing .status,
+body.search-revealing footer {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0ms;
 }
 
 body.search-active .detail {
@@ -2530,9 +2550,9 @@ function exitSearchMode() {
   const deltaX = homeRect.left - currentRect.left;
   const deltaY = homeRect.top - currentRect.top;
 
-  // 搜索栏先启动回程；标题栏仅延迟少量时间便开始淡入，与搜索栏动画重叠。
+  // 搜索栏先启动回程；标题栏使用与进入搜索相同的 560ms 移动时长。
   searchActiveBar.style.transition =
-    "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+    "transform 380ms cubic-bezier(0.22, 1, 0.36, 1)";
   requestAnimationFrame(() => {
     searchActiveBar.style.transform =
       "translate3d(" + deltaX + "px, " + deltaY + "px, 0)";
@@ -2553,7 +2573,7 @@ function exitSearchMode() {
 
     clearTimeout(searchAnimationTimer);
     searchAnimationTimer = setTimeout(finishSearchHeaderRestore, 540);
-  }, 90);
+  }, 60);
 
   const finishBarReturn = () => {
     if (!document.body.classList.contains("search-exiting") &&
