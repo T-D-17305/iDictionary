@@ -136,8 +136,11 @@ header::before {
   white-space: nowrap;
   font-size: 27px;
   translate: 0 -50%;
-  transform: translate3d(var(--header-title-shift, 0px), 0, 0)
-    scale(calc(1 - 0.333 * var(--header-progress, 0)));
+  transform: translate3d(
+      calc(var(--header-title-shift, 0px) * var(--header-progress, 0)),
+      0,
+      0
+    ) scale(calc(1 - 0.333 * var(--header-progress, 0)));
   transform-origin: center center;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -192,7 +195,7 @@ main {
 .search-box {
   position: sticky;
   top: var(--header-current-height, 100px);
-  z-index: 901;
+  z-index: 899;
   width: 100%;
   min-height: 42px;
   box-sizing: border-box;
@@ -3338,7 +3341,6 @@ function syncHeaderImmersionLayout() {
     const headerStyle = getComputedStyle(appHeader);
     const titleStartX =
       appHeader.getBoundingClientRect().left +
-      parseFloat(headerStyle.paddingLeft || 0) +
       22 +
       titleWidth / 2;
     const titleShift = window.innerWidth / 2 - titleStartX;
