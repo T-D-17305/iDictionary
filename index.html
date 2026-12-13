@@ -2839,6 +2839,16 @@ document.getElementById("openBackgroundSettings")
 document.getElementById("closeBackgroundSettings")
   .addEventListener("click", closeBackgroundSettings);
 
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+function updateThemeColor() {
+  if (!themeColorMeta) return;
+  themeColorMeta.setAttribute(
+    "content",
+    document.body.classList.contains("dark-mode") ? "#000000" : "#ffffff"
+  );
+}
+
 const savedColorMode = localStorage.getItem("colorMode");
 
 if (savedColorMode === "dark") {
@@ -2846,17 +2856,20 @@ if (savedColorMode === "dark") {
 } else {
   document.body.classList.remove("dark-mode");
 }
+updateThemeColor();
 
 document.getElementById("lightBackground")
   .addEventListener("click", () => {
     document.body.classList.remove("dark-mode");
     localStorage.setItem("colorMode", "light");
+    updateThemeColor();
   });
 
 document.getElementById("darkBackground")
   .addEventListener("click", () => {
     document.body.classList.add("dark-mode");
     localStorage.setItem("colorMode", "dark");
+    updateThemeColor();
   });
 
 
