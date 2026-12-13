@@ -2079,7 +2079,7 @@ function renderSearchPreview(items, keyword = "") {
     for (const char of Array.from(String(value ?? ""))) {
       const part = document.createElement("span");
       part.className =
-        isChineseSearch && matchedHan.has(char)
+        isChineseSearch && /\p{Script=Han}/u.test(char)
           ? "search-preview-match"
           : "search-preview-muted";
       part.textContent = char;
@@ -2492,7 +2492,8 @@ if (window.visualViewport) {
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" &&
       document.body.classList.contains("search-active")) {
-    exitSearchMode();
+    searchInput.blur();
+    handleSearchViewportResize();
   }
 });
 
