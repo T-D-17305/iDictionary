@@ -1,18 +1,18 @@
 {
-  "version": "0.1.9",
-  "updatedAt": "2026-12-13",
+  "version": "0.1.10",
+  "updatedAt": "2026-12-22",
   "entries": [
     {
       "code": "1",
       "mainMeaning": "示好",
       "extendedMeaning": "你好；添麻烦了；道歉",
-      "description": "表达问候、示好，表达歉意"
+      "description": "表达问候、示好、歉意。"
     },
     {
       "code": "2",
       "mainMeaning": "注意",
       "extendedMeaning": "警告；提醒",
-      "description": "表达危险，或让他人集中注意"
+      "description": "表达危险，让他人集中注意。"
     },
     {
       "code": "02",
@@ -24,7 +24,7 @@
       "code": "3",
       "mainMeaning": "喂",
       "extendedMeaning": "嘿；哎",
-      "description": "呼唤，寻求回应。"
+      "description": "呼唤，寻求回应。语气词。"
     },
     {
       "code": "03",
@@ -36,19 +36,19 @@
       "code": "4",
       "mainMeaning": "分享",
       "extendedMeaning": "分配；共同拥有",
-      "description": "将己有的事物与他人分享，自己与他人同时且共同拥有"
+      "description": "将己有的事物与他人分享，自己与他人同时且共同拥有。"
     },
     {
       "code": "5",
       "mainMeaning": "告诉",
       "extendedMeaning": "讲授；启发",
-      "description": "传递信息，让他人理解、明白"
+      "description": "传递信息，让他人理解、明白。"
     },
     {
       "code": "6",
       "mainMeaning": "请求",
       "extendedMeaning": "索取；需要；申请",
-      "description": "向他人寻求帮助、物品"
+      "description": "向他人寻求帮助、物品。"
     },
     {
       "code": "7",
@@ -60,25 +60,97 @@
       "code": "8",
       "mainMeaning": "是",
       "extendedMeaning": "对；正确；可以",
-      "description": "表达同意、的确、确实、可行、肯定"
+      "description": "表达同意、的确、确实、可行、肯定。"
     },
     {
       "code": "9",
       "mainMeaning": "不是",
       "extendedMeaning": "不对；错误；不可以",
-      "description": "表达拒绝、不同意、不行、否定"
+      "description": "表达拒绝、不同意、不行、否定。"
     },
     {
       "code": "11",
       "mainMeaning": "食物",
       "extendedMeaning": "….餐；….饭",
-      "description": "表达可以吃的东西，前面加上早、中、晚可以表示早餐、午餐、早餐"
+      "description": "表达可以吃的东西。前面加上早、中、晚可以表示早餐、午餐、早餐。"
     },
     {
       "code": "12",
       "mainMeaning": "水",
       "extendedMeaning": "喝水",
-      "description": "水源、可以喝的水。前面加有限的表达井水、水坑；加细的表达小溪；加小的表达河流，加中等的表达江流，加运动的表达瀑布，加大的表达湖泊，加无限的表达海洋"
+      "description": "水源、可以喝的水。前面加有限的表达井水、水坑；加细的表达小溪；加小的表达河流，加中等的表达江流，加运动的表达瀑布，加大的表达湖泊，加无限的表达海洋。"
+    },
+    {
+      "code": "13",
+      "mainMeaning": "跟随",
+      "extendedMeaning": "然后；随着….；下一步；接下来",
+      "description": "跟着….指引、带领等。表达递进。表达在某个事物之后，随着时间等发展的动作情景。表达接下来的、随后的。"
+    },
+    {
+      "code": "14",
+      "mainMeaning": "给予",
+      "extendedMeaning": "赠送；发送；提交",
+      "description": "将己有的事物全权上交给某人，自己不再拥有。"
+    },
+    {
+      "code": "15",
+      "mainMeaning": "家",
+      "extendedMeaning": "起点；宅家；窝",
+      "description": "居住的地方。事物的起源，想法的出发点。"
+    },
+    {
+      "code": "16",
+      "mainMeaning": "捕猎",
+      "extendedMeaning": "觅食；买菜",
+      "description": "原指打猎、狩猎。现多指找食物吃，或是去市场买菜。"
+    },
+    {
+      "code": "17",
+      "mainMeaning": "进攻",
+      "extendedMeaning": "冲锋；进步",
+      "description": "发起进攻，冲锋的命令。表达发展向好的方向进步，呈现新形态。"
+    },
+    {
+      "code": "18",
+      "mainMeaning": "撤退",
+      "extendedMeaning": "退步；萎缩",
+      "description": "发起撤退、逃跑的命令。表达发展退步，回到原来的状态。"
+    },
+    {
+      "code": "19",
+      "mainMeaning": "使用",
+      "extendedMeaning": "利用；借助；就着….",
+      "description": "使用或是搭配着事物以达到目的。"
+    },
+    {
+      "code": "23",
+      "mainMeaning": "返回",
+      "extendedMeaning": "刚才；之前；上一步",
+      "description": "回到刚才、此前的状态，上一个步骤。表达在事物之前。"
+    },
+    {
+      "code": "26",
+      "mainMeaning": "损坏",
+      "extendedMeaning": "受伤；疼痛；裂缝",
+      "description": "放在事物前面或两个事物中间，表达损坏后者。"
+    },
+    {
+      "code": "27",
+      "mainMeaning": "杀害",
+      "extendedMeaning": "消灭；删除；清除",
+      "description": "放在事物前面或两个事物中间，表达消灭后者。"
+    },
+    {
+      "code": "28",
+      "mainMeaning": "修理",
+      "extendedMeaning": "治疗；愈合；填充；巩固",
+      "description": "让已经受损的事物恢复原状，让既有的事物加固，达到更好的效果"
+    },
+    {
+      "code": "29",
+      "mainMeaning": "死亡",
+      "extendedMeaning": "终结；逝去",
+      "description": "表达事物的终结，时间等流逝的状态。"
     }
   ]
 }
