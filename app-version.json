@@ -1,12 +1,7 @@
 {
-  "version": "0.7",
-  "updatedAt": "2026-12-13",
+  "version": "0.8",
+  "updatedAt": "2026-12-30",
   "changelog": [
-    "eDitit新增发布客户端更新功能，并可降级更新客户端",
-    "优化eDitit的UI体验，独立词典编辑面板",
-    "eDitit新增深色模式",
-    "优化了iDictionary的UI体验，并统一采用Liquid Glass设计语言",
-    "优化词条的划分，让搜索和浏览更直观",
-    "修复此前版本已知的遗留问题"
+    "0"
   ]
 }
