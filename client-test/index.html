@@ -484,7 +484,7 @@ footer {
 }
 
 .background-settings.is-closing::before {
-  animation: backgroundSettingsOverlayOut 300ms ease-in both;
+  animation: backgroundSettingsOverlayOut 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 .background-settings.is-opening .background-settings-content,
@@ -525,6 +525,7 @@ footer {
 
 .background-settings-content {
   position: relative;
+  transform-origin: var(--panel-transform-origin-x, 100%) var(--panel-transform-origin-y, 0px);
   z-index: 1;
   width: 100%;
   max-width: clamp(380px, 42vw, 440px);
@@ -632,6 +633,11 @@ body.dark-mode input {
   align-items: center;
   width: 100%;
   will-change: transform;
+}
+
+/* 搜索栏完成聚焦位移动画前隐藏插入光标，且暂不接收文本输入。 */
+body.search-focus-transitioning #searchInput {
+  caret-color: transparent !important;
 }
 
 .search-preview {
@@ -2166,6 +2172,7 @@ let searchKeyboardWasOpen = false;
 let searchBarTransitionHandler = null;
 let searchHeaderTransitionHandler = null;
 let searchFocusAfterEntry = false;
+let searchFocusUnlockTimer = null;
 let searchBarReturnFinalize = null;
 
 function getSearchSafeTop() {
@@ -2191,6 +2198,7 @@ function enterSearchMode() {
   if (body.classList.contains("search-active") && !isSearchTransitioning) return;
 
   clearTimeout(searchEntryTimer);
+  clearTimeout(searchFocusUnlockTimer);
   clearTimeout(searchExitTimer);
   clearTimeout(searchHeaderRestoreTimer);
   clearTimeout(searchBarReturnTimer);
@@ -2209,6 +2217,7 @@ function enterSearchMode() {
     "search-restoring",
     "search-revealing"
   );
+  body.classList.add("search-focus-transitioning");
   searchBox.classList.add("search-bar-placeholder");
 
   const homeRect = searchActiveBar.getBoundingClientRect();
@@ -2261,8 +2270,17 @@ function enterSearchMode() {
       searchActiveBar.style.top = targetTop + "px";
       searchActiveBar.style.transform = "none";
 
+      clearTimeout(searchFocusUnlockTimer);
+      body.classList.remove("search-focus-transitioning");
     };
     searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
+
+    // transitionend 在视口变化时可能不触发，保留兜底解锁。
+    clearTimeout(searchFocusUnlockTimer);
+    searchFocusUnlockTimer = setTimeout(() => {
+      body.classList.remove("search-focus-transitioning");
+      searchFocusUnlockTimer = null;
+    }, 560);
   }, 110);
 }
 
@@ -2311,6 +2329,9 @@ function exitSearchMode() {
   searchInput.blur();
 
   clearTimeout(searchEntryTimer);
+  clearTimeout(searchFocusUnlockTimer);
+  searchFocusUnlockTimer = null;
+  document.body.classList.remove("search-focus-transitioning");
   clearTimeout(searchExitTimer);
   clearTimeout(searchHeaderRestoreTimer);
   clearTimeout(searchBarReturnTimer);
@@ -2454,6 +2475,12 @@ searchInput.addEventListener("pointerdown", event => {
 }, { passive: false });
 
 searchInput.addEventListener("focus", enterSearchMode);
+
+searchInput.addEventListener("beforeinput", event => {
+  if (document.body.classList.contains("search-focus-transitioning")) {
+    event.preventDefault();
+  }
+});
 
 searchInput.addEventListener("input", () => {
   searchDictionary();
@@ -3197,12 +3224,19 @@ function openBackgroundSettings() {
   panelCurrentY = 0;
   panelBlankSwipe = null;
 
-  // 在同一帧内先解除 hidden 并设置屏幕外起点，避免浏览器先绘制终点位置。
+  // 以设置按钮为缩放原点，模拟账户面板从触发按钮展开的连续感。
   backgroundPanel.hidden = false;
+  const buttonRect = openBackgroundSettingsButton.getBoundingClientRect();
+  const panelRect = backgroundPanelContent.getBoundingClientRect();
+  backgroundPanelContent.style.transformOrigin =
+    (buttonRect.left + buttonRect.width / 2 - panelRect.left) + "px " +
+    (buttonRect.top + buttonRect.height / 2 - panelRect.top) + "px";
+
   const startY = getBackgroundPanelExitDistance();
   panelCurrentY = startY;
   backgroundPanelContent.style.transition = "none";
-  backgroundPanelContent.style.transform = "translate3d(0, " + startY + "px, 0)";
+  backgroundPanelContent.style.transform =
+    "translate3d(0, " + startY + "px, 0) scale(0.92)";
   backgroundPanel.classList.add("is-opening");
   updatePageScrollLock();
 
@@ -3210,7 +3244,7 @@ function openBackgroundSettings() {
   void backgroundPanelContent.offsetHeight;
   requestAnimationFrame(() => {
     if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) return;
-    animateBackgroundPanelTo(0, 460);
+    animateBackgroundPanelTo(0, 480, 1);
   });
 }
 
@@ -3222,18 +3256,23 @@ function getBackgroundPanelExitDistance() {
 let backgroundPanelMotionFrame = 0;
 let panelCurrentY = 0;
 
-function animateBackgroundPanelTo(targetY, duration) {
+function animateBackgroundPanelTo(targetY, duration, targetScale = 1) {
   cancelAnimationFrame(backgroundPanelMotionFrame);
   backgroundPanelMotionFrame = 0;
 
-  // 仅动画 transform，交由浏览器合成线程处理，避免逐帧 JS 更新样式。
+  const isClosing = targetY > 0;
+  const easing = isClosing
+    ? "cubic-bezier(0.32, 0.72, 0, 1)"
+    : "cubic-bezier(0.16, 1, 0.3, 1)";
+
+  // 只改变合成层 transform；关闭采用更长的收束曲线，并向触发按钮方向缩回。
   backgroundPanelContent.style.transition =
-    "transform " + duration + "ms cubic-bezier(0.22, 1, 0.36, 1)";
+    "transform " + duration + "ms " + easing;
 
   requestAnimationFrame(() => {
     panelCurrentY = targetY;
     backgroundPanelContent.style.transform =
-      "translate3d(0, " + targetY + "px, 0)";
+      "translate3d(0, " + targetY + "px, 0) scale(" + targetScale + ")";
   });
 }
 
@@ -3363,7 +3402,7 @@ function closeBackgroundSettings() {
 
   backgroundPanel.classList.remove("is-opening", "is-dragging", "is-drag-dismissed");
   backgroundPanel.classList.add("is-closing");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300);
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 520, 0.92);
 }
 
 // 仅从面板内部非交互空白区域启动下滑手势；按钮、滑块及面板外区域不参与。
@@ -3433,8 +3472,8 @@ function finishPanelBlankSwipe(event, cancelled = false) {
   if (cancelled || deltaY < 100) {
     backgroundPanel.classList.remove("is-dragging");
     backgroundPanelContent.style.transition =
-      "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)";
-    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+      "transform 380ms cubic-bezier(0.16, 1, 0.3, 1)";
+    backgroundPanelContent.style.transform = "translate3d(0, 0, 0) scale(1)";
     const clearReturnStyles = transitionEvent => {
       if (
         transitionEvent.target !== backgroundPanelContent ||
@@ -3450,11 +3489,11 @@ function finishPanelBlankSwipe(event, cancelled = false) {
 
   backgroundPanel.classList.remove("is-dragging");
   backgroundPanel.classList.add("is-closing", "is-drag-dismissed");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300);
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 520, 0.92);
 
   // 不依赖伪元素 animationend；定时完成关闭并同步释放页面滚动锁。
   clearTimeout(backgroundPanelDismissTimer);
-  backgroundPanelDismissTimer = setTimeout(finalizeBackgroundPanelClose, 320);
+  backgroundPanelDismissTimer = setTimeout(finalizeBackgroundPanelClose, 540);
 }
 
 backgroundPanelContent.addEventListener("pointerup", event => {
