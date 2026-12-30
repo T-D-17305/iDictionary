@@ -29,7 +29,8 @@
         ? event.target
         : event.target?.parentElement;
 
-      if (target?.closest("input, textarea, select, [contenteditable='true']")) {
+      if (target?.closest("input, textarea, select, #chooseBackgroundImage, [contenteditable='true']")) {
+        // 文件选择按钮必须保留完整的原生点击手势，不能被下拉刷新保护拦截。
         androidPullGuardActive = false;
         return;
       }
@@ -3042,6 +3043,9 @@ document.addEventListener("touchmove", event => {
   const target = event.target.nodeType === Node.ELEMENT_NODE
     ? event.target
     : event.target.parentElement;
+
+  // 原生文件选择器需要完整的触摸点击序列，不能在按钮上 preventDefault。
+  if (target.closest("#chooseBackgroundImage")) return;
 
   const layer = target.closest("[data-scroll-lock]");
 
