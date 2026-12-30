@@ -88,7 +88,7 @@ header {
 h1 { margin: 0 0 6px; font-size: 25px; }
 .subtitle { color: var(--muted); font-size: 13px; }
 
-main { padding: 20px 15px 50px; }
+main { padding: 18px 15px calc(112px + env(safe-area-inset-bottom)); }
 
 .header-top {
   display: flex;
@@ -266,6 +266,29 @@ button {
 }
 
 
+.app-shell { max-width: 760px; margin: auto; }
+.app-page { min-height: 40vh; }
+.panel-description { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 0 0 15px; }
+.dictionary-state { background: var(--soft-panel); padding: 13px; border-radius: 11px; margin-top: 12px; color: var(--text); font-size: 13px; line-height: 1.9; }
+.filter-row { display: flex; gap: 10px; margin: 0 0 12px; }
+.filter-row label { display: flex; align-items: center; gap: 7px; flex: 1; color: var(--muted); font-size: 12px; }
+.filter-row select { min-width: 0; flex: 1; padding: 10px 9px; border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--input-bg); font: inherit; }
+.entry { cursor: pointer; }
+.entry:active { opacity: .7; }
+.entry-actions { flex: 0 0 auto; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 13px; }
+.pagination button { padding: 9px 12px; }
+.pagination span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.edit-search-results { display: grid; gap: 6px; margin: 0 0 12px; }
+.edit-search-item { width: 100%; text-align: left; background: var(--soft-panel); color: var(--text); padding: 10px 12px; border-radius: 9px; font-weight: 500; }
+.edit-search-item small { display: block; color: var(--muted); margin-top: 3px; font-weight: 400; }
+.editor-divider { height: 1px; background: var(--border); margin: 16px 0; }
+.bottom-navigation { position: fixed; z-index: 900; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(430px, calc(100% - 28px)); min-height: 66px; display: grid; grid-template-columns: 1fr 1fr; padding: 6px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: 0 8px 30px rgba(0,0,0,.13); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 10px; border-radius: 16px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 600; }
+.nav-item.active { color: var(--code-text); background: var(--code-bg); }
+.nav-icon { font-size: 20px; line-height: 1.15; }
+.report-panel { white-space: pre-line; background: var(--soft-panel); padding: 12px; border-radius: 10px; margin-top: 14px; }
+
 @media(max-width: 420px) {
   .entry { flex-wrap: wrap; }
   .entry-actions { width: 100%; justify-content: flex-end; }
@@ -294,106 +317,99 @@ button {
   </div>
 </header>
 
-<main>
-
-  <section class="panel">
-    <div class="panel-title">词典状态</div>
-    <div id="status">正在读取词典……</div>
-    <div id="versionInfo" class="status"
-  style="background:var(--soft-panel);padding:12px;border-radius:9px;margin-top:12px">
-  正式版本：读取中……
-</div>
-    <div class="button-row" style="margin-top:14px">
-      <button class="secondary" onclick="confirmLoadOnline()">
-        重新读取线上词典
-      </button>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-title" id="formTitle">新增词条</div>
-
-    <label class="form-label" for="code">数字 ID</label>
-    <input id="code" type="text"
-      placeholder="例如：11" inputmode="numeric">
-
-    <label class="form-label" for="mainMeaning">主要含义</label>
-    <textarea id="mainMeaning"
-      placeholder="填写这个 ID 最主要、最常用的含义"></textarea>
-
-    <label class="form-label" for="extendedMeaning">引申含义</label>
-    <textarea id="extendedMeaning"
-      placeholder="填写由主要含义延伸出的其他含义"></textarea>
-
-    <label class="form-label" for="description">详细描述</label>
-    <textarea id="description"
-      placeholder="填写用法、语境、补充说明等详细内容"></textarea>
-
-    <div class="button-row">
-      <button class="primary" onclick="saveEntry()"
-        id="saveButton">添加词条</button>
-      <button class="secondary" onclick="resetForm()">
-        清空
-      </button>
-    </div>
-    <div class="status" id="formStatus"></div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-title">词典内容</div>
-    <div class="count" id="count">共 0 个词条</div>
-
-    <input id="search" class="search"
-      type="search" placeholder="搜索ID或词条名称">
-
-    <div id="entries"></div>
-  </section>
-
-
-<section class="panel">
-  <div class="panel-title">发布词典</div>
-
-  <p style="font-size:13px;color:#858b96;line-height:1.8">
-    将当前管理端的词典发布到在线库中。
-    发布前会自动检查词典格式、版本号和词条内容。
-  </p>
-
-  <div class="button-row">
-    <button class="primary" onclick="openPublishModal()">
-      发布词典
-    </button>
+<main class="app-shell">
+  <div id="dictionaryPage" class="app-page">
+    <section class="panel">
+      <div class="panel-title">词典状态</div>
+      <div id="status" class="status">正在读取词典……</div>
+      <div id="versionInfo" class="dictionary-state">正式版本：读取中……</div>
+      <div class="button-row" style="margin-top:14px">
+        <button class="secondary" type="button" onclick="confirmLoadOnline()">重新读取线上词典</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-title">词典浏览</div>
+      <div class="count" id="count">共 0 个词条</div>
+      <input id="search" class="search" type="search" placeholder="搜索 ID、主要含义或引申含义">
+      <div class="filter-row">
+        <label>ID 首位
+          <select id="idFirstDigit">
+            <option value="">全部</option>
+            <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option>
+          </select>
+        </label>
+        <label>ID 长度
+          <select id="idLength">
+            <option value="">全部</option>
+            <option value="1">1 位</option><option value="2">2 位</option><option value="3">3 位</option><option value="4">4 位</option><option value="5">5 位</option><option value="6">6 位</option><option value="7">7 位</option><option value="8">8 位</option><option value="9">9 位</option>
+          </select>
+        </label>
+      </div>
+      <div id="entries"></div>
+      <div class="pagination">
+        <button id="previousPage" class="secondary" type="button" onclick="changeDictionaryPage(-1)">上一页</button>
+        <span id="pageIndicator">第 1 / 1 页</span>
+        <button id="nextPage" class="secondary" type="button" onclick="changeDictionaryPage(1)">下一页</button>
+      </div>
+    </section>
+    <section class="panel" id="entryEditorPanel">
+      <div class="panel-title">修改词条</div>
+      <label class="form-label" for="editSearch">查找已有词条</label>
+      <input id="editSearch" type="search" placeholder="输入 ID、主要含义或引申含义">
+      <div id="editSearchResults" class="edit-search-results"></div>
+      <div class="editor-divider"></div>
+      <div class="panel-title" id="formTitle">新增词条</div>
+      <label class="form-label" for="code">数字 ID</label>
+      <input id="code" type="text" placeholder="例如：11" inputmode="numeric">
+      <label class="form-label" for="mainMeaning">主要含义</label>
+      <textarea id="mainMeaning" placeholder="填写这个 ID 最主要、最常用的含义"></textarea>
+      <label class="form-label" for="extendedMeaning">引申含义</label>
+      <textarea id="extendedMeaning" placeholder="填写由主要含义延伸出的其他含义"></textarea>
+      <label class="form-label" for="description">详细描述</label>
+      <textarea id="description" placeholder="填写用法、语境、补充说明等详细内容"></textarea>
+      <div class="button-row">
+        <button class="primary" type="button" onclick="saveEntry()" id="saveButton">添加词条</button>
+        <button class="secondary" type="button" onclick="resetForm()">清空</button>
+      </div>
+      <div class="status" id="formStatus"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-title">词典发布</div>
+      <p class="panel-description">发布时会将当前完整词典内容与词典版本号一并更新到在线库。版本号可以手动指定，留空则自动递增。</p>
+      <div class="button-row">
+        <button class="primary" type="button" onclick="openPublishModal()">发布词典</button>
+      </div>
+      <div class="status" id="publishStatus"></div>
+    </section>
   </div>
-
-  
-<div class="status" id="publishStatus"></div>
-
-</section>
-
-<section class="panel">
-  <div class="panel-title">客户端发布管理</div>
-  <p style="font-size:13px;color:#858b96;line-height:1.8">
-    先检查开发版与测试版的文件、路径和运行配置，再保存测试版快照并发布。
-    也可以使用最近一次快照恢复测试版。
-  </p>
-  <div id="appVersionStatus" class="status">正在读取客户端版本……</div>
-  <div class="button-row">
-    <button class="secondary" type="button" onclick="openClientSyncModal()">检查并同步客户端内容</button>
-    <button class="primary" type="button" onclick="openAppVersionModal()">修改版本号与公告</button>
+  <div id="clientPage" class="app-page hidden">
+    <section class="panel">
+      <div class="panel-title">开发版</div>
+      <p class="panel-description">检查开发版与测试版文件、资源路径、运行配置和快照完整性；检查通过后，将开发版内容同步到测试版。也可以从最近一次快照恢复开发版。</p>
+      <div class="button-row">
+        <button class="primary" type="button" onclick="openClientSyncModal()">检查并同步开发版到测试版</button>
+        <button class="secondary" type="button" onclick="restoreDevelopmentSnapshot()">回退开发版</button>
+      </div>
+      <div id="clientReleaseReport" class="status report-panel">尚未运行发布检查。</div>
+    </section>
+    <section class="panel">
+      <div class="panel-title">测试版</div>
+      <div id="appVersionStatus" class="status">正在读取测试版版本……</div>
+      <div class="button-row">
+        <button class="primary" type="button" onclick="openAppVersionModal()">发布版本号与更新公告</button>
+        <button class="secondary" type="button" onclick="restoreClientSnapshot()">回退测试版</button>
+      </div>
+    </section>
   </div>
-  <div class="button-row" style="margin-top:9px">
-    <button class="secondary" type="button" onclick="restoreClientSnapshot()">从快照恢复测试版</button>
-    <button class="secondary" type="button" onclick="restoreDevelopmentSnapshot()">从快照恢复开发版</button>
-  </div>
-  <div id="clientReleaseReport" class="status" style="white-space:pre-line;background:var(--soft-panel);padding:12px;border-radius:9px">
-    尚未运行发布检查。
-  </div>
-</section>
-
 </main>
-
-
-</main>
-
+<nav class="bottom-navigation" aria-label="管理端导航">
+  <button class="nav-item active" id="dictionaryNav" type="button" aria-current="page" onclick="switchAdminPage('dictionary')">
+    <span class="nav-icon" aria-hidden="true">📖</span><span>词典</span>
+  </button>
+  <button class="nav-item" id="clientNav" type="button" onclick="switchAdminPage('client')">
+    <span class="nav-icon" aria-hidden="true">👤</span><span>客户端</span>
+  </button>
+</nav>
 
 <div id="publishModal" class="publish-modal hidden">
   <div class="publish-modal-content">
