@@ -452,67 +452,80 @@ footer {
   align-items: center;
   justify-content: center;
   padding:
-    calc(20px + env(safe-area-inset-top))
-    20px
-    calc(20px + env(safe-area-inset-bottom));
+    calc(18px + env(safe-area-inset-top))
+    clamp(16px, 3.2vw, 40px)
+    calc(18px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.background-settings::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   background: rgba(0,0,0,0.20);
+  opacity: 1;
+  pointer-events: none;
 }
 
 .background-settings[hidden] {
   display: none;
 }
 
-.background-settings.is-opening {
-  animation: backgroundSettingsOverlayIn 360ms ease-out both;
+.background-settings.is-opening::before {
+  animation: backgroundSettingsOverlayIn 280ms ease-out both;
 }
 
-.background-settings.is-closing {
-  animation: backgroundSettingsOverlayOut 300ms ease-in both;
+.background-settings.is-closing::before {
+  animation: backgroundSettingsOverlayOut 240ms ease-in both;
 }
 
 .background-settings.is-opening .background-settings-content {
-  animation: backgroundSettingsPanelIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: backgroundSettingsPanelIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 .background-settings.is-closing .background-settings-content {
-  animation: backgroundSettingsPanelOut 300ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: backgroundSettingsPanelOut 260ms cubic-bezier(0.4, 0, 1, 1) both;
+  will-change: transform, opacity;
 }
 
 @keyframes backgroundSettingsOverlayIn {
-  from { background-color: rgba(0,0,0,0); }
-  to { background-color: rgba(0,0,0,0.20); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes backgroundSettingsOverlayOut {
-  from { background-color: rgba(0,0,0,0.20); }
-  to { background-color: rgba(0,0,0,0); }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes backgroundSettingsPanelIn {
   from {
-    transform: translate3d(
-      0,
-      calc(50dvh + 50% + 24px),
-      0
-    );
+    opacity: 0.88;
+    transform: translate3d(0, calc(100% + 28px), 0);
   }
-  to { transform: translate3d(0, 0, 0); }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 @keyframes backgroundSettingsPanelOut {
-  from { transform: translate3d(0, 0, 0); }
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
   to {
-    transform: translate3d(
-      0,
-      calc(50dvh + 50% + 24px),
-      0
-    );
+    opacity: 0.88;
+    transform: translate3d(0, calc(100% + 28px), 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .background-settings.is-opening,
-  .background-settings.is-closing,
+  .background-settings.is-opening::before,
+  .background-settings.is-closing::before,
   .background-settings.is-opening .background-settings-content,
   .background-settings.is-closing .background-settings-content {
     animation-duration: 1ms;
@@ -520,18 +533,21 @@ footer {
 }
 
 .background-settings-content {
-  width: 100%;
-  max-width: 380px;
-  max-height: calc(100vh - 40px);
-  max-height: calc(100dvh - 40px);
+  position: relative;
+  z-index: 1;
+  width: min(100%, 640px);
+  max-height: calc(
+    100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 36px
+  );
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   border: 0.5px solid rgba(0,0,0,0.22);
   box-shadow: 0 15px 45px rgba(0,0,0,0.10);
-  --settings-panel-padding-x: clamp(22px, 5vw, 30px);
-  --settings-panel-padding-y: var(--settings-panel-padding-x);
+  --settings-panel-padding-x: clamp(22px, 3.6vw, 40px);
+  --settings-panel-padding-y: clamp(22px, 3vh, 34px);
   padding:
     var(--settings-panel-padding-y)
     var(--settings-panel-padding-x);
@@ -3122,12 +3138,15 @@ backgroundDBRequest.onerror = () => {
 };
 
 function openBackgroundSettings() {
-  backgroundPanel.classList.remove("is-closing");
+  backgroundPanel.classList.remove("is-closing", "is-opening");
   backgroundPanel.hidden = false;
 
-  // 确保从屏幕底部的初始状态开始播放展开动画
-  void backgroundPanel.offsetWidth;
-  backgroundPanel.classList.add("is-opening");
+  // 下一帧启动合成层动画，避免强制同步布局造成卡顿。
+  requestAnimationFrame(() => {
+    if (!backgroundPanel.hidden && !backgroundPanel.classList.contains("is-closing")) {
+      backgroundPanel.classList.add("is-opening");
+    }
+  });
 }
 
 // 沉浸进度只跟随文档真实滚动位置；排除 iOS 橡皮筋回弹的越界位移。
@@ -3260,12 +3279,23 @@ function closeBackgroundSettings() {
 
 backgroundPanel.addEventListener("animationend", event => {
   if (
+    event.target === backgroundPanel.querySelector(".background-settings-content") &&
+    event.animationName === "backgroundSettingsPanelIn"
+  ) {
+    backgroundPanel.classList.remove("is-opening");
+    event.target.style.willChange = "auto";
+    return;
+  }
+
+  if (
     event.target !== backgroundPanel ||
     event.animationName !== "backgroundSettingsOverlayOut"
   ) return;
 
   backgroundPanel.hidden = true;
   backgroundPanel.classList.remove("is-opening", "is-closing");
+  const panel = backgroundPanel.querySelector(".background-settings-content");
+  if (panel) panel.style.willChange = "auto";
 });
 
 document.getElementById("openBackgroundSettings")
