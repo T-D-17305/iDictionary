@@ -9,6 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
+<script>
+  // 仅在 Android 上阻止浏览器将主页面顶部过度滚动识别为下拉刷新。
+  if (/Android/i.test(navigator.userAgent)) {
+    document.documentElement.classList.add("android-device");
+  }
+</script>
+
 <title>iDictionary 开发版</title>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -37,6 +44,11 @@ html {
   background-color: var(--page-background);
   background-attachment: fixed;
   overflow-anchor: none;
+}
+
+/* Android PWA：阻止根滚动区域触发浏览器下拉刷新，保留正常页面滚动。 */
+html.android-device {
+  overscroll-behavior-y: none;
 }
 
 body {
