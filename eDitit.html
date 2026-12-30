@@ -1264,7 +1264,7 @@ function inspectClientRelease(source, currentTest, transformed) {
 
   const html = transformed["index.html"];
   const sw = transformed["sw.js"];
-  const scriptBlocks = Array.from(html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi));
+  const scriptBlocks = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi));
   try {
     scriptBlocks.forEach(match => {
       if (match[1].trim()) new Function(match[1]);
