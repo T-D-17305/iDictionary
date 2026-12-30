@@ -264,6 +264,17 @@ input:focus {
 
 
 
+/* 词条卡片基础布局：ID、释义和箭头保持同一行 */
+.result-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
 .result-card:active {
   background: rgba(255,255,255,0.38);
   transform: scale(0.985);
