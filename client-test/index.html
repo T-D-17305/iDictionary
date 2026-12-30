@@ -46,9 +46,10 @@ html {
   overflow-anchor: none;
 }
 
-/* Android PWA：阻止根滚动区域触发浏览器下拉刷新，保留正常页面滚动。 */
-html.android-device {
-  overscroll-behavior-y: none;
+/* Android PWA：阻止浏览器下拉刷新，同时保留浏览器自身的边界回弹反馈。 */
+html.android-device,
+html.android-device body {
+  overscroll-behavior-y: contain;
 }
 
 body {
