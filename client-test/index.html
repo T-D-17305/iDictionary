@@ -2171,7 +2171,6 @@ let searchViewportHeight = 0;
 let searchKeyboardWasOpen = false;
 let searchBarTransitionHandler = null;
 let searchHeaderTransitionHandler = null;
-let searchFocusAfterEntry = false;
 let searchFocusUnlockTimer = null;
 let searchBarReturnFinalize = null;
 
@@ -2331,8 +2330,6 @@ function exitSearchMode() {
   clearTimeout(searchEntryTimer);
   clearTimeout(searchFocusUnlockTimer);
   searchFocusUnlockTimer = null;
-  clearTimeout(searchKeyboardCloseTimer);
-  searchKeyboardCloseTimer = null;
   document.body.classList.remove("search-focus-transitioning");
   clearTimeout(searchExitTimer);
   clearTimeout(searchHeaderRestoreTimer);
