@@ -2029,6 +2029,8 @@ body.dark-mode[data-background-url] .empty {
 </div>
 
 <script>
+const clientTestStorage = localStorage;
+
 let dictionary = [];
 let cachedRandomEntries = [];
 
@@ -2329,10 +2331,10 @@ async function showUpdateNotice() {
     const currentVersion = data.version;
 
     const lastVersion =
-      localStorage.getItem("lastClientVersion");
+      clientTestStorage.getItem("lastClientVersion");
 
     if (!lastVersion) {
-      localStorage.setItem(
+      clientTestStorage.setItem(
         "lastClientVersion",
         currentVersion
       );
@@ -2363,7 +2365,7 @@ async function showUpdateNotice() {
 
     document.getElementById("updateModal").hidden = false;
 
-    localStorage.setItem(
+    clientTestStorage.setItem(
       "lastClientVersion",
       currentVersion
     );
@@ -3171,7 +3173,7 @@ function createSliderController(config) {
       );
     }
 
-    localStorage.setItem(config.storageKey, input.value);
+    clientTestStorage.setItem(config.storageKey, input.value);
   }
 
     function setValue(value) {
@@ -3340,10 +3342,10 @@ backgroundDBRequest.onsuccess = event => {
   const db = event.target.result;
 
   const savedBackgroundBlur =
-    localStorage.getItem("backgroundBlur");
+    clientTestStorage.getItem("backgroundBlur");
 
   const savedUiBlur =
-    localStorage.getItem("uiBlur");
+    clientTestStorage.getItem("uiBlur");
 
   if (savedBackgroundBlur !== null) {
     sliderControllers[0].setValue(savedBackgroundBlur);
@@ -3499,7 +3501,7 @@ function updateThemeColor() {
   }
 }
 
-const savedColorMode = localStorage.getItem("colorMode");
+const savedColorMode = clientTestStorage.getItem("colorMode");
 
 if (savedColorMode === "dark") {
   document.body.classList.add("dark-mode");
@@ -3511,14 +3513,14 @@ updateThemeColor();
 document.getElementById("lightBackground")
   .addEventListener("click", () => {
     document.body.classList.remove("dark-mode");
-    localStorage.setItem("colorMode", "light");
+    clientTestStorage.setItem("colorMode", "light");
     updateThemeColor();
   });
 
 document.getElementById("darkBackground")
   .addEventListener("click", () => {
     document.body.classList.add("dark-mode");
-    localStorage.setItem("colorMode", "dark");
+    clientTestStorage.setItem("colorMode", "dark");
     updateThemeColor();
   });
 
