@@ -1538,21 +1538,28 @@ async function readGitHubFile(token,path,branch) {
   const file = await githubApi(token,
     "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/contents/"+path+"?ref="+encodeURIComponent(branch));
   const isBinary = /\.png$/i.test(path);
-  let content = file.content || "";
-  let encoding = file.encoding || (isBinary ? "base64" : "base64");
-  if (!content && file.sha) {
-    const blob = await githubApi(token,
-      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/blobs/"+file.sha);
-    content = blob.content || "";
-    encoding = blob.encoding || encoding;
+  if (isBinary) {
+    const rawUrl = "https://raw.githubusercontent.com/"+GITHUB_OWNER+"/"+GITHUB_REPO+
+      "/"+encodeURIComponent(branch)+"/"+path.split("/").map(encodeURIComponent).join("/");
+    const response = await fetch(rawUrl+"?t="+Date.now(),{cache:"no-store"});
+    if (!response.ok) {
+      throw new Error("PNG 快照读取失败："+path+"（Raw HTTP "+response.status+"）");
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let offset=0; offset<bytes.length; offset+=chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset,Math.min(offset+chunkSize,bytes.length)));
+    }
+    const content = btoa(binary);
+    if (!content) throw new Error("PNG 快照内容为空："+path);
+    return {content,encoding:"base64",sha:file.sha};
   }
-  if (!content) throw new Error("文件内容为空或无法读取（Contents 与 Git Blob 接口均未返回内容）："+path);
-  if (isBinary && encoding !== "base64") {
-    throw new Error("PNG 文件返回了非 Base64 编码，无法安全恢复："+path);
-  }
+  const content = file.content || "";
+  if (!content) throw new Error("文件内容为空或无法读取："+path);
   return {
-    content:isBinary ? content : decodeGitHubBase64(content),
-    encoding:isBinary ? "base64" : "utf-8",
+    content:decodeGitHubBase64(content),
+    encoding:"utf-8",
     sha:file.sha
   };
 }
