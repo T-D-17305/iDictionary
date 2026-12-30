@@ -1066,6 +1066,19 @@ async function publishDictionary() {
 }
 
 
+function isNewerClientVersion(nextVersion,currentVersion) {
+  const next = String(nextVersion).split(".").map(Number);
+  const current = String(currentVersion).split(".").map(Number);
+  const length = Math.max(next.length,current.length);
+  for (let i=0;i<length;i++) {
+    const a = next[i] || 0;
+    const b = current[i] || 0;
+    if (a>b) return true;
+    if (a<b) return false;
+  }
+  return false;
+}
+
 function incrementAppVersion(currentVersion) {
   const parts = String(currentVersion).split(".");
 
@@ -1278,6 +1291,12 @@ function inspectClientRelease(source, currentTest, transformed) {
 
   const html = transformed["index.html"];
   const sw = transformed["sw.js"];
+  try {
+    new Function(sw);
+    checks.push("通过：Service Worker JavaScript 语法检查");
+  } catch (error) {
+    errors.push("Service Worker JavaScript 语法错误：" + error.message);
+  }
   const scriptBlocks = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi));
   try {
     scriptBlocks.forEach(match => {
@@ -1396,7 +1415,13 @@ async function prepareClientRelease(version, changelog) {
     if (/^(?:https?:|data:|blob:|mailto:|javascript:)/i.test(reference)) continue;
     localReferences.add(reference.split("?")[0]);
   }
-  for (const reference of localReferences) {
+  const cssReferences = new Set();
+  for (const match of transformed["index.html"].matchAll(/url\(\\s*["']?([^"'\\)]+)["']?\\s*\\)/gi)) {
+    const reference = match[1].trim();
+    if (/^(?:https?:|data:|blob:)/i.test(reference)) continue;
+    cssReferences.add(reference.split("?")[0]);
+  }
+  for (const reference of cssReferences) {
     try {
       const target = new URL(reference,"https://release-check.invalid/iDictionary/index.html");
       const path = target.pathname.replace(/^\/iDictionary\//,"");
@@ -1407,9 +1432,9 @@ async function prepareClientRelease(version, changelog) {
         {cache:"no-store"}
       );
       if (!response.ok) throw new Error("HTTP " + response.status);
-      report.checks.push("通过：HTML 引用文件存在 " + path);
+      report.checks.push("通过：CSS 引用文件存在 " + path);
     } catch (error) {
-      report.errors.push("HTML 引用文件不可用 " + reference + "：" + error.message);
+      report.errors.push("CSS 引用文件不可用 " + reference + "：" + error.message);
     }
   }
 
@@ -1434,6 +1459,10 @@ async function runClientReleaseCheck() {
   try {
     const version = $("appManualVersion").value.trim() ||
       incrementAppVersion(currentAppVersion?.version || "0.7");
+    if (!/^\d+(?:\.\d+)+$/.test(version)) throw new Error("版本号格式错误，请使用数字版本号");
+    if (!isNewerClientVersion(version,currentAppVersion?.version || "0.7")) {
+      throw new Error("新版本号必须高于当前客户端版本");
+    }
     const changelog = $("appChangelog").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     const plan = await prepareClientRelease(version,changelog);
     const lines = [
@@ -1579,6 +1608,10 @@ async function publishAppVersion() {
   }
   if (!/^\d+(?:\.\d+)+$/.test(manualVersion)) {
     alert("版本号格式错误，请使用数字版本号，例如 0.9");
+    return;
+  }
+  if (!isNewerClientVersion(manualVersion,currentAppVersion?.version || "0.7")) {
+    alert("新版本号必须高于当前客户端版本。");
     return;
   }
   const changelog = $("appChangelog").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
