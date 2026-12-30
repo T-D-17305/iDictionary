@@ -536,7 +536,6 @@ footer {
   padding:
     var(--settings-panel-padding-y)
     var(--settings-panel-padding-x);
-  background: #f2f1f5;
 }
 
 .settings-heading {
@@ -1209,10 +1208,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.confirm-dialog {
-  background: var(--modal-background);
-}
-
 .confirm-message {
   color: #20232a;
   font-size: 16px;
@@ -1859,7 +1854,6 @@ body.dark-mode[data-background-url] .empty {
         </div>
       </div>
     </div>
-  </div>
 
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
@@ -2958,22 +2952,25 @@ function createSliderController(config) {
     progressBar.style.width = progress + "%";
   }
 
-    function syncValue() {
-    updateVisuals();
-
+  function applyCurrentValue() {
     if (config.storageKey === "uiBlur") {
       applyUiSurfaceSettings(input.value);
-    } else {
-      document.body.style.setProperty(
-        config.cssVariable,
-        input.value + "px"
-      );
+      return;
     }
 
+    document.body.style.setProperty(
+      config.cssVariable,
+      input.value + "px"
+    );
+  }
+
+  function syncValue() {
+    updateVisuals();
+    applyCurrentValue();
     clientTestStorage.setItem(config.storageKey, input.value);
   }
 
-    function setValue(value) {
+  function setValue(value) {
     const min = Number(input.min);
     const max = Number(input.max);
     const number = Number(value);
@@ -2981,17 +2978,8 @@ function createSliderController(config) {
     if (!Number.isFinite(number)) return;
 
     input.value = String(Math.max(min, Math.min(max, number)));
-
     updateVisuals();
-
-    if (config.storageKey === "uiBlur") {
-      applyUiSurfaceSettings(input.value);
-    } else {
-      document.body.style.setProperty(
-        config.cssVariable,
-        input.value + "px"
-      );
-    }
+    applyCurrentValue();
   }
 
   function clearPulse() {
@@ -3020,29 +3008,52 @@ function createSliderController(config) {
     }, 65);
   }
 
+  function stopDragging() {
+    if (!pointerActive) return;
+
+    pointerActive = false;
+    clearTimeout(idleTimer);
+
+    if (!pulsePlayed) triggerPulse();
+
+    if (thumb.classList.contains("pulse")) {
+      releaseAnimationHandler = event => {
+        if (event.animationName !== "sliderPulse") return;
+
+        container.classList.remove("releasing");
+        thumb.removeEventListener("animationend", releaseAnimationHandler);
+        releaseAnimationHandler = null;
+      };
+
+      container.classList.add("releasing");
+      thumb.addEventListener("animationend", releaseAnimationHandler);
+    } else {
+      container.classList.remove("releasing");
+    }
+
+    container.classList.remove("dragging");
+  }
+
   input.addEventListener("input", syncValue);
 
   thumb.addEventListener("pointerdown", event => {
     event.preventDefault();
-
     clearTimeout(idleTimer);
     clearPulse();
-    
+
     if (releaseAnimationHandler) {
-  thumb.removeEventListener("animationend", releaseAnimationHandler);
-  releaseAnimationHandler = null;
-}
+      thumb.removeEventListener("animationend", releaseAnimationHandler);
+      releaseAnimationHandler = null;
+    }
 
-container.classList.remove("releasing");
-
-pointerActive = true;
-pulsePlayed = false;
+    container.classList.remove("releasing");
+    pointerActive = true;
+    pulsePlayed = false;
     lastX = event.clientX;
     lastY = event.clientY;
 
     container.classList.add("dragging");
     scheduleIdlePulse();
-
     thumb.setPointerCapture(event.pointerId);
   });
 
@@ -3071,48 +3082,15 @@ pulsePlayed = false;
     const max = Number(input.max);
 
     input.value = String(min + progress * (max - min));
-
-    input.dispatchEvent(new Event("input", {
-      bubbles: true
-    }));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
-	function stopDragging() {
-  if (!pointerActive) return;
-
-  pointerActive = false;
-  clearTimeout(idleTimer);
-
-  if (!pulsePlayed) {
-    triggerPulse();
-  }
-
-  if (thumb.classList.contains("pulse")) {
-    releaseAnimationHandler = function(event) {
-      if (event.animationName !== "sliderPulse") return;
-
-      container.classList.remove("releasing");
-      thumb.removeEventListener("animationend", releaseAnimationHandler);
-      releaseAnimationHandler = null;
-    };
-
-    container.classList.add("releasing");
-    thumb.addEventListener("animationend", releaseAnimationHandler);
-  } else {
-    container.classList.remove("releasing");
-  }
-
-  container.classList.remove("dragging");
-}
-  
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
 
   updateVisuals();
-
   return { setValue };
 }
-
 
 const sliderControllers = [
   createSliderController({
