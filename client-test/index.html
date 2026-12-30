@@ -533,7 +533,8 @@ footer {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  /* 面板空白区域由自定义拖动手势接管，避免 iOS 原生滚动抢占触控。 */
+  touch-action: none;
   border: 0.5px solid rgba(0,0,0,0.22);
   box-shadow: 0 15px 45px rgba(0,0,0,0.10);
   --settings-panel-padding-x: clamp(22px, 5vw, 30px);
@@ -2489,11 +2490,21 @@ function handleSearchViewportResize() {
   const currentHeight = window.visualViewport
     ? window.visualViewport.height
     : window.innerHeight;
-  const previousHeight = searchViewportLastHeight;
+
+  // 以进入搜索时的视口高度作为基准，避免键盘动画分多帧变化时漏检。
+  if (
+    searchViewportHeight > 0 &&
+    currentHeight < searchViewportHeight - 100
+  ) {
+    searchKeyboardWasOpen = true;
+  }
+
   searchViewportLastHeight = currentHeight;
 
   if (
-    currentHeight > previousHeight + 90 &&
+    searchKeyboardWasOpen &&
+    searchViewportHeight > 0 &&
+    currentHeight >= searchViewportHeight - 90 &&
     document.body.classList.contains("search-active") &&
     !document.body.classList.contains("search-exiting") &&
     !document.body.classList.contains("search-restoring") &&
@@ -2502,16 +2513,24 @@ function handleSearchViewportResize() {
   ) {
     clearTimeout(searchViewportResizeTimer);
     searchViewportResizeTimer = setTimeout(() => {
+      const settledHeight = window.visualViewport
+        ? window.visualViewport.height
+        : window.innerHeight;
+
       if (
+        searchKeyboardWasOpen &&
+        settledHeight >= searchViewportHeight - 90 &&
         document.body.classList.contains("search-active") &&
-        !searchInput.value.trim() &&
-        (!window.visualViewport ||
-          window.visualViewport.height >= searchViewportLastHeight - 2)
+        !document.body.classList.contains("search-exiting") &&
+        !document.body.classList.contains("search-restoring") &&
+        !document.body.classList.contains("search-revealing") &&
+        !searchInput.value.trim()
       ) {
+        searchKeyboardWasOpen = false;
         searchInput.blur();
         exitSearchMode();
       }
-    }, 100);
+    }, 120);
   }
 }
 
