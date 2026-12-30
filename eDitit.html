@@ -382,6 +382,7 @@ button {
   </div>
   <div class="button-row" style="margin-top:9px">
     <button class="secondary" type="button" onclick="restoreClientSnapshot()">从快照恢复测试版</button>
+    <button class="secondary" type="button" onclick="restoreDevelopmentSnapshot()">从快照恢复开发版</button>
   </div>
   <div id="clientReleaseReport" class="status" style="white-space:pre-line;background:var(--soft-panel);padding:12px;border-radius:9px">
     尚未运行发布检查。
@@ -505,6 +506,19 @@ button {
     <div class="publish-modal-actions">
       <button class="secondary" type="button" onclick="closeClientSyncModal()">取消</button>
       <button class="primary" type="button" onclick="confirmClientContentSync()">确认同步</button>
+    </div>
+  </div>
+</div>
+
+<div id="developmentRestoreModal" class="publish-modal hidden">
+  <div class="publish-modal-content">
+    <h2>恢复开发版</h2>
+    <p>将使用最近一次同步前保存的开发版快照，覆盖 client-test/ 中的客户端文件。测试版、版本公告、词典和管理端不会修改。</p>
+    <label class="form-label" for="developmentRestoreToken">Passkey</label>
+    <input id="developmentRestoreToken" type="password" placeholder="请输入 Passkey" autocomplete="off" spellcheck="false">
+    <div class="publish-modal-actions">
+      <button class="secondary" type="button" onclick="closeDevelopmentRestoreModal()">取消</button>
+      <button class="primary" type="button" onclick="confirmDevelopmentSnapshotRestore()">确认恢复</button>
     </div>
   </div>
 </div>
@@ -1554,28 +1568,28 @@ async function commitTreeToBranch(token,branch,parentSha,treeElements,message,fo
 
 async function saveTestClientSnapshot(token) {
   const mainHead = await getGitRef(token,"main");
-  const snapshotContents = {};
-  for (const path of CLIENT_RELEASE_FILES) {
-    snapshotContents[path] = await readGitHubFile(token,path,mainHead);
-  }
+  const snapshotPaths = [
+    ...CLIENT_RELEASE_FILES.map(path=>({source:path,snapshot:"snapshot/"+path})),
+    ...CLIENT_RELEASE_FILES.map(path=>({
+      source:"client-test/"+(path === "client-icon-192.png" ? "client-test-icon-192.png" :
+        path === "client-icon-512.png" ? "client-test-icon-512.png" : path),
+      snapshot:"snapshot/client-test/"+(path === "client-icon-192.png" ? "client-test-icon-192.png" :
+        path === "client-icon-512.png" ? "client-test-icon-512.png" : path)
+    }))
+  ];
   const treeElements = [];
-  for (const path of CLIENT_RELEASE_FILES) {
-    const file = snapshotContents[path];
+  for (const item of snapshotPaths) {
+    const file = await readGitHubFile(token,item.source,mainHead);
     const blobSha = await createGitBlob(
-      token,
-      file.encoding === "base64" ? file.content : file.content,
-      file.encoding === "base64" ? "base64" : "utf-8"
+      token,file.content,file.encoding === "base64" ? "base64" : "utf-8"
     );
     treeElements.push({
-      path:"snapshot/"+path,
-      mode:"100644",
-      type:"blob",
-      sha:blobSha
+      path:item.snapshot,mode:"100644",type:"blob",sha:blobSha
     });
   }
   const result = await commitTreeToBranch(
     token,"test-backup",mainHead,treeElements,
-    "Replace previous test client snapshot",true
+    "Replace previous test and development client snapshots",true
   );
   return {mainHead,backupCommit:result.commitSha};
 }
@@ -1727,6 +1741,92 @@ async function confirmClientContentSync() {
     alert("客户端内容同步失败："+error.message);
   } finally {
     $("clientSyncToken").value = "";
+  }
+}
+
+function restoreDevelopmentSnapshot() {
+  if (!confirm("确定使用最近一次保存的开发版快照覆盖当前开发版吗？测试版、词典和管理端不会修改。")) return;
+  $("developmentRestoreToken").value = "";
+  $("developmentRestoreModal").classList.remove("hidden");
+}
+
+function closeDevelopmentRestoreModal() {
+  $("developmentRestoreToken").value = "";
+  $("developmentRestoreModal").classList.add("hidden");
+}
+
+async function confirmDevelopmentSnapshotRestore() {
+  const token = $("developmentRestoreToken").value.trim();
+  if (!token) {
+    alert("请先输入 Passkey");
+    return;
+  }
+  const status = $("appVersionStatus");
+  status.textContent = "正在读取开发版回退快照……";
+  try {
+    const mainHead = await getGitRef(token,"main");
+    const backupHead = await getGitRef(token,"test-backup");
+    const devPaths = [
+      "index.html","manifest.webmanifest","sw.js","app-version.json",
+      "client-test-icon-192.png","client-test-icon-512.png"
+    ];
+    const treeElements = [];
+    const currentSw = await readGitHubFile(token,"client-test/sw.js",mainHead);
+    const currentCache = currentSw.content.match(/const CACHE_NAME = "(idictionary-client-test-v)(\d+)";/);
+    if (!currentCache) throw new Error("无法识别当前开发版缓存名称，已停止恢复以避免缓存冲突");
+    for (const path of devPaths) {
+      const file = await readGitHubFile(token,"snapshot/client-test/"+path,backupHead);
+      let content = file.content;
+      if (path === "sw.js") {
+        content = content.replace(
+          /const CACHE_NAME = "[^"]+";/,
+          'const CACHE_NAME = "'+currentCache[1]+(Number(currentCache[2])+1)+'";'
+        );
+      }
+      const blobSha = await createGitBlob(
+        token,content,file.encoding === "base64" ? "base64" : "utf-8"
+      );
+      const targetPath = "client-test/"+path;
+      treeElements.push({path:targetPath,mode:"100644",type:"blob",sha:blobSha});
+    }
+    const mainTree = await getCommitTree(token,mainHead);
+    const tree = await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/trees",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({base_tree:mainTree,tree:treeElements})
+      });
+    const commit = await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/commits",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          message:"Restore development client from latest snapshot",
+          tree:tree.sha,parents:[mainHead]
+        })
+      });
+    await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/refs/heads/main",{
+        method:"PATCH",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({sha:commit.sha,force:false})
+      });
+    status.textContent = "开发版已从快照恢复。提交："+commit.sha.slice(0,7);
+    clientReleaseReport([
+      "开发版回退完成",
+      "已从 test-backup/snapshot/client-test 恢复开发版客户端文件。",
+      "开发版版本信息一并恢复到快照状态。",
+      "开发版 Service Worker 缓存标识已递增。",
+      "测试版、dictionary.json 与 eDitit.html 未修改。",
+      "快照仍然保留，可再次恢复。",
+      "提交："+commit.sha
+    ],"passed");
+    closeDevelopmentRestoreModal();
+  } catch (error) {
+    status.textContent = "开发版回退失败："+error.message;
+    alert("开发版回退失败："+error.message);
+  } finally {
+    $("developmentRestoreToken").value = "";
   }
 }
 
