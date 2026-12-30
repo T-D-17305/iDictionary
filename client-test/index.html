@@ -3610,6 +3610,16 @@ backgroundPanelContent.addEventListener("pointercancel", event => {
 });
 
 backgroundPanel.addEventListener("animationend", event => {
+  // 面板入场动画使用 forwards 填充；必须在结束后移除 is-opening，
+  // 否则动画的 transform 会持续覆盖拖动时写入的内联 transform。
+  if (
+    event.target === backgroundPanelContent &&
+    event.animationName === "backgroundSettingsPanelIn"
+  ) {
+    backgroundPanel.classList.remove("is-opening");
+    return;
+  }
+
   if (
     event.target !== backgroundPanel ||
     event.animationName !== "backgroundSettingsOverlayOut"
