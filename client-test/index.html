@@ -2261,10 +2261,6 @@ function enterSearchMode() {
       searchActiveBar.style.top = targetTop + "px";
       searchActiveBar.style.transform = "none";
 
-      if (searchFocusAfterEntry) {
-        searchFocusAfterEntry = false;
-        searchInput.focus({ preventScroll: true });
-      }
     };
     searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
   }, 110);
@@ -2449,8 +2445,12 @@ searchInput.addEventListener("pointerdown", event => {
   if (alreadyReady) return;
 
   event.preventDefault();
-  searchFocusAfterEntry = true;
+  searchFocusAfterEntry = false;
   enterSearchMode();
+
+  // iOS Safari 通常只允许在真实用户手势期间唤起系统键盘；
+  // 因此必须在本次 pointerdown 中同步 focus，不能等 transitionend 后再调用。
+  searchInput.focus({ preventScroll: true });
 }, { passive: false });
 
 searchInput.addEventListener("focus", enterSearchMode);
@@ -3196,15 +3196,20 @@ function openBackgroundSettings() {
   backgroundPanelContent.style.removeProperty("will-change");
   panelCurrentY = 0;
   panelBlankSwipe = null;
+
+  // 在同一帧内先解除 hidden 并设置屏幕外起点，避免浏览器先绘制终点位置。
   backgroundPanel.hidden = false;
+  const startY = getBackgroundPanelExitDistance();
+  panelCurrentY = startY;
+  backgroundPanelContent.style.transition = "none";
+  backgroundPanelContent.style.transform = "translate3d(0, " + startY + "px, 0)";
+  backgroundPanel.classList.add("is-opening");
   updatePageScrollLock();
 
+  // 强制提交起始位置，再于下一帧启动合成层 transform 过渡。
+  void backgroundPanelContent.offsetHeight;
   requestAnimationFrame(() => {
     if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) return;
-    const startY = getBackgroundPanelExitDistance();
-    panelCurrentY = startY;
-    backgroundPanelContent.style.transform = "translate3d(0, " + startY + "px, 0)";
-    backgroundPanel.classList.add("is-opening");
     animateBackgroundPanelTo(0, 460);
   });
 }
