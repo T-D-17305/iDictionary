@@ -1,0 +1,3589 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<title>iDictionary 开发版</title>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="192x192" href="../client-test-icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="../client-test-icon-512.png">
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --header-current-height: 76px;
+  color-scheme: light;
+  --text: #20232a;
+  --modal-background: #eaeaea;
+  --secondary: #858b96;
+  --blue: #3478e8;
+  --glass: rgba(255, 255, 255, 0.58);
+  --header-surface-rgb: 255, 255, 255;
+  --ios-surface-radius: clamp(24px, 9vw, 42px);
+}
+
+html {
+  min-height: 100%;
+  background: transparent;
+  overscroll-behavior-y: none;
+  overflow-anchor: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+	min-height: 100dvh;
+  position: relative;
+  overflow-anchor: none;
+  background: #f2f1f5;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  isolation: isolate;
+}
+
+html.scroll-locked,
+body.scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+
+html,
+body,
+body *,
+body *::before,
+body *::after {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  isolation: isolate;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding:
+    calc(18px + env(safe-area-inset-top) * (1 - 0.5 * var(--header-progress, 0)) - 13px * var(--header-progress, 0))
+    22px
+    calc(14px - 9px * var(--header-progress, 0));
+  box-sizing: border-box;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  will-change: transform;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--header-surface-rgb), 1) 0%,
+    rgba(var(--header-surface-rgb), 0.5) 100%
+  );
+  border-bottom: 1px solid rgba(120, 130, 145, 0.16);
+  backdrop-filter: blur(15px) saturate(160%);
+  -webkit-backdrop-filter: blur(15px) saturate(160%);
+  transition: none;
+}
+
+
+.header-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 15px;
+  min-height: calc(44px - 16px * var(--header-progress, 0));
+  container-type: inline-size;
+}
+
+.header-title {
+  position: absolute;
+  left: 0;
+  top: calc(50% + 4px);
+  margin: 0;
+  white-space: nowrap;
+  font-size: 27px;
+  translate: 0 -50%;
+  transform: translate3d(
+      calc(var(--header-title-shift, 0px) * var(--header-progress, 0)),
+      0,
+      0
+    ) scale(calc(1 - 0.333 * var(--header-progress, 0)));
+  transform-origin: center center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+  transition: none;
+}
+
+.settings-button {
+  opacity: calc(1 - var(--header-progress, 0));
+  transform: scale(calc(1 - 0.28 * var(--header-progress, 0)));
+  transition: none;
+  font-size: 20px;
+  color: #687386;
+}
+
+body.header-compact .settings-button {
+  pointer-events: none;
+}
+
+
+body.dark-mode .settings-button {
+  color: #ffffff;
+}
+
+.header-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  position: relative;
+}
+
+h1 {
+  font-size: 27px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.subtitle {
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto 25px;
+  padding: 0 18px;
+}
+
+
+.search-box {
+  position: sticky;
+  top: calc(var(--header-current-height) + 10px);
+  z-index: 899;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 10px 0 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.search-box label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid rgba(255,255,255,0.55);
+  border-radius: 16px;
+  font-size: 17px;
+  outline: none;
+  color: var(--text);
+  background: rgba(255,255,255,0.22);
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,0.12),
+    inset 0 -1px 2px rgba(70,100,150,0.04);
+  backdrop-filter: blur(25px) saturate(180%);
+  -webkit-backdrop-filter: blur(25px) saturate(180%);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus {
+  border-color: rgba(255,255,255,0.95);
+  background: rgba(255,255,255,0.28);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.95),
+    inset 0 -1px 2px rgba(255,255,255,0.25),
+    0 0 0 1px rgba(255,255,255,0.25);
+}
+
+.hint {
+  font-size: 12px;
+  color: #9298a2;
+  margin-top: 10px;
+}
+
+.section-title {
+  position: relative;
+	z-index: 1;
+  color: var(--text) !important;
+  font-size: 16px;
+  font-weight: 650;
+  margin: 27px 2px 13px;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.result-card {
+  position: relative;
+  background: #ffffff;
+  padding: 17px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.22);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.045);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  transition: transform 0.2s ease;
+}
+
+.result-card:active {
+  background: rgba(255,255,255,0.38);
+  transform: scale(0.985);
+}
+
+
+.code {
+  min-width: 48px;
+  height: 48px;
+  border-radius: 18px;
+  background: rgba(255,255,255,0.30);
+  color: #3768bd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.88);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.95),
+    0 3px 10px rgba(0,0,0,0.035);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-name {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.result-description {
+  color: #858b96;
+  font-size: 13px;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.arrow {
+  color: #a1a6af;
+  font-size: 20px;
+}
+
+.empty {
+  background: rgba(255,255,255,0.20);
+  padding: 30px 15px;
+  text-align: center;
+  color: #9298a2;
+  font-size: 14px;
+  border: 1px solid rgba(255,255,255,0.22);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.04);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+}
+
+.detail {
+  display: none;
+  position: relative;
+  background: #ffffff;
+  padding: 23px;
+  margin-top: 20px;
+  border: 1px solid rgba(255,255,255,0.22);
+  box-shadow: 0 12px 35px rgba(0,0,0,0.07);
+  backdrop-filter: blur(40px) saturate(190%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  max-height: 65vh;
+  max-height: 65dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.detail-code {
+  font-size: 35px;
+  font-weight: 750;
+  color: var(--blue);
+}
+
+.detail-section {
+  margin-top: 18px;
+}
+
+.detail-label {
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
+.detail-main-meaning {
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.detail-extended-meaning,
+.detail-description {
+  color: var(--text);
+  line-height: 1.8;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detail-description {
+  margin-top: 0;
+}
+
+.detail .app-button.blue-button {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.status {
+  font-size: 12px;
+  color: #858b96;
+  margin-top: 14px;
+  text-align: center;
+}
+
+footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding:
+    30px
+    15px
+    calc(30px + env(safe-area-inset-bottom));
+  color: #a0a5ae;
+  font-size: 12px;
+}
+
+.version-info {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #a0a5ae;
+}
+
+.update-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.update-modal[hidden] {
+  display: none;
+}
+
+.update-modal-content {
+  width: 100%;
+  max-width: 380px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+-webkit-overflow-scrolling: touch;
+  padding: 26px;
+  border: 1px solid rgba(255,255,255,0.9);
+	box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+}
+
+/* 弹窗出现时从 102% 缩放并淡入至实际大小 */
+.update-modal:not([hidden]) .update-modal-content,
+.confirm-overlay:not([hidden]) .confirm-dialog {
+  animation: modalAppear 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-modal:not([hidden]) .update-modal-content,
+  .confirm-overlay:not([hidden]) .confirm-dialog {
+    animation-duration: 1ms;
+  }
+}
+
+.update-modal-content h2 {
+  margin-top: 0;
+  font-size: 21px;
+  color: #202124;
+}
+
+.update-modal-content h3 {
+  margin-top: 22px;
+  font-size: 15px;
+  color: #444;
+}
+
+.update-modal-content p,
+.update-modal-content li {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #555;
+}
+
+.update-modal-content ul {
+  padding-left: 22px;
+}
+
+#closeUpdateModal {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  font-size: 15px;
+}
+
+.background-settings {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(20px + env(safe-area-inset-top))
+    20px
+    calc(20px + env(safe-area-inset-bottom));
+  background: rgba(0,0,0,0.20);
+}
+
+.background-settings[hidden] {
+  display: none;
+}
+
+.background-settings.is-opening {
+  animation: backgroundSettingsOverlayIn 360ms ease-out both;
+}
+
+.background-settings.is-closing {
+  animation: backgroundSettingsOverlayOut 300ms ease-in both;
+}
+
+.background-settings.is-opening .background-settings-content {
+  animation: backgroundSettingsPanelIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.background-settings.is-closing .background-settings-content {
+  animation: backgroundSettingsPanelOut 300ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes backgroundSettingsOverlayIn {
+  from { background-color: rgba(0,0,0,0); }
+  to { background-color: rgba(0,0,0,0.20); }
+}
+
+@keyframes backgroundSettingsOverlayOut {
+  from { background-color: rgba(0,0,0,0.20); }
+  to { background-color: rgba(0,0,0,0); }
+}
+
+@keyframes backgroundSettingsPanelIn {
+  from {
+    transform: translate3d(
+      0,
+      calc(50dvh + 50% + 24px),
+      0
+    );
+  }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes backgroundSettingsPanelOut {
+  from { transform: translate3d(0, 0, 0); }
+  to {
+    transform: translate3d(
+      0,
+      calc(50dvh + 50% + 24px),
+      0
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background-settings.is-opening,
+  .background-settings.is-closing,
+  .background-settings.is-opening .background-settings-content,
+  .background-settings.is-closing .background-settings-content {
+    animation-duration: 1ms;
+  }
+}
+
+.background-settings-content {
+  width: 100%;
+  max-width: 380px;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  --settings-panel-padding-x: clamp(22px, 5vw, 30px);
+  --settings-panel-padding-y: var(--settings-panel-padding-x);
+  padding:
+    var(--settings-panel-padding-y)
+    var(--settings-panel-padding-x);
+  background: #f2f1f5;
+}
+
+.settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  min-height: 46px;
+  transform: translateY(-6px);
+
+  margin:
+    0
+    calc(var(--settings-panel-padding-x) * -0.5)
+    clamp(18px, 5vw, 25px)
+    calc(var(--settings-panel-padding-x) * -0.25);
+}
+
+.settings-heading h2 {
+  margin: 0 0 0 clamp(4px, 1.5vw, 8px);
+  font-size: 20px;
+}
+
+.settings-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #747b87;
+  margin: 20px 0 11px;
+}
+
+.background-options {
+  display: flex;
+  gap: 12px;
+}
+
+
+
+body.dark-mode {
+  color-scheme: dark;
+
+  --dark-page-background: #000000;
+  --dark-glass-surface: #1c1b1d;
+  --dark-modal-background: #212121;
+  --dark-choice-background: #3c3c3c;
+  --header-surface-rgb: 28, 28, 30;
+
+  --modal-background: var(--dark-modal-background);
+
+  --text: #f2f2f7;
+  --secondary: #a1a1aa;
+
+  color: var(--text);
+  background: var(--dark-page-background);
+}
+
+body.dark-mode header::before {
+  border-bottom-color: rgba(255,255,255,0.08);
+}
+
+body.dark-mode .subtitle,
+body.dark-mode .hint,
+body.dark-mode .result-description,
+body.dark-mode .detail-description,
+body.dark-mode .status,
+body.dark-mode footer,
+body.dark-mode .version-info {
+  color: #a1a1aa;
+}
+
+body.dark-mode .result-card,
+body.dark-mode .empty,
+body.dark-mode .detail {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.16);
+}
+
+body.dark-mode .result-card {
+  background: var(--dark-glass-surface);
+}
+
+body.dark-mode input {
+  color: #f2f2f7;
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.18);
+}
+
+.search-input-wrap {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  isolation: isolate;
+  border-radius: 999px;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.search-active-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  will-change: transform;
+}
+
+.search-preview {
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-preview[hidden] { display: none; }
+
+.search-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 7px;
+  row-gap: 2px;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(128,128,128,0.24);
+  color: var(--secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-preview-row:last-child { border-bottom: 0; }
+.search-preview-field { min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.search-preview-separator { color: var(--secondary); opacity: 0.75; }
+.search-preview-muted { color: var(--secondary); }
+.search-preview-match { color: var(--text); }
+.search-preview-empty { padding: 12px 0; color: var(--secondary); text-align: left; }
+
+/* 标题栏与悬浮搜索栏分离运动：进入时标题栏先上移，退出时搜索栏先归位。 */
+body.search-active header,
+body.search-exiting header {
+  transform: translate3d(0, -110%, 0);
+}
+
+body.search-restoring header,
+body.search-revealing header {
+  transform: translate3d(0, 0, 0);
+}
+
+/* 搜索栏仅在搜索状态下独立固定，不改变它在页面中的原始占位。 */
+body.search-active .search-box.search-bar-placeholder,
+body.search-exiting .search-box.search-bar-placeholder {
+  min-height: 42px;
+}
+
+/* 随机浏览内容进入搜索时下移淡出；退出时等待标题栏复位后再淡入。 */
+#resultTitle, #results {
+  transition:
+    opacity 300ms ease,
+    transform 380ms cubic-bezier(0.22,1,0.36,1);
+}
+body.search-active #resultTitle,
+body.search-active #results,
+body.search-exiting #resultTitle,
+body.search-exiting #results {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  pointer-events: none;
+}
+body.search-restoring #resultTitle,
+body.search-restoring #results {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition-delay: 180ms;
+}
+body.search-revealing #resultTitle,
+body.search-revealing #results {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition-delay: 0ms;
+}
+
+/* 预览固定在顶部搜索栏下方，不再参与 header 的位移计算。 */
+body.search-active #searchPreview,
+body.search-exiting #searchPreview {
+  position: fixed;
+  z-index: 1100;
+  top: var(--search-preview-top, calc(env(safe-area-inset-top) + 52px));
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px clamp(18px,4vw,32px) calc(20px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+body.search-active #searchPreview {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  transition-delay: 500ms;
+}
+body.search-exiting #searchPreview {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition-delay: 0ms;
+}
+
+body.search-active .status,
+body.search-active footer,
+body.search-exiting .status,
+body.search-exiting footer {
+  opacity: 0;
+  pointer-events: none;
+}
+.status,
+footer {
+  transition: opacity 300ms ease;
+}
+body.search-restoring .status,
+body.search-restoring footer {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 180ms;
+}
+body.search-revealing .status,
+body.search-revealing footer {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0ms;
+}
+
+body.search-active .detail {
+  position: fixed;
+  z-index: 1300;
+  top: calc(env(safe-area-inset-top) + 74px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+}
+body.search-active.has-detail #searchPreview { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .search-active-bar, .search-preview, #resultTitle, #results,
+  header { transition-duration: 1ms; }
+}
+
+
+
+/* 搜索框描边由统一的 SVG 边线控制 */
+.search-input-wrap::before {
+  content: none;
+}
+
+/* 自定义背景下的独立玻璃遮罩 */
+body[data-background-url] {
+  --custom-surface-opacity: 0.3;
+  --custom-surface-blur: 2px;
+  --custom-surface-light-rgb: 255, 255, 255;
+  --custom-surface-dark-rgb: 28, 27, 29;
+}
+
+body[data-background-url] .result-card,
+body[data-background-url] .empty,
+body[data-background-url] .detail,
+body[data-background-url] .search-input-wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+/* 遮罩位于组件背景之上、内容之下 */
+body[data-background-url] .result-card::before,
+body[data-background-url] .empty::before,
+body[data-background-url] .detail::before,
+body[data-background-url] .search-input-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+
+  background: rgba(
+    var(--custom-surface-light-rgb),
+    var(--custom-surface-opacity)
+  );
+
+  backdrop-filter: blur(var(--custom-surface-blur));
+  -webkit-backdrop-filter: blur(var(--custom-surface-blur));
+}
+
+/* 搜索栏保留原有玻璃观感，但不再受界面模糊滑块控制 */
+body[data-background-url] .search-input-wrap::before {
+  background: rgba(var(--custom-surface-light-rgb), 0.3);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+/* 自定义背景下，仅由独立遮罩控制模糊 */
+body[data-background-url] .result-card,
+body[data-background-url] .empty,
+body[data-background-url] .detail,
+body[data-background-url] #searchInput {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 自定义背景下，遮罩接管组件表面颜色 */
+body[data-background-url] .result-card,
+body[data-background-url] .empty,
+body[data-background-url] .detail {
+  background: transparent;
+}
+
+/* 搜索框整体使用遮罩，输入框本身不再单独覆盖遮罩 */
+body[data-background-url] #searchInput {
+  background: transparent;
+}
+
+/* 自定义背景时，搜索框外层只保留固定边缘高光，不叠加固定色面 */
+body[data-background-url] .search-input-wrap {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+}
+
+/* 深色模式：词条卡片使用原有深色 */
+body.dark-mode[data-background-url] .result-card::before {
+  background: rgba(
+    28, 27, 29,
+    var(--custom-surface-opacity)
+  );
+}
+
+/* 深色模式：空状态与词条卡片统一使用深色表面，透明度和模糊由滑块控制 */
+body.dark-mode[data-background-url] .empty::before {
+  background: rgba(
+    var(--custom-surface-dark-rgb),
+    var(--custom-surface-opacity)
+  );
+}
+
+/* 详情组件继续保留原有白色玻璃色系 */
+body.dark-mode[data-background-url] .detail::before {
+  background: rgba(
+    255, 255, 255,
+    var(--custom-surface-opacity)
+  );
+}
+
+/* 深色模式搜索框：使用深色表面，透明度与模糊仍由滑块控制 */
+body.dark-mode[data-background-url] .search-input-wrap::before {
+  background: rgba(
+    var(--custom-surface-dark-rgb),
+    0.3
+  );
+}
+
+/* 深色模式下，避免原始搜索框背景覆盖遮罩 */
+body.dark-mode[data-background-url] #searchInput {
+  background: transparent;
+}
+
+/* 深色模式搜索框保留白色上下反射，左右融入深色表面 */
+body.dark-mode[data-background-url] .search-input-wrap {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+}
+
+.search-icon {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: #9299a5;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.search-clear-button {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  width: 20px;
+	height: 20px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+
+  cursor: pointer;
+  z-index: 3;
+}
+
+.search-clear-button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.search-clear-button[hidden] {
+  display: none;
+}
+
+#searchInput {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 0 48px 0 46px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: none;
+  position: relative;
+  z-index: 1;
+
+  background: rgba(255,255,255,0.07);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.10);
+
+  backdrop-filter: blur(25px) saturate(180%);
+  -webkit-backdrop-filter: blur(25px) saturate(180%);
+  -webkit-tap-highlight-color: transparent;
+
+  transition: box-shadow 0.2s ease;
+}
+
+#searchInput:focus {
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.14);
+}
+
+#searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
+body.dark-mode #searchInput {
+  background: rgba(255,255,255,0.035);
+  border-color: rgba(255,255,255,0.12);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.08);
+}
+
+body.dark-mode #searchInput:focus {
+  border-color: rgba(255,255,255,0.32);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.12);
+}
+
+body.dark-mode .result-name,
+body.dark-mode .search-box label,
+body.dark-mode .section-title,
+body.dark-mode .detail-name {
+  color: #f2f2f7;
+}
+
+body.dark-mode .code {
+  background: rgba(255,255,255,0.10);
+  color: #9fc2ff;
+  border-color: rgba(255,255,255,0.18);
+}
+
+body.dark-mode .arrow {
+  color: #a1a1aa;
+}
+
+body.dark-mode .detail-code {
+  color: #9fc2ff;
+}
+
+body.dark-mode .background-settings-content {
+  color: #f2f2f7;
+  background: var(--dark-page-background);
+  border-color: rgba(255,255,255,0.16);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.dark-mode .settings-label {
+  color: #b0b0b8;
+}
+
+body.dark-mode .update-modal-content h2,
+body.dark-mode .update-modal-content h3,
+body.dark-mode .update-modal-content p,
+body.dark-mode .update-modal-content li {
+  color: #eeeeF2;
+}
+
+.background-settings-content {
+  border: 0.5px solid rgba(0,0,0,0.22);
+	box-shadow: 0 15px 45px rgba(0,0,0,0.10);
+}
+
+.custom-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(100% - 42px);
+  margin-inline: 21px;
+  height: 34px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  outline: none;
+}
+
+.slider-thumb {
+  position: absolute;
+  left: 40%;
+  top: 50%;
+  width: 42px;
+  height: 26px;
+  transform: translate(-50%, -50%) scale(1);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.85);
+  border: 0.5px solid rgba(0,0,0,0.22);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.9),
+    0 2px 8px rgba(0,0,0,0.10);
+  transition:
+  transform 200ms cubic-bezier(0.22,1,0.36,1),
+  background 200ms cubic-bezier(0.22,1,0.36,1),
+  border-color 200ms cubic-bezier(0.22,1,0.36,1),
+  box-shadow 200ms cubic-bezier(0.22,1,0.36,1);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  z-index: 2;
+  will-change: left, transform, width;
+}
+
+.custom-slider.dragging .slider-thumb {
+  background: rgba(255,255,255,0.10);
+  border-color: rgba(0,0,0,0.48);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.48),
+    inset 0 0 1px rgba(255,255,255,0.25),
+    0 2px 7px rgba(0,0,0,0.08);
+  cursor: grabbing;
+  transition:
+    background 200ms cubic-bezier(0.22,1,0.36,1),
+    border-color 200ms cubic-bezier(0.22,1,0.36,1),
+    box-shadow 200ms cubic-bezier(0.22,1,0.36,1);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.custom-slider.releasing .slider-thumb {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.slider-thumb.pulse {
+  animation: sliderPulse 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sliderPulse {
+  0% {
+    width: 42px;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+  38% {
+    width: 26px;
+    transform: translate(-50%, -50%) scale(1.20);
+  }
+  100% {
+    width: 42px;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+}
+
+
+body.dark-mode .slider-thumb {
+  background: rgba(255,255,255,0.85);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.42),
+    inset 1px 0 0 rgba(255,255,255,0.025),
+    inset -1px 0 0 rgba(255,255,255,0.025),
+    0 2px 8px rgba(0,0,0,0.10);
+}
+
+body.dark-mode .custom-slider.dragging .slider-thumb {
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.38),
+    inset 0 0 1px rgba(255,255,255,0.20),
+    0 2px 7px rgba(0,0,0,0.08);
+}
+
+.slider-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgba(120,120,120,0.16);
+  overflow: hidden;
+}
+
+.slider-progress {
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: #0087FF;
+}
+
+.custom-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 3;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: none;
+}
+
+.custom-slider input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.background-options button {
+  flex: 1;
+}
+
+#resetBackground {
+  margin-top: 22px;
+}
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.confirm-overlay[hidden] {
+  display: none;
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 340px;
+  padding: 26px 22px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  transform-origin: center;
+  scale: 1;
+	box-shadow: 0 18px 55px rgba(0,0,0,0.18);
+}
+
+.update-modal-content,
+.confirm-dialog {
+  background: var(--modal-background);
+}
+
+.confirm-message {
+  color: #20232a;
+  font-size: 16px;
+  line-height: 1.6;
+  text-align: center;
+  padding: 4px 2px 24px;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.confirm-actions button {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 46px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* 弹窗触碰时使用独立 scale，避免与出现动画的 transform 冲突 */
+.confirm-dialog {
+  transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.confirm-dialog.is-pressed {
+  scale: 1.02;
+}
+
+body.dark-mode .confirm-dialog {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+	box-shadow: 0 18px 55px rgba(0,0,0,0.38);
+}
+
+body.dark-mode .confirm-message {
+  color: #f5f5f7;
+}
+
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -35px;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image: var(--custom-background-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  filter: blur(var(--background-blur, 0px));
+  transform: scale(1.02);
+}
+
+.app-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+
+  min-width: 0px;
+	min-height: 48px;
+	padding: 12px 9px;
+
+  border-radius: 999px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+
+    transform: scale(1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-button:active {
+  transform: scale(1);
+}
+
+/* 只有圆形按钮按下时放大 */
+.circle-button:active {
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.06);
+  border: 0.5px solid rgba(0, 0, 0, 0.48);
+}
+
+body.dark-mode .circle-button:active {
+  background: rgba(0, 0, 0, 0.12);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+
+/* 触点高光元素 */
+.touch-glow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+
+  background: radial-gradient(
+    circle,
+    rgba(255,255,255,0.34),
+    rgba(255,255,255,0.13) 45%,
+    transparent 75%
+  );
+
+  transform: translate(-50%, -50%) scale(0);
+}
+
+/* 第一类：通用玻璃按钮 */
+.glass-button {
+  min-height: 42px;
+  padding: 0 22px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  border: 1px solid rgba(255,255,255,0.75);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--button-text, var(--text));
+  box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+body.dark-mode .glass-button {
+  border: none;
+  background: var(--dark-glass-surface);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+/* 通用玻璃按钮：整行宽度模式 */
+.glass-button.is-full-width {
+  display: flex;
+  width: 100%;
+}
+
+/* 第二类：蓝色实底按钮 */
+.blue-button {
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: 999px;
+  background: #0087FF;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+body.dark-mode .blue-button {
+  border: none;
+}
+
+/* 第三类：选择按钮 */
+.choice-button {
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 999px;
+  background: #c7c6ca;
+  color: var(--button-text, #202124);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+body.dark-mode .choice-button {
+  border: none;
+  background: var(--dark-choice-background);
+  color: var(--button-text, #f2f2f7);
+}
+
+
+/* 第四类：圆形玻璃按钮 */
+.circle-button {
+  width: 46px;
+  height: 46px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid rgba(75, 80, 90, 0.18);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+
+  color: var(--text);
+
+  box-shadow:
+    0 3px 12px rgba(35, 42, 55, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.84),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.055);
+
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+}
+
+/* 深色模式：白色顶部反射，暗色底部收边 */
+body.dark-mode .circle-button {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(35, 35, 38, 0.20);
+
+  box-shadow:
+    0 3px 12px rgba(0, 0, 0, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* 移除旧的圆周渐变描边 */
+.circle-button::before {
+  content: none;
+}
+
+
+.close-button {
+  font-size: 35px;
+  line-height: 1;
+  font-weight: 650;
+}
+
+body.dark-mode #resetBackground {
+  color: #FF383C;
+}
+
+#confirmResetBackground,
+body.dark-mode #confirmResetBackground {
+  color: #FF383C;
+}
+
+.background-settings-content,
+.update-modal-content,
+.confirm-dialog {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.background-settings-content {
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.update-modal-content {
+  max-height: 80vh;
+  max-height: 80dvh;
+}
+
+.confirm-dialog {
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
+
+
+/* iOS Liquid Glass：浅色模式
+   上下边缘以极淡暗反射收边，左右逐渐融入浅色背景 */
+.result-card,
+.empty,
+.detail,
+.update-modal-content,
+.background-settings-content,
+.confirm-dialog {
+  border-radius: var(--ios-surface-radius);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+      rgba(255, 255, 255, 0.58),
+      rgba(255, 255, 255, 0.58)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+
+  box-shadow:
+    0 7px 22px rgba(35, 42, 55, 0.045);
+
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* 词条卡片与空状态组件统一使用 iOS 18 固定圆角矩形 */
+.result-card,
+.empty {
+  border-radius: 24px;
+}
+
+/* iOS Liquid Glass：深色模式
+   上下边缘以极淡白色反射收边，左右融入深色背景 */
+body.dark-mode .result-card,
+body.dark-mode .empty,
+body.dark-mode .detail,
+body.dark-mode .update-modal-content,
+body.dark-mode .background-settings-content,
+body.dark-mode .confirm-dialog {
+  background:
+    linear-gradient(
+      rgba(35, 35, 38, 0.62),
+      rgba(35, 35, 38, 0.62)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.19);
+
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+
+/* 设置面板保持原有实色，不使用背景模糊；边缘反射和阴影沿用玻璃组件 */
+.background-settings-content {
+  background:
+    linear-gradient(#f2f1f5, #f2f1f5) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.dark-mode .background-settings-content {
+  background:
+    linear-gradient(#000000, #000000) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 默认背景下：词条卡片取消内透边缘高光与阴影，保留原有模糊设置 */
+body:not([data-background-url]) .result-card {
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+}
+
+body.dark-mode:not([data-background-url]) .result-card {
+  background: var(--dark-glass-surface);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+/* 搜索框：复用主要玻璃表面的方向性边缘反射 */
+.search-input-wrap {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+      rgba(255, 255, 255, 0.58),
+      rgba(255, 255, 255, 0.58)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+  box-shadow: 0 7px 22px rgba(35, 42, 55, 0.045);
+  backdrop-filter: blur(var(--custom-surface-blur, 2px)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--custom-surface-blur, 2px)) saturate(150%);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 使用自定义背景时，由内部玻璃遮罩单独负责模糊，避免叠加 */
+body[data-background-url] .search-input-wrap {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.search-input-wrap #searchInput {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.search-input-wrap #searchInput:focus {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+body.dark-mode .search-input-wrap {
+  background:
+    linear-gradient(
+      rgba(35, 35, 38, 0.62),
+      rgba(35, 35, 38, 0.62)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.19);
+  backdrop-filter: blur(var(--custom-surface-blur, 2px)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--custom-surface-blur, 2px)) saturate(145%);
+}
+
+/* 自定义背景下：词条卡片表面由滑块遮罩控制，
+   边缘渐变高光固定，不随透明度和模糊滑块变化 */
+body[data-background-url] .result-card {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.dark-mode[data-background-url] .result-card {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 自定义背景下：空状态组件与词条卡片采用相同的透明表面和边缘处理 */
+body[data-background-url] .empty {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.dark-mode[data-background-url] .empty {
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 数字 ID 使用独立的圆角矩形 */
+.code {
+  border-radius: 18px;
+}
+
+</style>
+</head>
+
+<body>
+
+
+<header>
+  <div class="header-content">
+    <div class="header-top">
+      <div>
+        <h1 class="header-title">搜寻</h1>
+      </div>
+
+      <button class="app-button circle-button settings-button" id="openBackgroundSettings"
+        type="button" aria-label="背景设置">
+        ⚙
+      </button>
+    </div>
+
+  </div>
+</header>
+
+<div class="background-settings" id="backgroundSettingsPanel" data-scroll-lock hidden>
+  <div class="background-settings-content">
+    <div class="settings-heading">
+      <h2>背景设置</h2>
+      <button type="button" id="closeBackgroundSettings" class="app-button circle-button close-button">✕</button>
+    </div>
+
+    <div class="settings-label">背景模式</div>
+
+    <div class="background-options">
+      <button type="button" id="lightBackground" class="app-button glass-button">浅色</button>
+      <button type="button" id="darkBackground" class="app-button glass-button">深色</button>
+    </div>
+
+    <div class="settings-label">自定义背景</div>
+
+    <label class="upload-background app-button glass-button is-full-width">
+      从相册选择图片
+      <input
+        type="file"
+        id="backgroundImageInput"
+        accept="image/*"
+        hidden
+      >
+    </label>
+
+
+<div class="settings-label">背景模糊程度</div>
+
+<div class="custom-slider" id="blurSlider">
+  <div class="slider-track">
+    <div class="slider-progress" id="blurProgress"></div>
+  </div>
+
+  <div class="slider-thumb" id="blurThumb"></div>
+
+<input
+  type="range"
+  id="backgroundBlur"
+  min="0"
+  max="5"
+  step="any"
+  value="2"
+>
+</div>
+
+<div class="settings-label">界面模糊程度</div>
+
+<div class="custom-slider" id="uiBlurSlider">
+  <div class="slider-track">
+    <div class="slider-progress" id="uiBlurProgress"></div>
+  </div>
+
+  <div class="slider-thumb" id="uiBlurThumb"></div>
+
+<input
+  type="range"
+  id="uiBlur"
+  min="0"
+  max="5"
+  step="any"
+  value="2"
+  tabindex="-1"
+>
+</div>
+
+<button type="button" id="resetBackground" class="app-button glass-button is-full-width">
+  恢复默认背景
+</button>
+</div>
+
+</div>
+
+<div class="confirm-overlay" id="resetConfirmOverlay" data-scroll-lock hidden>
+  <div class="confirm-dialog" role="dialog"
+    aria-modal="true" aria-labelledby="resetConfirmTitle">
+
+    <div class="confirm-message" id="resetConfirmTitle">
+      这样会将 iDictionary 恢复为默认背景。
+    </div>
+
+    <div class="confirm-actions">
+      <button type="button" id="cancelResetBackground" class="app-button choice-button">
+        取消
+      </button>
+
+      <button type="button" id="confirmResetBackground" class="app-button choice-button">
+        确认恢复
+      </button>
+    </div>
+	</div>
+</div>
+
+</div>
+
+<main>
+  <div class="search-box">
+    <div class="search-active-bar" id="searchActiveBar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"
+              fill="none" stroke="currentColor" stroke-width="2.8"/>
+            <path d="M16 16L21 21"
+              fill="none" stroke="currentColor" stroke-width="2.8"
+              stroke-linecap="round"/>
+          </svg>
+
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="搜索 ID 或中文含义"
+            autocomplete="off"
+          >
+
+          <button
+            type="button"
+            id="searchClearButton"
+            class="search-clear-button"
+            aria-label="清除搜索内容"
+            hidden
+          >
+            <svg viewBox="0 0 27 27" aria-hidden="true">
+              <defs>
+                <mask id="clearXMask">
+                  <rect width="27" height="27" fill="white"/>
+                  <path
+                    d="M9 9 L18 18 M18 9 L9 18"
+                    stroke="black"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                </mask>
+              </defs>
+              <circle
+                cx="13.5"
+                cy="13.5"
+                r="12.5"
+                fill="rgba(128,128,128,0.58)"
+                mask="url(#clearXMask)"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail" id="detail">
+    <div class="detail-code" id="detailCode"></div>
+
+    <div class="detail-section">
+      <div class="detail-label">主要含义</div>
+      <div class="detail-main-meaning" id="detailMainMeaning"></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">引申含义</div>
+      <div class="detail-extended-meaning" id="detailExtendedMeaning"></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">详细描述</div>
+      <div class="detail-description" id="detailDescription"></div>
+    </div>
+
+    <button class="app-button blue-button" onclick="closeDetail()">
+      收起详情
+    </button>
+  </div>
+  
+  <div class="section-title" id="resultTitle">
+    随机浏览
+  </div>
+
+  <div class="results" id="results"></div>
+  <div class="search-preview" id="searchPreview" hidden></div>
+
+  <div class="status" id="status">
+    正在同步词典数据……
+  </div>
+</main>
+
+<footer>
+  <div>iDictionary · Designed by T from FishTank 1</div>
+  <div class="version-info">
+    客户端版本：<span id="appVersion">正在读取…</span>
+  </div>
+  <div class="version-info">
+    词典版本：<span id="dictionaryVersion">正在读取…</span>
+  </div>
+</footer>
+
+  <div id="updateModal" class="update-modal" data-scroll-lock hidden>
+  <div class="update-modal-content">
+    <h2>iDictionary已完成更新</h2>
+
+    <p id="updateVersion"></p>
+
+    <h3>更新内容</h3>
+    <ul id="updateChangelog"></ul>
+
+    <button id="closeUpdateModal" class="app-button blue-button" type="button">
+  		确认
+		</button>
+  </div>
+</div>
+
+<script>
+// 开发版使用独立的本地存储命名空间，避免与测试版共享设置。
+const clientTestStorage = {
+  getItem(key) {
+    return localStorage.getItem("client-test:" + key);
+  },
+  setItem(key, value) {
+    localStorage.setItem("client-test:" + key, value);
+  },
+  removeItem(key) {
+    localStorage.removeItem("client-test:" + key);
+  }
+};
+
+let dictionary = [];
+let cachedRandomEntries = [];
+
+const searchInput =
+  document.getElementById("searchInput");
+
+const results =
+  document.getElementById("results");
+
+const resultTitle =
+  document.getElementById("resultTitle");
+
+const statusText =
+  document.getElementById("status");
+
+
+function render(items) {
+  results.replaceChildren();
+
+  if (items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "没有找到相关词条";
+    results.appendChild(empty);
+    return;
+  }
+
+  items.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "result-card";
+
+    const code = document.createElement("div");
+    code.className = "code";
+    code.textContent = item.code;
+
+    const info = document.createElement("div");
+    info.className = "result-info";
+
+    const name = document.createElement("div");
+    name.className = "result-name";
+    name.textContent = item.mainMeaning;
+
+    const description = document.createElement("div");
+    description.className = "result-description";
+    description.textContent = item.extendedMeaning || item.description || "";
+
+    const arrow = document.createElement("div");
+    arrow.className = "arrow";
+    arrow.textContent = "›";
+
+    info.appendChild(name);
+    info.appendChild(description);
+    card.appendChild(code);
+    card.appendChild(info);
+    card.appendChild(arrow);
+
+    card.addEventListener("click", () => showDetail(item));
+    results.appendChild(card);
+  });
+}
+
+function renderSearchPreview(items, keyword = "") {
+  searchPreview.replaceChildren();
+  if (!keyword.trim()) return;
+
+  const matchedHan = new Set(
+    Array.from(keyword).filter(char => /\p{Script=Han}/u.test(char))
+  );
+  const isChineseSearch = matchedHan.size > 0;
+
+  function makeField(value) {
+    const field = document.createElement("span");
+    field.className = "search-preview-field";
+
+    for (const char of Array.from(String(value ?? ""))) {
+      const part = document.createElement("span");
+      part.className =
+        isChineseSearch && /\p{Script=Han}/u.test(char)
+          ? "search-preview-match"
+          : "search-preview-muted";
+      part.textContent = char;
+      field.appendChild(part);
+    }
+    return field;
+  }
+
+  if (items.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "search-preview-empty";
+    empty.textContent = "没有找到相关词条";
+    searchPreview.appendChild(empty);
+    return;
+  }
+
+  items.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "search-preview-row";
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+
+    const code = makeField(item.code);
+    const separatorOne = document.createElement("span");
+    separatorOne.className = "search-preview-separator";
+    separatorOne.textContent = "｜";
+    const main = makeField(item.mainMeaning);
+    const separatorTwo = document.createElement("span");
+    separatorTwo.className = "search-preview-separator";
+    separatorTwo.textContent = "｜";
+    const extended = makeField(item.extendedMeaning || "—");
+
+    row.append(code, separatorOne, main, separatorTwo, extended);
+    row.addEventListener("click", () => showDetail(item));
+    row.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        showDetail(item);
+      }
+    });
+    searchPreview.appendChild(row);
+  });
+}
+
+
+function showDetail(item) {
+  document.getElementById("detailCode").textContent =
+    item.code;
+
+  document.getElementById("detailMainMeaning").textContent =
+    item.mainMeaning || "";
+
+  document.getElementById("detailExtendedMeaning").textContent =
+    item.extendedMeaning || "暂无引申含义";
+
+  document.getElementById("detailDescription").textContent =
+    item.description || "暂时没有详细描述";
+
+  document.getElementById("detail").style.display =
+    "block";
+
+  if (document.body.classList.contains("search-active")) {
+    document.body.classList.add("has-detail");
+  }
+}
+
+
+function closeDetail() {
+  document.getElementById("detail").style.display =
+    "none";
+  document.body.classList.remove("has-detail");
+}
+
+
+function getRandomEntries(items, count) {
+  const shuffled = [...items];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [shuffled[i], shuffled[j]] =
+      [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled.slice(0, count);
+}
+
+function searchDictionary() {
+  const keyword = searchInput.value
+    .trim()
+    .toLowerCase();
+
+  closeDetail();
+
+  if (!keyword) {
+    if (document.body.classList.contains("search-active")) {
+      renderSearchPreview([], "");
+      return;
+    }
+
+    resultTitle.textContent = "随机浏览";
+    render(cachedRandomEntries);
+    return;
+  }
+
+  const matched = dictionary.filter(item =>
+    String(item.code).toLowerCase().includes(keyword) ||
+    String(item.mainMeaning || "").toLowerCase().includes(keyword) ||
+    String(item.extendedMeaning || "").toLowerCase().includes(keyword) ||
+    String(item.description || "").toLowerCase().includes(keyword)
+  );
+
+  if (document.body.classList.contains("search-active")) {
+    renderSearchPreview(matched, searchInput.value.trim());
+    return;
+  }
+
+  resultTitle.textContent = "搜索结果（" + matched.length + "）";
+  render(matched);
+}
+
+
+async function loadDictionary() {
+  try {
+    const response = await fetch(
+      "../dictionary.json?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.entries)) {
+      throw new Error("词典数据格式不正确");
+    }
+
+    dictionary = data.entries
+      .filter(item => item && item.code !== undefined)
+      .map(item => ({
+        code: String(item.code),
+        mainMeaning: String(item.mainMeaning ?? item.name ?? ""),
+        extendedMeaning: String(item.extendedMeaning || ""),
+        description: String(item.description || "")
+      }))
+      .filter(item => item.mainMeaning.trim());
+
+    if (dictionary.length === 0) {
+      throw new Error("未在词典中找到有效词条");
+    }
+
+    // 每次应用启动并成功加载词典时抽取一次，搜索和退出搜索均复用同一组词条。
+    cachedRandomEntries = getRandomEntries(dictionary, 5);
+        document.getElementById("dictionaryVersion").textContent =
+      data.version || "未知";
+
+    searchDictionary();
+
+    statusText.textContent =
+  "当前收录词条：" + dictionary.length +
+  "条 · 词典更新日期：" + data.updatedAt;
+
+  } catch (error) {
+    console.error(error);
+
+    resultTitle.textContent = "词典暂时无法加载";
+
+    results.replaceChildren();
+
+    const message = document.createElement("div");
+    message.className = "empty";
+    message.textContent =
+      "暂时无法读取词典数据，请检查网络或稍后重试。";
+
+    results.appendChild(message);
+
+    statusText.textContent =
+      "错误信息：" + error.message;
+  }
+}
+  async function loadAppVersion() {
+  const versionElement =
+    document.getElementById("appVersion");
+
+  try {
+    const response = await fetch(
+      "./app-version.json?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("版本文件暂时无法加载");
+    }
+
+    const data = await response.json();
+
+    versionElement.textContent = data.version || "未知";
+  } catch (error) {
+    console.error("客户端版本暂时无法读取：", error);
+    versionElement.textContent = "暂时不可用";
+  }
+}
+
+  
+
+async function showUpdateNotice() {
+  try {
+    const response = await fetch(
+      "./app-version.json?t=" + Date.now(),
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+      throw new Error("更新日志暂时无法读取");
+    }
+
+    const data = await response.json();
+    const currentVersion = data.version;
+
+    const lastVersion =
+      clientTestStorage.getItem("lastClientVersion");
+
+    if (!lastVersion) {
+      clientTestStorage.setItem(
+        "lastClientVersion",
+        currentVersion
+      );
+      return;
+    }
+
+    if (lastVersion === currentVersion) return;
+
+    document.getElementById("updateVersion").textContent =
+      "当前客户端版本：" + currentVersion;
+
+    const list =
+      document.getElementById("updateChangelog");
+
+    list.replaceChildren();
+
+    if (Array.isArray(data.changelog) && data.changelog.length > 0) {
+  data.changelog.forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    list.appendChild(li);
+  });
+} else {
+  const li = document.createElement("li");
+  li.textContent = "暂无更新日志";
+  list.appendChild(li);
+}
+
+    document.getElementById("updateModal").hidden = false;
+
+    clientTestStorage.setItem(
+      "lastClientVersion",
+      currentVersion
+    );
+
+  } catch (error) {
+    console.error("更新日志暂时无法显示：", error);
+  }
+}
+
+
+document.getElementById("closeUpdateModal")
+  .addEventListener("click", () => {
+    document.getElementById("updateModal").hidden = true;
+  });
+
+
+const searchClearButton =
+  document.getElementById("searchClearButton");
+
+const searchActiveBar = document.getElementById("searchActiveBar");
+const searchPreview = document.getElementById("searchPreview");
+const searchBox = document.querySelector(".search-box");
+const appHeader = document.querySelector("header");
+
+// 搜索栏与标题栏共用同一条 CSS 高度公式，避免 ResizeObserver 延迟造成间距跳动。
+
+let searchEntryTimer = null;
+let searchExitTimer = null;
+let searchHeaderRestoreTimer = null;
+let searchBarReturnTimer = null;
+let searchRevealTimer = null;
+let searchViewportHeight = 0;
+let searchKeyboardWasOpen = false;
+let searchBarTransitionHandler = null;
+let searchHeaderTransitionHandler = null;
+
+function getSearchSafeTop() {
+  const safeArea = parseFloat(
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--safe-area-top")
+  ) || 0;
+  const visualOffset = window.visualViewport
+    ? window.visualViewport.offsetTop
+    : 0;
+
+  return Math.max(safeArea, visualOffset) + 8;
+}
+
+function enterSearchMode() {
+  const body = document.body;
+  const isSearchTransitioning =
+    body.classList.contains("search-exiting") ||
+    body.classList.contains("search-restoring") ||
+    body.classList.contains("search-revealing");
+
+  // 正常搜索状态不重复进入；退出/恢复动画中再次聚焦时，直接接管当前动画。
+  if (body.classList.contains("search-active") && !isSearchTransitioning) return;
+
+  clearTimeout(searchEntryTimer);
+  clearTimeout(searchExitTimer);
+  clearTimeout(searchHeaderRestoreTimer);
+  clearTimeout(searchBarReturnTimer);
+  clearTimeout(searchRevealTimer);
+  if (searchBarTransitionHandler) {
+    searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+    searchBarTransitionHandler = null;
+  }
+  if (searchHeaderTransitionHandler) {
+    appHeader.removeEventListener("transitionend", searchHeaderTransitionHandler);
+    searchHeaderTransitionHandler = null;
+  }
+
+  body.classList.remove(
+    "search-exiting",
+    "search-restoring",
+    "search-revealing"
+  );
+  searchBox.classList.add("search-bar-placeholder");
+
+  const homeRect = searchActiveBar.getBoundingClientRect();
+  const targetTop = getSearchSafeTop();
+
+  searchActiveBar.style.position = "fixed";
+  searchActiveBar.style.top = homeRect.top + "px";
+  searchActiveBar.style.left = homeRect.left + "px";
+  searchActiveBar.style.width = homeRect.width + "px";
+  searchActiveBar.style.margin = "0";
+  searchActiveBar.style.zIndex = "1200";
+  searchActiveBar.style.transition = "none";
+  searchActiveBar.style.transform = "none";
+
+  searchPreview.hidden = false;
+  void searchPreview.offsetWidth;
+
+  document.body.style.setProperty(
+    "--search-preview-top",
+    (targetTop + homeRect.height + 2) + "px"
+  );
+
+  searchViewportHeight = window.visualViewport
+    ? window.visualViewport.height
+    : window.innerHeight;
+  searchKeyboardWasOpen = false;
+
+  // 标题栏先开始上移；搜索栏延迟启动自己的独立动画。
+  body.classList.add("search-active");
+  searchDictionary();
+
+  searchEntryTimer = setTimeout(() => {
+    if (!document.body.classList.contains("search-active")) return;
+
+    searchActiveBar.style.transition =
+      "transform 380ms cubic-bezier(0.22, 1, 0.36, 1)";
+    void searchActiveBar.offsetWidth;
+
+    requestAnimationFrame(() => {
+      searchActiveBar.style.transform =
+        "translate3d(0, " + (targetTop - homeRect.top) + "px, 0)";
+    });
+
+    searchBarTransitionHandler = event => {
+      if (event.target !== searchActiveBar || event.propertyName !== "transform") return;
+      searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+      searchBarTransitionHandler = null;
+
+      searchActiveBar.style.transition = "none";
+      searchActiveBar.style.top = targetTop + "px";
+      searchActiveBar.style.transform = "none";
+    };
+    searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
+  }, 110);
+}
+
+function finishSearchHeaderRestore() {
+  if (searchHeaderTransitionHandler) {
+    appHeader.removeEventListener("transitionend", searchHeaderTransitionHandler);
+    searchHeaderTransitionHandler = null;
+  }
+
+  if (!document.body.classList.contains("search-restoring")) return;
+
+  clearTimeout(searchHeaderRestoreTimer);
+  document.body.classList.remove("search-restoring", "search-active");
+  document.body.classList.add("search-revealing");
+  searchViewportHeight = 0;
+  searchKeyboardWasOpen = false;
+
+  searchDictionary();
+
+  clearTimeout(searchRevealTimer);
+  searchRevealTimer = setTimeout(() => {
+    document.body.classList.remove("search-revealing");
+
+    // 恢复阶段如果用户再次点了搜索框，待界面完全复位后重新进入专注模式。
+    if (document.activeElement === searchInput) {
+      enterSearchMode();
+    }
+  }, 420);
+}
+
+function exitSearchMode() {
+  if (
+    !document.body.classList.contains("search-active") ||
+    document.body.classList.contains("search-exiting") ||
+    document.body.classList.contains("search-restoring") ||
+    document.body.classList.contains("search-revealing")
+  ) return;
+
+  closeDetail();
+  searchInput.blur();
+
+  clearTimeout(searchEntryTimer);
+  clearTimeout(searchExitTimer);
+  clearTimeout(searchHeaderRestoreTimer);
+  clearTimeout(searchBarReturnTimer);
+  clearTimeout(searchRevealTimer);
+
+  // 无论通过何种方式退出，都清除本次查询内容。
+  searchInput.value = "";
+  searchClearButton.hidden = true;
+  searchPreview.replaceChildren();
+
+  if (searchBarTransitionHandler) {
+    searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+    searchBarTransitionHandler = null;
+  }
+
+  const currentRect = searchActiveBar.getBoundingClientRect();
+  const homeRect = searchBox.getBoundingClientRect();
+
+  document.body.classList.add("search-exiting");
+
+  searchActiveBar.style.transition = "none";
+  searchActiveBar.style.top = currentRect.top + "px";
+  searchActiveBar.style.left = currentRect.left + "px";
+  searchActiveBar.style.width = currentRect.width + "px";
+  searchActiveBar.style.transform = "none";
+  void searchActiveBar.offsetWidth;
+
+  const deltaX = homeRect.left - currentRect.left;
+  const deltaY = homeRect.top - currentRect.top;
+
+  // 搜索栏先启动回程；标题栏使用与进入搜索相同的 560ms 移动时长。
+  searchActiveBar.style.transition =
+    "transform 380ms cubic-bezier(0.22, 1, 0.36, 1)";
+  requestAnimationFrame(() => {
+    searchActiveBar.style.transform =
+      "translate3d(" + deltaX + "px, " + deltaY + "px, 0)";
+  });
+
+  searchExitTimer = setTimeout(() => {
+    if (!document.body.classList.contains("search-exiting")) return;
+
+    document.body.classList.remove("search-exiting");
+    document.body.classList.add("search-restoring");
+
+    searchHeaderTransitionHandler = event => {
+      if (event.target !== appHeader || event.propertyName !== "transform") return;
+      finishSearchHeaderRestore();
+    };
+    appHeader.addEventListener("transitionend", searchHeaderTransitionHandler);
+
+    clearTimeout(searchHeaderRestoreTimer);
+    searchHeaderRestoreTimer = setTimeout(finishSearchHeaderRestore, 580);
+  }, 60);
+
+  const finishBarReturn = () => {
+    if (!document.body.classList.contains("search-exiting") &&
+        !document.body.classList.contains("search-restoring")) return;
+
+    if (searchBarTransitionHandler) {
+      searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
+      searchBarTransitionHandler = null;
+    }
+
+    clearTimeout(searchBarReturnTimer);
+    searchActiveBar.removeAttribute("style");
+    searchBox.classList.remove("search-bar-placeholder");
+    searchPreview.hidden = true;
+    document.body.style.removeProperty("--search-preview-top");
+    // search-active 保留到标题栏恢复完成，避免提前切回普通词条卡片。
+  };
+
+  searchBarTransitionHandler = event => {
+    if (event.target !== searchActiveBar || event.propertyName !== "transform") return;
+    finishBarReturn();
+  };
+  searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
+  searchBarReturnTimer = setTimeout(() => {
+    finishBarReturn();
+  }, 420);
+}
+
+searchInput.addEventListener("focus", enterSearchMode);
+
+searchInput.addEventListener("input", () => {
+  searchDictionary();
+  searchClearButton.hidden = !searchInput.value;
+});
+
+// 右侧叉号只清空查询内容，不退出搜索模式。
+searchClearButton.addEventListener("click", () => {
+  searchInput.value = "";
+  searchClearButton.hidden = true;
+  searchDictionary();
+  searchInput.focus();
+});
+
+document.addEventListener("pointerdown", event => {
+  if (!document.body.classList.contains("search-active")) return;
+  if (document.body.classList.contains("has-detail")) return;
+
+  const target = event.target;
+  const insideSearch = searchActiveBar.contains(target);
+  const insideDetail = document.getElementById("detail").contains(target);
+  if (insideSearch || insideDetail) return;
+
+  const searchBarRect = searchActiveBar.getBoundingClientRect();
+
+  // 点击搜索框顶部的空白区域时退出。
+  if (event.clientY < searchBarRect.top) {
+    exitSearchMode();
+    return;
+  }
+
+  // 仅允许点击搜索结果内容区左右两侧的留白退出；
+  // 点击结果行本身仍保留原有的词条详情交互。
+  if (target === searchPreview) {
+    const previewStyle = getComputedStyle(searchPreview);
+    const leftInset = parseFloat(previewStyle.paddingLeft) || 0;
+    const rightInset = parseFloat(previewStyle.paddingRight) || 0;
+    const previewRect = searchPreview.getBoundingClientRect();
+    const contentLeft = previewRect.left + leftInset;
+    const contentRight = previewRect.right - rightInset;
+
+    if (event.clientX < contentLeft || event.clientX > contentRight) {
+      exitSearchMode();
+    }
+  }
+}, true);
+
+function handleSearchViewportResize() {
+  if (!document.body.classList.contains("search-active")) return;
+  if (document.body.classList.contains("has-detail")) return;
+
+  const currentHeight = window.visualViewport
+    ? window.visualViewport.height
+    : window.innerHeight;
+
+  // 先确认键盘确实打开过，再把视口恢复视为键盘收起。
+  if (searchViewportHeight && currentHeight < searchViewportHeight - 120) {
+    searchKeyboardWasOpen = true;
+    return;
+  }
+
+  if (
+    searchKeyboardWasOpen &&
+    searchViewportHeight &&
+    currentHeight >= searchViewportHeight - 80 &&
+    !searchInput.value.trim()
+  ) {
+    exitSearchMode();
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", handleSearchViewportResize);
+} else {
+  window.addEventListener("resize", handleSearchViewportResize);
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" &&
+      document.body.classList.contains("search-active")) {
+    searchInput.blur();
+  }
+});
+
+let touchGuardButton = null;
+let touchGuardPointerId = null;
+let touchGuardSuppressClick = false;
+let touchGuardClearTimer = null;
+
+// 按下时记录按钮
+document.addEventListener("pointerdown", event => {
+  const button = event.target.closest?.("button, .upload-background");
+
+  if (!button || touchGuardButton) return;
+
+  clearTimeout(touchGuardClearTimer);
+
+  touchGuardButton = button;
+  touchGuardPointerId = event.pointerId;
+  touchGuardSuppressClick = false;
+}, true);
+
+// 只判断松手时的位置
+document.addEventListener("pointerup", event => {
+  if (
+    !touchGuardButton ||
+    event.pointerId !== touchGuardPointerId
+  ) return;
+
+  const rect = touchGuardButton.getBoundingClientRect();
+
+  const inside =
+    event.clientX >= rect.left &&
+    event.clientX <= rect.right &&
+    event.clientY >= rect.top &&
+    event.clientY <= rect.bottom;
+
+  if (!inside) {
+    touchGuardSuppressClick = true;
+
+    touchGuardClearTimer = setTimeout(() => {
+      touchGuardSuppressClick = false;
+    }, 0);
+  }
+
+  touchGuardButton = null;
+  touchGuardPointerId = null;
+}, true);
+
+document.addEventListener("pointercancel", event => {
+  if (event.pointerId !== touchGuardPointerId) return;
+
+  touchGuardButton = null;
+  touchGuardPointerId = null;
+  touchGuardSuppressClick = false;
+  clearTimeout(touchGuardClearTimer);
+}, true);
+
+// 松手在外部时，阻止浏览器可能产生的点击
+document.addEventListener("click", event => {
+  if (!touchGuardSuppressClick) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  touchGuardSuppressClick = false;
+  clearTimeout(touchGuardClearTimer);
+}, true);
+
+// 触点高光：进入播放，离开清除，重新进入重新播放
+let pressedGlowTarget = null;
+let pressedGlowPointerId = null;
+let pressedGlowElement = null;
+let pressedGlowAnimation = null;
+let pressedDialog = null;
+
+function clearGlow() {
+  if (pressedGlowAnimation) {
+    pressedGlowAnimation.cancel();
+    pressedGlowAnimation = null;
+  }
+
+  if (pressedGlowElement) {
+    pressedGlowElement.remove();
+    pressedGlowElement = null;
+  }
+
+  pressedGlowTarget = null;
+}
+
+function startGlow(target, event) {
+  clearGlow();
+
+  const rect = target.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  const glow = document.createElement("span");
+  glow.className = "touch-glow";
+
+  glow.style.left = x + "px";
+  glow.style.top = y + "px";
+
+  target.appendChild(glow);
+
+  const farthestX = Math.max(x, rect.width - x);
+  const farthestY = Math.max(y, rect.height - y);
+
+  const radius = Math.hypot(farthestX, farthestY);
+  const scale = radius * 2 / 12;
+
+  pressedGlowTarget = target;
+  pressedGlowElement = glow;
+
+  pressedGlowAnimation = glow.animate(
+    [
+      {
+        opacity: 0.48,
+        transform: "translate(-50%, -50%) scale(0)"
+      },
+      {
+        opacity: 0.25,
+        transform: `translate(-50%, -50%) scale(${scale})`
+      }
+    ],
+    {
+      duration: 550,
+      easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+      fill: "forwards"
+    }
+  );
+}
+
+function getGlowTargetAtPoint(x, y) {
+  const element = document.elementFromPoint(x, y);
+
+  return element?.closest?.(
+    "button, .upload-background, .search-input-wrap"
+  ) || null;
+}
+
+document.addEventListener("pointerdown", event => {
+  const dialog = event.target.closest?.(".confirm-dialog");
+
+  if (dialog) {
+    pressedDialog = dialog;
+    dialog.classList.add("is-pressed");
+  }
+
+  const target = getGlowTargetAtPoint(
+    event.clientX,
+    event.clientY
+  );
+
+  if (!target || target.closest(".custom-slider")) return;
+
+  pressedGlowPointerId = event.pointerId;
+  startGlow(target, event);
+}, true);
+
+document.addEventListener("pointermove", event => {
+  if (event.pointerId !== pressedGlowPointerId) return;
+
+  const target = getGlowTargetAtPoint(
+    event.clientX,
+    event.clientY
+  );
+
+  // 仍在原组件内部，不重播动画
+  if (target === pressedGlowTarget) return;
+
+  // 离开原组件，立即删除高光
+  clearGlow();
+
+  // 进入新组件，从新的坐标开始扩散
+  if (target && !target.closest(".custom-slider")) {
+    startGlow(target, event);
+  }
+}, true);
+
+function clearPressEffects() {
+  clearGlow();
+  pressedGlowPointerId = null;
+
+  if (pressedDialog) {
+    pressedDialog.classList.remove("is-pressed");
+    pressedDialog = null;
+  }
+}
+
+document.addEventListener("pointerup", clearPressEffects, true);
+document.addEventListener("pointercancel", clearPressEffects, true);
+window.addEventListener("blur", clearPressEffects);
+
+
+loadDictionary();
+loadAppVersion();
+showUpdateNotice();
+</script>
+
+
+<script>
+if ("serviceWorker" in navigator) {
+  let hadController = !!navigator.serviceWorker.controller;
+  let refreshing = false;
+
+  navigator.serviceWorker.addEventListener(
+    "controllerchange",
+    () => {
+      if (!hadController || refreshing) return;
+
+      refreshing = true;
+
+      window.location.reload();
+    }
+  );
+
+  window.addEventListener("load", async () => {
+    try {
+      const registration =
+        await navigator.serviceWorker.register("./sw.js");
+
+      await registration.update();
+
+      console.log("PWA 已启用，正在检查更新");
+
+setInterval(() => {
+  if (!document.hidden) {
+    registration.update().catch(error => {
+      console.error("定期更新检查失败：", error);
+    });
+  }
+}, 5 * 60 * 1000);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    registration.update().catch(error => {
+      console.error("前台更新检查失败：", error);
+    });
+  }
+});
+
+    } catch (error) {
+      console.error("PWA 注册失败：", error);
+    }
+  });
+}
+</script>
+
+
+<script>
+const backgroundPanel = document.getElementById("backgroundSettingsPanel");
+
+const backgroundImageInput = document.getElementById("backgroundImageInput");
+
+const backgroundDBRequest = indexedDB.open("iDictionarySettings-client-test", 1);
+
+backgroundDBRequest.onupgradeneeded = event => {
+  const db = event.target.result;
+
+  if (!db.objectStoreNames.contains("background")) {
+    db.createObjectStore("background");
+  }
+};
+
+function saveBackgroundImage(image) {
+  const db = backgroundDBRequest.result;
+
+  const transaction = db.transaction("background", "readwrite");
+  transaction.objectStore("background").put(image, "customImage");
+
+  transaction.oncomplete = () => {
+    applyBackgroundImage(image);
+  };
+}
+
+function applyBackgroundImage(image) {
+  const oldUrl = document.body.dataset.backgroundUrl;
+
+  if (oldUrl) {
+    URL.revokeObjectURL(oldUrl);
+  }
+
+  const imageUrl = URL.createObjectURL(image);
+
+  document.body.dataset.backgroundUrl = imageUrl;
+
+  document.body.style.setProperty(
+    "--custom-background-image",
+    "url('" + imageUrl + "')"
+  );
+
+  [document.documentElement, document.body].forEach(element => {
+    element.style.backgroundImage = "";
+    element.style.backgroundSize = "";
+    element.style.backgroundPosition = "";
+    element.style.backgroundAttachment = "";
+    element.style.backgroundRepeat = "";
+  });
+
+  const blurValue = document.getElementById("backgroundBlur").value;
+  document.body.style.setProperty("--background-blur", blurValue + "px");
+}
+
+backgroundImageInput.addEventListener("change", event => {
+  const image = event.target.files[0];
+
+  if (!image) return;
+
+  if (!image.type.startsWith("image/")) {
+    alert("请选择有效的图片或文件。");
+    return;
+  }
+
+  saveBackgroundImage(image);
+
+  event.target.value = "";
+});
+
+
+function updatePageScrollLock() {
+  const layers = document.querySelectorAll("[data-scroll-lock]");
+
+  const hasOpenLayer = Array.from(layers).some(layer => {
+    return !layer.hidden &&
+      getComputedStyle(layer).display !== "none";
+  });
+
+  document.documentElement.classList.toggle(
+    "scroll-locked",
+    hasOpenLayer
+  );
+
+  document.body.classList.toggle(
+    "scroll-locked",
+    hasOpenLayer
+  );
+}
+
+const scrollLockObserver = new MutationObserver(updatePageScrollLock);
+
+document.querySelectorAll("[data-scroll-lock]").forEach(layer => {
+  scrollLockObserver.observe(layer, {
+    attributes: true,
+    attributeFilter: ["hidden", "style"]
+  });
+});
+
+updatePageScrollLock();
+
+let scrollLockTouchY = 0;
+
+document.addEventListener("touchstart", event => {
+  if (
+    !document.body.classList.contains("scroll-locked") ||
+    event.touches.length !== 1
+  ) return;
+
+  scrollLockTouchY = event.touches[0].clientY;
+}, {
+  passive: true,
+  capture: true
+});
+
+document.addEventListener("touchmove", event => {
+  if (!document.body.classList.contains("scroll-locked")) return;
+
+  if (event.touches.length !== 1) {
+    event.preventDefault();
+    return;
+  }
+
+  const currentY = event.touches[0].clientY;
+  const deltaY = currentY - scrollLockTouchY;
+
+  scrollLockTouchY = currentY;
+
+  const target = event.target.nodeType === Node.ELEMENT_NODE
+    ? event.target
+    : event.target.parentElement;
+
+  const layer = target.closest("[data-scroll-lock]");
+
+  if (
+    !layer ||
+    layer.hidden ||
+    getComputedStyle(layer).display === "none"
+  ) {
+    event.preventDefault();
+    return;
+  }
+
+  let element = target;
+
+  while (element && element !== layer) {
+    const style = getComputedStyle(element);
+
+    const isScrollable =
+      (style.overflowY === "auto" || style.overflowY === "scroll") &&
+      element.scrollHeight > element.clientHeight + 1;
+
+    if (isScrollable) {
+      const canScroll =
+        deltaY > 0
+          ? element.scrollTop > 0
+          : deltaY < 0
+            ? element.scrollTop + element.clientHeight < element.scrollHeight - 1
+            : true;
+
+      if (canScroll) return;
+    }
+
+    element = element.parentElement;
+  }
+
+  event.preventDefault();
+}, {
+  passive: false,
+  capture: true
+});
+
+function applyUiSurfaceSettings(value) {
+  const blur = Math.max(0, Math.min(5, Number(value)));
+  const opacity = 0.1 + blur * 0.1;
+
+  document.body.style.setProperty(
+    "--custom-surface-opacity",
+    String(opacity)
+  );
+
+  document.body.style.setProperty(
+    "--custom-surface-blur",
+    blur + "px"
+  );
+}
+
+function createSliderController(config) {
+  const input = document.getElementById(config.inputId);
+  const container = document.getElementById(config.containerId);
+  const thumb = document.getElementById(config.thumbId);
+  const progressBar = document.getElementById(config.progressId);
+
+  let idleTimer = null;
+  let pulseTimer = null;
+  let lastX = 0;
+  let lastY = 0;
+  let pointerActive = false;
+  let pulsePlayed = false;
+  let releaseAnimationHandler = null;
+
+  function updateVisuals() {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const value = Number(input.value);
+    const progress = ((value - min) / (max - min)) * 100;
+
+    thumb.style.left = progress + "%";
+    progressBar.style.width = progress + "%";
+  }
+
+    function syncValue() {
+    updateVisuals();
+
+    if (config.storageKey === "uiBlur") {
+      applyUiSurfaceSettings(input.value);
+    } else {
+      document.body.style.setProperty(
+        config.cssVariable,
+        input.value + "px"
+      );
+    }
+
+    clientTestStorage.setItem(config.storageKey, input.value);
+  }
+
+    function setValue(value) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return;
+
+    input.value = String(Math.max(min, Math.min(max, number)));
+
+    updateVisuals();
+
+    if (config.storageKey === "uiBlur") {
+      applyUiSurfaceSettings(input.value);
+    } else {
+      document.body.style.setProperty(
+        config.cssVariable,
+        input.value + "px"
+      );
+    }
+  }
+
+  function clearPulse() {
+    clearTimeout(pulseTimer);
+    thumb.classList.remove("pulse");
+  }
+
+  function triggerPulse() {
+    pulsePlayed = true;
+    clearPulse();
+    void thumb.offsetWidth;
+    thumb.classList.add("pulse");
+
+    pulseTimer = setTimeout(() => {
+      thumb.classList.remove("pulse");
+      pulseTimer = null;
+    }, 420);
+  }
+
+  function scheduleIdlePulse() {
+    clearTimeout(idleTimer);
+
+    idleTimer = setTimeout(() => {
+      if (pointerActive) triggerPulse();
+      idleTimer = null;
+    }, 65);
+  }
+
+  input.addEventListener("input", syncValue);
+
+  thumb.addEventListener("pointerdown", event => {
+    event.preventDefault();
+
+    clearTimeout(idleTimer);
+    clearPulse();
+    
+    if (releaseAnimationHandler) {
+  thumb.removeEventListener("animationend", releaseAnimationHandler);
+  releaseAnimationHandler = null;
+}
+
+container.classList.remove("releasing");
+
+pointerActive = true;
+pulsePlayed = false;
+    lastX = event.clientX;
+    lastY = event.clientY;
+
+    container.classList.add("dragging");
+    scheduleIdlePulse();
+
+    thumb.setPointerCapture(event.pointerId);
+  });
+
+  thumb.addEventListener("pointermove", event => {
+    if (!thumb.hasPointerCapture(event.pointerId)) return;
+
+    const dx = event.clientX - lastX;
+    const dy = event.clientY - lastY;
+
+    lastX = event.clientX;
+    lastY = event.clientY;
+
+    if (Math.hypot(dx, dy) >= 2.5) {
+      clearTimeout(idleTimer);
+      clearPulse();
+      scheduleIdlePulse();
+    }
+
+    const rect = container.getBoundingClientRect();
+    const progress = Math.max(
+      0,
+      Math.min(1, (event.clientX - rect.left) / rect.width)
+    );
+
+    const min = Number(input.min);
+    const max = Number(input.max);
+
+    input.value = String(min + progress * (max - min));
+
+    input.dispatchEvent(new Event("input", {
+      bubbles: true
+    }));
+  });
+
+	function stopDragging() {
+  if (!pointerActive) return;
+
+  pointerActive = false;
+  clearTimeout(idleTimer);
+
+  if (!pulsePlayed) {
+    triggerPulse();
+  }
+
+  if (thumb.classList.contains("pulse")) {
+    releaseAnimationHandler = function(event) {
+      if (event.animationName !== "sliderPulse") return;
+
+      container.classList.remove("releasing");
+      thumb.removeEventListener("animationend", releaseAnimationHandler);
+      releaseAnimationHandler = null;
+    };
+
+    container.classList.add("releasing");
+    thumb.addEventListener("animationend", releaseAnimationHandler);
+  } else {
+    container.classList.remove("releasing");
+  }
+
+  container.classList.remove("dragging");
+}
+  
+  thumb.addEventListener("pointerup", stopDragging);
+  thumb.addEventListener("pointercancel", stopDragging);
+
+  updateVisuals();
+
+  return { setValue };
+}
+
+
+const sliderControllers = [
+  createSliderController({
+    containerId: "blurSlider",
+    inputId: "backgroundBlur",
+    thumbId: "blurThumb",
+    progressId: "blurProgress",
+    storageKey: "backgroundBlur",
+    cssVariable: "--background-blur"
+  }),
+
+  createSliderController({
+    containerId: "uiBlurSlider",
+    inputId: "uiBlur",
+    thumbId: "uiBlurThumb",
+    progressId: "uiBlurProgress",
+    storageKey: "uiBlur",
+    cssVariable: "--ui-blur"
+  })
+];
+
+
+backgroundDBRequest.onsuccess = event => {
+  const db = event.target.result;
+
+  const savedBackgroundBlur =
+    clientTestStorage.getItem("backgroundBlur");
+
+  const savedUiBlur =
+    clientTestStorage.getItem("uiBlur");
+
+  if (savedBackgroundBlur !== null) {
+    sliderControllers[0].setValue(savedBackgroundBlur);
+  }
+
+  if (savedUiBlur !== null) {
+    sliderControllers[1].setValue(savedUiBlur);
+  }
+
+  const transaction = db.transaction("background", "readonly");
+  const request = transaction.objectStore("background").get("customImage");
+
+  request.onsuccess = () => {
+    if (request.result) {
+      applyBackgroundImage(request.result);
+    }
+  };
+};
+
+backgroundDBRequest.onerror = () => {
+  console.error("背景图片数据库打开失败");
+};
+
+function openBackgroundSettings() {
+  backgroundPanel.classList.remove("is-closing");
+  backgroundPanel.hidden = false;
+
+  // 确保从屏幕底部的初始状态开始播放展开动画
+  void backgroundPanel.offsetWidth;
+  backgroundPanel.classList.add("is-opening");
+}
+
+// 沉浸进度由滚动增量连续驱动，达到上限后保持，反向滚动时直接回退。
+const HEADER_COLLAPSE_DISTANCE = 110;
+const headerTitle = document.querySelector(".header-title");
+let headerImmersionProgress = Math.max(
+  0,
+  Math.min(1, window.scrollY / HEADER_COLLAPSE_DISTANCE)
+);
+let lastHeaderScrollY = window.scrollY;
+
+function syncHeaderImmersionLayout() {
+  document.documentElement.style.setProperty(
+    "--header-progress",
+    headerImmersionProgress.toFixed(4)
+  );
+
+  // 读取标题栏当前真实布局高度，同步更新搜索栏停靠位置。
+  // 这里在同一轮布局更新中完成测量，不依赖 ResizeObserver 的异步回调。
+  if (appHeader) {
+    const currentHeaderHeight = appHeader.getBoundingClientRect().height;
+    document.documentElement.style.setProperty(
+      "--header-current-height",
+      currentHeaderHeight + "px"
+    );
+  }
+
+  if (headerTitle && appHeader) {
+    const titleWidth = headerTitle.offsetWidth;
+    const headerStyle = getComputedStyle(appHeader);
+    const headerLeft = appHeader.getBoundingClientRect().left;
+    const headerContentLeft = parseFloat(headerStyle.paddingLeft) || 0;
+    const titleStartX = headerLeft + headerContentLeft + titleWidth / 2;
+    const titleShift = window.innerWidth / 2 - titleStartX;
+
+    document.documentElement.style.setProperty(
+      "--header-title-shift",
+      titleShift + "px"
+    );
+  }
+
+  document.body.classList.toggle(
+    "header-compact",
+    headerImmersionProgress >= 0.999
+  );
+}
+
+function updateHeaderScrollState() {
+  const currentScrollY = window.scrollY;
+  const delta = currentScrollY - lastHeaderScrollY;
+  lastHeaderScrollY = currentScrollY;
+
+  if (
+    document.body.classList.contains("search-active") ||
+    document.body.classList.contains("search-exiting") ||
+    document.body.classList.contains("search-restoring") ||
+    document.body.classList.contains("search-revealing")
+  ) {
+    return;
+  }
+
+  if (Math.abs(delta) < 0.01) return;
+
+  headerImmersionProgress = Math.max(
+    0,
+    Math.min(1, headerImmersionProgress + delta / HEADER_COLLAPSE_DISTANCE)
+  );
+  syncHeaderImmersionLayout();
+}
+
+window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
+window.addEventListener("resize", syncHeaderImmersionLayout, { passive: true });
+syncHeaderImmersionLayout();
+updateHeaderScrollState();
+
+
+
+function closeBackgroundSettings() {
+  if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) {
+    return;
+  }
+
+  backgroundPanel.classList.remove("is-opening");
+  backgroundPanel.classList.add("is-closing");
+}
+
+backgroundPanel.addEventListener("animationend", event => {
+  if (
+    event.target !== backgroundPanel ||
+    event.animationName !== "backgroundSettingsOverlayOut"
+  ) return;
+
+  backgroundPanel.hidden = true;
+  backgroundPanel.classList.remove("is-opening", "is-closing");
+});
+
+document.getElementById("openBackgroundSettings")
+  .addEventListener("click", openBackgroundSettings);
+
+document.getElementById("closeBackgroundSettings")
+  .addEventListener("click", closeBackgroundSettings);
+
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const statusBarStyleMeta = document.querySelector(
+  'meta[name="apple-mobile-web-app-status-bar-style"]'
+);
+
+function updateThemeColor() {
+  const isDarkMode = document.body.classList.contains("dark-mode");
+
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute(
+      "content",
+      isDarkMode ? "#000000" : "#ffffff"
+    );
+  }
+
+  if (statusBarStyleMeta) {
+    statusBarStyleMeta.setAttribute(
+      "content",
+      isDarkMode ? "black" : "default"
+    );
+  }
+}
+
+const savedColorMode = clientTestStorage.getItem("colorMode");
+
+if (savedColorMode === "dark") {
+  document.body.classList.add("dark-mode");
+} else {
+  document.body.classList.remove("dark-mode");
+}
+updateThemeColor();
+
+document.getElementById("lightBackground")
+  .addEventListener("click", () => {
+    document.body.classList.remove("dark-mode");
+    clientTestStorage.setItem("colorMode", "light");
+    updateThemeColor();
+  });
+
+document.getElementById("darkBackground")
+  .addEventListener("click", () => {
+    document.body.classList.add("dark-mode");
+    clientTestStorage.setItem("colorMode", "dark");
+    updateThemeColor();
+  });
+
+
+const resetConfirmOverlay = document.getElementById("resetConfirmOverlay");
+
+document.getElementById("resetBackground").addEventListener("click", () => {
+  resetConfirmOverlay.hidden = false;
+});
+
+function closeResetConfirm() {
+  resetConfirmOverlay.hidden = true;
+}
+
+document.getElementById("cancelResetBackground").addEventListener("click", () => {
+  closeResetConfirm();
+});
+
+
+document.getElementById("confirmResetBackground").addEventListener("click", () => {
+  const oldUrl = document.body.dataset.backgroundUrl;
+
+  if (oldUrl) {
+    URL.revokeObjectURL(oldUrl);
+  }
+
+  delete document.body.dataset.backgroundUrl;
+
+  document.body.style.removeProperty("--custom-background-image");
+  document.body.style.removeProperty("--background-blur");
+
+  [document.documentElement, document.body].forEach(element => {
+    element.style.backgroundImage = "";
+    element.style.backgroundSize = "";
+    element.style.backgroundPosition = "";
+    element.style.backgroundAttachment = "";
+    element.style.backgroundRepeat = "";
+  });
+
+  document.body.classList.remove("dark-mode");
+  updateThemeColor();
+
+  const transaction = backgroundDBRequest.result
+    .transaction("background", "readwrite");
+
+  transaction.objectStore("background").delete("customImage");
+
+  closeResetConfirm();
+});
+
+
+</script>
+
+</body>
+</html>
