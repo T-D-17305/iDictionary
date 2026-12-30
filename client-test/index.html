@@ -3124,6 +3124,9 @@ backgroundDBRequest.onerror = () => {
 };
 
 function openBackgroundSettings() {
+  // 取消上一次关闭任务，避免延迟回调把刚打开的面板再次隐藏。
+  clearTimeout(backgroundPanelDismissTimer);
+  backgroundPanelDismissTimer = null;
   backgroundPanel.classList.remove(
     "is-closing", "is-opening", "is-dragging", "is-drag-dismissed"
   );
@@ -3400,6 +3403,7 @@ backgroundPanel.addEventListener("animationend", event => {
   if (
     event.target === backgroundPanel &&
     event.animationName === "backgroundSettingsOverlayOut" &&
+    backgroundPanel.classList.contains("is-closing") &&
     !backgroundPanel.classList.contains("is-drag-dismissed")
   ) {
     finalizeBackgroundPanelClose();
