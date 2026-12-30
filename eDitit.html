@@ -1545,7 +1545,6 @@ async function saveTestClientSnapshot(token) {
   for (const path of CLIENT_RELEASE_FILES) {
     snapshotContents[path] = await readGitHubFile(token,path,mainHead);
   }
-  const backupHead = await getGitRef(token,"test-backup");
   const treeElements = [];
   for (const path of CLIENT_RELEASE_FILES) {
     const file = snapshotContents[path];
@@ -1562,8 +1561,8 @@ async function saveTestClientSnapshot(token) {
     });
   }
   const result = await commitTreeToBranch(
-    token,"test-backup",backupHead,treeElements,
-    "Replace previous test client snapshot",false
+    token,"test-backup",mainHead,treeElements,
+    "Replace previous test client snapshot",true
   );
   return {mainHead,backupCommit:result.commitSha};
 }
