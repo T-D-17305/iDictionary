@@ -2462,6 +2462,23 @@ function exitSearchMode() {
 
 searchInput.addEventListener("focus", enterSearchMode);
 
+// 输入框为空时，键盘收起导致输入框失焦，即退出搜索模式。
+// 延后一帧检查，避免退出流程自身调用 blur() 时重复触发。
+searchInput.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (
+      document.body.classList.contains("search-active") &&
+      !document.body.classList.contains("search-exiting") &&
+      !document.body.classList.contains("search-restoring") &&
+      !document.body.classList.contains("search-revealing") &&
+      !searchInput.value.trim() &&
+      document.activeElement !== searchInput
+    ) {
+      exitSearchMode();
+    }
+  }, 80);
+});
+
 searchInput.addEventListener("beforeinput", event => {
   if (document.body.classList.contains("search-focus-transitioning")) {
     event.preventDefault();
@@ -3306,6 +3323,126 @@ function closeBackgroundSettings() {
   backgroundPanel.classList.remove("is-opening");
   backgroundPanel.classList.add("is-closing");
 }
+
+// 在面板非交互空白区域下滑 100px 关闭；按钮、滑块及上传区域不参与拖动。
+const backgroundPanelContent = backgroundPanel.querySelector(".background-settings-content");
+const SETTINGS_DRAG_CLOSE_DISTANCE = 100;
+let settingsDragPointerId = null;
+let settingsDragStartY = 0;
+let settingsDragOffset = 0;
+let settingsDragActive = false;
+let settingsDragFinishing = false;
+
+backgroundPanelContent.addEventListener("pointerdown", event => {
+  if (
+    backgroundPanel.hidden ||
+    backgroundPanel.classList.contains("is-closing") ||
+    event.button !== 0 ||
+    event.target.closest("button, input, label, .custom-slider, a, select, textarea")
+  ) return;
+
+  settingsDragPointerId = event.pointerId;
+  settingsDragStartY = event.clientY;
+  settingsDragOffset = 0;
+  settingsDragActive = true;
+  settingsDragFinishing = false;
+  backgroundPanelContent.style.transition = "none";
+  backgroundPanelContent.style.touchAction = "none";
+  backgroundPanelContent.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+
+backgroundPanelContent.addEventListener("pointermove", event => {
+  if (!settingsDragActive || event.pointerId !== settingsDragPointerId) return;
+
+  settingsDragOffset = Math.max(0, event.clientY - settingsDragStartY);
+  backgroundPanelContent.style.transform =
+    "translate3d(0, " + settingsDragOffset + "px, 0)";
+
+  const progress = Math.min(1, settingsDragOffset / SETTINGS_DRAG_CLOSE_DISTANCE);
+  backgroundPanel.style.backgroundColor =
+    "rgba(0, 0, 0, " + (0.20 * (1 - progress)) + ")";
+  event.preventDefault();
+});
+
+function finishSettingsDrag(event, cancelled = false) {
+  if (!settingsDragActive || event.pointerId !== settingsDragPointerId) return;
+
+  settingsDragActive = false;
+  settingsDragPointerId = null;
+
+  if (backgroundPanelContent.hasPointerCapture(event.pointerId)) {
+    backgroundPanelContent.releasePointerCapture(event.pointerId);
+  }
+
+  const shouldClose = !cancelled && settingsDragOffset >= SETTINGS_DRAG_CLOSE_DISTANCE;
+  backgroundPanelContent.style.transition =
+    "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+  backgroundPanel.style.transition = "background-color 240ms ease";
+
+  if (shouldClose) {
+    const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
+    const travelDistance = Math.max(
+      panelHeight + 40,
+      window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+    );
+    backgroundPanelContent.style.transform =
+      "translate3d(0, " + travelDistance + "px, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0)";
+
+    settingsDragFinishing = true;
+    const completeClose = transitionEvent => {
+      if (
+        transitionEvent.target !== backgroundPanelContent ||
+        transitionEvent.propertyName !== "transform" ||
+        !settingsDragFinishing
+      ) return;
+
+      backgroundPanelContent.removeEventListener("transitionend", completeClose);
+      settingsDragFinishing = false;
+      backgroundPanel.hidden = true;
+      backgroundPanel.classList.remove("is-opening", "is-closing");
+      backgroundPanelContent.style.removeProperty("transform");
+      backgroundPanelContent.style.removeProperty("transition");
+      backgroundPanelContent.style.removeProperty("touch-action");
+      backgroundPanel.style.removeProperty("background-color");
+      backgroundPanel.style.removeProperty("transition");
+    };
+    backgroundPanelContent.addEventListener("transitionend", completeClose);
+    setTimeout(() => {
+      if (!settingsDragFinishing) return;
+      completeClose({ target: backgroundPanelContent, propertyName: "transform" });
+    }, 300);
+  } else {
+    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0.20)";
+
+    const resetDragStyles = transitionEvent => {
+      if (
+        transitionEvent.target !== backgroundPanelContent ||
+        transitionEvent.propertyName !== "transform"
+      ) return;
+
+      backgroundPanelContent.removeEventListener("transitionend", resetDragStyles);
+      backgroundPanelContent.style.removeProperty("transform");
+      backgroundPanelContent.style.removeProperty("transition");
+      backgroundPanelContent.style.removeProperty("touch-action");
+      backgroundPanel.style.removeProperty("background-color");
+      backgroundPanel.style.removeProperty("transition");
+    };
+    backgroundPanelContent.addEventListener("transitionend", resetDragStyles);
+    setTimeout(() => {
+      resetDragStyles({ target: backgroundPanelContent, propertyName: "transform" });
+    }, 300);
+  }
+}
+
+backgroundPanelContent.addEventListener("pointerup", event => {
+  finishSettingsDrag(event, false);
+});
+backgroundPanelContent.addEventListener("pointercancel", event => {
+  finishSettingsDrag(event, true);
+});
 
 backgroundPanel.addEventListener("animationend", event => {
   if (
