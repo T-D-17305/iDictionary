@@ -1562,10 +1562,17 @@ async function prepareClientRelease(version, changelog) {
     if (/^(?:https?:|data:|blob:|mailto:|javascript:|tel:)/i.test(reference)) continue;
     localReferences.add(reference);
   }
-  for (const match of transformed["index.html"].matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
-    const reference = match[1].trim();
-    if (/^(?:https?:|data:|blob:)/i.test(reference)) continue;
-    localReferences.add(reference);
+  const htmlForCssScan = transformed["index.html"];
+  const cssSources = [
+    ...Array.from(htmlForCssScan.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi),match=>match[1]),
+    ...Array.from(htmlForCssScan.matchAll(/\sstyle=["']([^"']*)["']/gi),match=>match[1])
+  ];
+  for (const cssSource of cssSources) {
+    for (const match of cssSource.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+      const reference = match[1].trim();
+      if (/^(?:https?:|data:|blob:|#)/i.test(reference)) continue;
+      localReferences.add(reference);
+    }
   }
 
   const checkedPaths = new Set();
