@@ -1600,7 +1600,7 @@ async function saveTestClientSnapshot(token) {
       token,file.content,file.encoding === "base64" ? "base64" : "utf-8"
     );
     treeElements.push({path:item.snapshot,mode:"100644",type:"blob",sha:blobSha});
-    if (["app-version.json","client-icon-192.png","client-icon-512.png"].includes(item.source)) {
+    if (!item.source.startsWith("client-test/") && ["app-version.json","client-icon-192.png","client-icon-512.png"].includes(item.source)) {
       preservedShas[item.source] = file.sha;
     }
   }
@@ -1796,6 +1796,63 @@ function closeDevelopmentRestoreModal() {
   $("developmentRestoreModal").classList.add("hidden");
 }
 
+function validateClientSnapshotFiles(files,label) {
+  const errors = [];
+  let manifest;
+  try {
+    manifest = JSON.parse(files["manifest.webmanifest"].content);
+  } catch (error) {
+    errors.push(label+" Manifest JSON 无效："+error.message);
+  }
+  if (!files["index.html"] || !files["sw.js"] || !files["app-version.json"]) {
+    errors.push(label+" 快照缺少必要客户端文件");
+  }
+  try {
+    const html = files["index.html"].content;
+    const scripts = Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi));
+    scripts.forEach(match=>{if(match[1].trim()) new Function(match[1]);});
+  } catch (error) {
+    errors.push(label+" HTML 内嵌 JavaScript 语法错误："+error.message);
+  }
+  try {
+    new Function(files["sw.js"].content);
+  } catch (error) {
+    errors.push(label+" Service Worker JavaScript 语法错误："+error.message);
+  }
+  try {
+    const version = JSON.parse(files["app-version.json"].content);
+    if (!version.version || !Array.isArray(version.changelog)) {
+      errors.push(label+" app-version.json 字段不完整");
+    }
+  } catch (error) {
+    errors.push(label+" app-version.json 无效："+error.message);
+  }
+  if (manifest) {
+    const expectedIconPrefix = label === "开发版" ? "client-test-icon-" : "client-icon-";
+    for (const size of ["192","512"]) {
+      if (!(manifest.icons||[]).some(icon=>String(icon.src||"").includes(expectedIconPrefix+size+".png"))) {
+        errors.push(label+" Manifest 缺少独立的 "+size+"px 图标引用");
+      }
+    }
+    if (label === "开发版" && !String(manifest.start_url||"").includes("client-test")) {
+      errors.push("开发版快照 Manifest 入口路径不正确");
+    }
+    if (label === "测试版" && manifest.start_url !== "/iDictionary/") {
+      errors.push("测试版快照 Manifest 入口路径不正确");
+    }
+  }
+  for (const name of (label === "开发版"
+    ? ["client-test-icon-192.png","client-test-icon-512.png"]
+    : ["client-icon-192.png","client-icon-512.png"])) {
+    const icon = files[name];
+    if (!icon || icon.encoding !== "base64" || !/^[A-Za-z0-9+/]+=*$/.test(icon.content)) {
+      errors.push(label+" 快照图标缺失或 Base64 内容无效："+name);
+    }
+  }
+  if (errors.length) throw new Error(errors.join("；"));
+  return "通过："+label+"快照结构、JSON、脚本语法和独立图标检查";
+}
+
 async function confirmDevelopmentSnapshotRestore() {
   const token = $("developmentRestoreToken").value.trim();
   if (!token) {
@@ -1811,12 +1868,17 @@ async function confirmDevelopmentSnapshotRestore() {
       "index.html","manifest.webmanifest","sw.js","app-version.json",
       "client-test-icon-192.png","client-test-icon-512.png"
     ];
+    const snapshotFiles = {};
+    for (const path of devPaths) {
+      snapshotFiles[path] = await readGitHubFile(token,"snapshot/client-test/"+path,backupHead);
+    }
+    const snapshotCheck = validateClientSnapshotFiles(snapshotFiles,"开发版");
     const treeElements = [];
     const currentSw = await readGitHubFile(token,"client-test/sw.js",mainHead);
     const currentCache = currentSw.content.match(/const CACHE_NAME = "(idictionary-client-test-v)(\d+)";/);
     if (!currentCache) throw new Error("无法识别当前开发版缓存名称，已停止恢复以避免缓存冲突");
     for (const path of devPaths) {
-      const file = await readGitHubFile(token,"snapshot/client-test/"+path,backupHead);
+      const file = snapshotFiles[path];
       let content = file.content;
       if (path === "sw.js") {
         content = content.replace(
@@ -1855,6 +1917,7 @@ async function confirmDevelopmentSnapshotRestore() {
     status.textContent = "开发版已从快照恢复。提交："+commit.sha.slice(0,7);
     clientReleaseReport([
       "开发版回退完成",
+      snapshotCheck,
       "已从 test-backup/snapshot/client-test 恢复开发版客户端文件。",
       "开发版版本信息一并恢复到快照状态。",
       "开发版 Service Worker 缓存标识已递增。",
@@ -1897,6 +1960,7 @@ async function confirmClientSnapshotRestore() {
     for (const path of CLIENT_RELEASE_FILES) {
       files[path] = await readGitHubFile(token,"snapshot/"+path,backupHead);
     }
+    const snapshotCheck = validateClientSnapshotFiles(files,"测试版");
     const treeElements = [];
     const currentSw = await readGitHubFile(token,"sw.js",mainHead);
     const currentCache = currentSw.content.match(/const CACHE_NAME = "(idictionary-test-v)(\d+)";/);
@@ -1941,6 +2005,7 @@ async function confirmClientSnapshotRestore() {
     status.textContent = "测试版已从快照恢复。提交："+commit.sha.slice(0,7);
     clientReleaseReport([
       "回退完成",
+      snapshotCheck,
       "已从 test-backup/snapshot 恢复测试版客户端内容。",
       "版本号和公告保持当前值，不随快照回退。",
       "Service Worker 缓存标识已递增，客户端可检测并更新内容。",
