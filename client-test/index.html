@@ -2375,7 +2375,8 @@ function exitSearchMode() {
 
   const finishBarReturn = () => {
     if (!document.body.classList.contains("search-exiting") &&
-        !document.body.classList.contains("search-restoring")) return;
+        !document.body.classList.contains("search-restoring") &&
+        !document.body.classList.contains("search-revealing")) return;
 
     // 标题栏恢复期间 sticky 顶部位置仍在变化；等它稳定后再解除 fixed，避免闪回。
     if (document.body.classList.contains("search-restoring")) {
