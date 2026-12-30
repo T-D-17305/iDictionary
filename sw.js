@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "idictionary-v7";
+const CACHE_NAME = "idictionary-test-v8";
 
 const APP_FILES = [
   "./",
@@ -25,8 +25,8 @@ self.addEventListener("activate", event => {
       .then(keys => Promise.all(
         keys
           .filter(key =>
-            key.startsWith("idictionary-") &&
-            key !== CACHE_NAME
+            key === "idictionary-v7" ||
+            (key.startsWith("idictionary-test-") && key !== CACHE_NAME)
           )
           .map(key => caches.delete(key))
       ))
@@ -158,7 +158,8 @@ if (url.pathname.endsWith("/app-version.json")) {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
 
     if (cached) return cached;
 
