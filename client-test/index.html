@@ -35,7 +35,7 @@
 
 html {
   min-height: 100%;
-  background: transparent;
+  background: #f2f1f5;
   overflow-anchor: none;
 }
 
@@ -642,6 +642,10 @@ body.dark-mode {
 
   color: var(--text);
   background: var(--dark-page-background);
+}
+
+html:has(body.dark-mode) {
+  background: #000000;
 }
 
 body.dark-mode header {
@@ -3281,7 +3285,7 @@ function openBackgroundSettings() {
 }
 
 // 沉浸进度只跟随文档真实滚动位置；排除 iOS 橡皮筋回弹的越界位移。
-const HEADER_COLLAPSE_DISTANCE = 110;
+const HEADER_COLLAPSE_DISTANCE = 120;
 const headerTitle = document.querySelector(".header-title");
 
 function getClampedHeaderScrollY() {
@@ -3322,35 +3326,63 @@ function syncHeaderImmersionLayout() {
 }
 
 let headerScrollFrame = 0;
+let targetHeaderProgress = headerImmersionProgress;
+let lastHeaderFrameTime = 0;
+
+function isHeaderSearchTransitioning() {
+  return (
+    document.body.classList.contains("search-active") ||
+    document.body.classList.contains("search-exiting") ||
+    document.body.classList.contains("search-restoring") ||
+    document.body.classList.contains("search-revealing")
+  );
+}
+
+function renderHeaderProgress(timestamp) {
+  headerScrollFrame = 0;
+
+  if (isHeaderSearchTransitioning()) {
+    lastHeaderFrameTime = timestamp;
+    return;
+  }
+
+  const elapsed = lastHeaderFrameTime
+    ? Math.min(32, timestamp - lastHeaderFrameTime)
+    : 16;
+  lastHeaderFrameTime = timestamp;
+
+  // 以短时缓动追随滚动目标，避免快速滑动时标题位置跨帧跳变。
+  const smoothing = 1 - Math.exp(-elapsed / 68);
+  const difference = targetHeaderProgress - headerImmersionProgress;
+
+  if (Math.abs(difference) < 0.001) {
+    headerImmersionProgress = targetHeaderProgress;
+  } else {
+    headerImmersionProgress += difference * smoothing;
+  }
+
+  syncHeaderImmersionLayout();
+
+  if (Math.abs(targetHeaderProgress - headerImmersionProgress) >= 0.001) {
+    headerScrollFrame = requestAnimationFrame(renderHeaderProgress);
+  }
+}
 
 function updateHeaderScrollState() {
-  if (headerScrollFrame) return;
+  const currentScrollY = getClampedHeaderScrollY();
+  const delta = currentScrollY - lastHeaderScrollY;
+  lastHeaderScrollY = currentScrollY;
 
-  headerScrollFrame = requestAnimationFrame(() => {
-    headerScrollFrame = 0;
-    // 使用 scrollingElement 的布局视口滚动值，排除 Safari/iOS
-    // 橡皮筋回弹时 window.scrollY 与可视视口产生的越界变化。
-    const currentScrollY = getClampedHeaderScrollY();
-    const delta = currentScrollY - lastHeaderScrollY;
-    lastHeaderScrollY = currentScrollY;
+  if (isHeaderSearchTransitioning() || Math.abs(delta) < 0.01) return;
 
-    if (
-      document.body.classList.contains("search-active") ||
-      document.body.classList.contains("search-exiting") ||
-      document.body.classList.contains("search-restoring") ||
-      document.body.classList.contains("search-revealing")
-    ) {
-      return;
-    }
+  targetHeaderProgress = Math.max(
+    0,
+    Math.min(1, targetHeaderProgress + delta / HEADER_COLLAPSE_DISTANCE)
+  );
 
-    if (Math.abs(delta) < 0.01) return;
-
-    headerImmersionProgress = Math.max(
-      0,
-      Math.min(1, headerImmersionProgress + delta / HEADER_COLLAPSE_DISTANCE)
-    );
-    syncHeaderImmersionLayout();
-  });
+  if (!headerScrollFrame) {
+    headerScrollFrame = requestAnimationFrame(renderHeaderProgress);
+  }
 }
 
 updateHeaderTitlePosition();
