@@ -377,7 +377,7 @@ button {
   </p>
   <div id="appVersionStatus" class="status">正在读取客户端版本……</div>
   <div class="button-row">
-    <button class="secondary" type="button" onclick="runClientReleaseCheck()">检查并同步客户端内容</button>
+    <button class="secondary" type="button" onclick="openClientSyncModal()">检查并同步客户端内容</button>
     <button class="primary" type="button" onclick="openAppVersionModal()">修改版本号与公告</button>
   </div>
   <div class="button-row" style="margin-top:9px">
@@ -492,6 +492,19 @@ button {
       <button class="primary" onclick="publishAppVersion()">
         保存版本信息
       </button>
+    </div>
+  </div>
+</div>
+
+<div id="clientSyncModal" class="publish-modal hidden">
+  <div class="publish-modal-content">
+    <h2>同步客户端内容</h2>
+    <p>将开发版客户端代码转换并同步到测试版。当前测试版会先保存为最近一次快照。版本号和公告不会修改。</p>
+    <label class="form-label" for="clientSyncToken">Passkey</label>
+    <input id="clientSyncToken" type="password" placeholder="请输入 Passkey" autocomplete="off" spellcheck="false">
+    <div class="publish-modal-actions">
+      <button class="secondary" type="button" onclick="closeClientSyncModal()">取消</button>
+      <button class="primary" type="button" onclick="confirmClientContentSync()">确认同步</button>
     </div>
   </div>
 </div>
@@ -1662,6 +1675,58 @@ async function publishAppVersion() {
     alert("保存版本信息失败："+error.message);
   } finally {
     $("appVersionToken").value = "";
+  }
+}
+
+function openClientSyncModal() {
+  $("clientSyncToken").value = "";
+  $("clientSyncModal").classList.remove("hidden");
+}
+
+function closeClientSyncModal() {
+  $("clientSyncToken").value = "";
+  $("clientSyncModal").classList.add("hidden");
+}
+
+async function confirmClientContentSync() {
+  const token = $("clientSyncToken").value.trim();
+  if (!token) {
+    alert("请先输入 Passkey");
+    return;
+  }
+  const status = $("appVersionStatus");
+  status.textContent = "正在检查开发版与测试版……";
+  try {
+    const version = currentAppVersion?.version || "0.7";
+    const changelog = currentAppVersion?.changelog || [];
+    const plan = await prepareClientRelease(version,changelog);
+    clientReleaseReport([
+      plan.report.errors.length ? "同步已中止，检查未通过：" : "内容检查通过：",
+      ...plan.report.checks,
+      ...plan.report.warnings.map(x=>"警告："+x),
+      ...plan.report.errors.map(x=>"失败："+x)
+    ],plan.report.errors.length?"failed":"passed");
+    if (plan.report.errors.length) throw new Error("发布检查未通过，测试版未被修改");
+
+    status.textContent = "检查通过，正在保存当前测试版快照……";
+    const snapshot = await saveTestClientSnapshot(token);
+    status.textContent = "快照已保存，正在同步客户端内容……";
+    const commitSha = await publishClientFiles(token,snapshot.mainHead,plan.transformed);
+
+    status.textContent = "客户端内容同步成功。版本号保持 "+version+"。提交："+commitSha.slice(0,7);
+    clientReleaseReport([
+      "客户端内容同步完成",
+      "版本号与公告保持不变："+version,
+      "快照分支：test-backup",
+      "测试版提交："+commitSha,
+      "app-version.json、dictionary.json 与 eDitit.html 均未修改。"
+    ],"passed");
+    closeClientSyncModal();
+  } catch (error) {
+    status.textContent = "客户端内容同步失败："+error.message;
+    alert("客户端内容同步失败："+error.message);
+  } finally {
+    $("clientSyncToken").value = "";
   }
 }
 
