@@ -1210,6 +1210,7 @@ function transformDevelopmentClient(source, currentTestSw, releaseData) {
   let sw = source.sw
     .replace(/const CACHE_NAME = "[^"]+";/, 'const CACHE_NAME = "' + nextCacheName + '";')
     .replaceAll('"../dictionary.json"', '"./dictionary.json"')
+    .replaceAll('key.startsWith("idictionary-client-test-")', 'key.startsWith("idictionary-test-")')
     .replaceAll("client-test-icon-192.png", "client-icon-192.png")
     .replaceAll("client-test-icon-512.png", "client-icon-512.png");
 
