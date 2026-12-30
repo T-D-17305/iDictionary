@@ -39,6 +39,12 @@ html {
   overflow-anchor: none;
 }
 
+/* Android：阻止页面顶部下拉触发浏览器刷新，同时保留系统边界反馈。 */
+html.android-platform,
+html.android-platform body {
+  overscroll-behavior-y: contain;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -1863,6 +1869,13 @@ body.dark-mode[data-background-url] .empty {
 
 
 <script>
+// Android 浏览器默认会在页面顶部下拉时触发整页刷新；仅在 Android 端限制过度滚动传递。
+(() => {
+  if (/Android/i.test(navigator.userAgent)) {
+    document.documentElement.classList.add("android-platform");
+  }
+})();
+
 // 开发版使用独立的本地存储命名空间，避免与测试版共享设置。
 const clientTestStorage = {
   getItem(key) {
