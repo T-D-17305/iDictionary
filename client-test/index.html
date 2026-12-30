@@ -491,6 +491,17 @@ footer {
   will-change: transform;
 }
 
+/* 手势拖动时由指针直接控制面板；松手后分别回弹或从当前位置继续收回。 */
+.background-settings.is-dragging .background-settings-content {
+  animation: none;
+  will-change: transform;
+}
+
+.background-settings.is-drag-dismissed .background-settings-content {
+  animation: none;
+  will-change: transform;
+}
+
 @keyframes backgroundSettingsOverlayIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -3251,16 +3262,32 @@ function closeBackgroundSettings() {
   backgroundPanel.classList.add("is-closing");
 }
 
-// 仅允许从面板内容容器自身的空白区域开始下滑关闭；控件及面板外区域不参与。
+// 仅从面板内部非交互空白区域启动下滑手势；按钮、滑块及面板外区域不参与。
 const backgroundPanelContent = backgroundPanel.querySelector(".background-settings-content");
 let panelBlankSwipe = null;
+
+function isPanelInteractiveTarget(target) {
+  return Boolean(target.closest(
+    "button, input, select, textarea, a, label, [role='button'], [role='slider'], " +
+    ".background-options, .slider, .slider-track, .slider-thumb, .slider-container, " +
+    "[data-no-panel-dismiss]"
+  ));
+}
+
+function resetPanelSwipeStyles(animate = true) {
+  backgroundPanelContent.style.transition = animate
+    ? "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)"
+    : "none";
+  backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+}
 
 backgroundPanelContent.addEventListener("pointerdown", event => {
   if (
     event.button !== 0 ||
-    event.target !== backgroundPanelContent ||
+    event.isPrimary === false ||
     backgroundPanel.hidden ||
-    backgroundPanel.classList.contains("is-closing")
+    backgroundPanel.classList.contains("is-closing") ||
+    isPanelInteractiveTarget(event.target)
   ) {
     panelBlankSwipe = null;
     return;
@@ -3268,29 +3295,67 @@ backgroundPanelContent.addEventListener("pointerdown", event => {
 
   panelBlankSwipe = {
     pointerId: event.pointerId,
-    startX: event.clientX,
-    startY: event.clientY
+    startY: event.clientY,
+    deltaY: 0,
+    dragging: false
   };
+  backgroundPanelContent.setPointerCapture(event.pointerId);
 });
 
-backgroundPanelContent.addEventListener("pointerup", event => {
+backgroundPanelContent.addEventListener("pointermove", event => {
   if (!panelBlankSwipe || event.pointerId !== panelBlankSwipe.pointerId) return;
 
-  const deltaX = event.clientX - panelBlankSwipe.startX;
   const deltaY = event.clientY - panelBlankSwipe.startY;
-  panelBlankSwipe = null;
+  if (deltaY <= 0 || backgroundPanelContent.scrollTop > 0) return;
 
-  if (
-    deltaY >= 64 &&
-    Math.abs(deltaX) <= Math.max(36, deltaY * 0.6) &&
-    backgroundPanelContent.scrollTop <= 0
-  ) {
-    closeBackgroundSettings();
-  }
+  panelBlankSwipe.deltaY = deltaY;
+  panelBlankSwipe.dragging = true;
+
+  backgroundPanel.classList.add("is-dragging");
+  backgroundPanelContent.style.transition = "none";
+  backgroundPanelContent.style.transform =
+    "translate3d(0, " + deltaY + "px, 0)";
+  event.preventDefault();
 });
 
-backgroundPanelContent.addEventListener("pointercancel", () => {
+function finishPanelBlankSwipe(event, cancelled = false) {
+  if (!panelBlankSwipe || event.pointerId !== panelBlankSwipe.pointerId) return;
+
+  const deltaY = panelBlankSwipe.deltaY;
   panelBlankSwipe = null;
+
+  if (cancelled || deltaY < 64) {
+    backgroundPanel.classList.remove("is-dragging");
+    backgroundPanelContent.style.transition =
+      "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)";
+    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+    const clearReturnStyles = transitionEvent => {
+      if (
+        transitionEvent.target !== backgroundPanelContent ||
+        transitionEvent.propertyName !== "transform"
+      ) return;
+      backgroundPanelContent.removeEventListener("transitionend", clearReturnStyles);
+      backgroundPanelContent.style.removeProperty("transition");
+      backgroundPanelContent.style.removeProperty("transform");
+    };
+    backgroundPanelContent.addEventListener("transitionend", clearReturnStyles);
+    return;
+  }
+
+  backgroundPanel.classList.remove("is-dragging");
+  backgroundPanel.classList.add("is-closing", "is-drag-dismissed");
+  backgroundPanelContent.style.transition =
+    "transform 300ms cubic-bezier(0.4, 0, 1, 1)";
+  backgroundPanelContent.style.transform =
+    "translate3d(0, calc(50dvh + 50% + 24px), 0)";
+}
+
+backgroundPanelContent.addEventListener("pointerup", event => {
+  finishPanelBlankSwipe(event);
+});
+
+backgroundPanelContent.addEventListener("pointercancel", event => {
+  finishPanelBlankSwipe(event, true);
 });
 
 backgroundPanel.addEventListener("animationend", event => {
@@ -3309,7 +3374,7 @@ backgroundPanel.addEventListener("animationend", event => {
   ) return;
 
   backgroundPanel.hidden = true;
-  backgroundPanel.classList.remove("is-opening", "is-closing");
+  backgroundPanel.classList.remove("is-opening", "is-closing", "is-dragging", "is-drag-dismissed");
   const panel = backgroundPanel.querySelector(".background-settings-content");
   if (panel) panel.style.willChange = "auto";
 });
