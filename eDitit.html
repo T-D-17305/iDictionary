@@ -370,24 +370,22 @@ button {
 </section>
 
 <section class="panel">
-
-  <div class="panel-title">发布客户端版本</div>
-
+  <div class="panel-title">客户端发布管理</div>
   <p style="font-size:13px;color:#858b96;line-height:1.8">
-    发布 iDictionary 客户端版本更新。
-    可以指定版本号并编辑更新日志，此操作会对所有用户生效。
+    先检查开发版与测试版的文件、路径和运行配置，再保存测试版快照并发布。
+    也可以使用最近一次快照恢复测试版。
   </p>
-
-  <div id="appVersionStatus" class="status">
-    正在读取客户端版本……
-  </div>
-
+  <div id="appVersionStatus" class="status">正在读取客户端版本……</div>
   <div class="button-row">
-    <button class="primary" type="button" onclick="openAppVersionModal()">
-      发布客户端版本
-    </button>
+    <button class="secondary" type="button" onclick="runClientReleaseCheck()">运行发布检查</button>
+    <button class="primary" type="button" onclick="openAppVersionModal()">正式发布</button>
   </div>
-
+  <div class="button-row" style="margin-top:9px">
+    <button class="secondary" type="button" onclick="restoreClientSnapshot()">从快照恢复测试版</button>
+  </div>
+  <div id="clientReleaseReport" class="status" style="white-space:pre-line;background:var(--soft-panel);padding:12px;border-radius:9px">
+    尚未运行发布检查。
+  </div>
 </section>
 
 </main>
@@ -1109,97 +1107,515 @@ $("appManualVersion").addEventListener(
   updateAppVersionPreview
 );
 
+const CLIENT_RELEASE_FILES = [
+  "index.html",
+  "manifest.webmanifest",
+  "sw.js",
+  "app-version.json",
+  "client-icon-192.png",
+  "client-icon-512.png"
+];
+const CLIENT_SOURCE_FILES = [
+  "index.html",
+  "manifest.webmanifest",
+  "sw.js"
+];
+let lastClientReleaseCheck = null;
+
+function clientReleaseReport(lines, state) {
+  const report = $("clientReleaseReport");
+  report.textContent = lines.join("\n");
+  report.dataset.state = state || "info";
+}
+
+function decodeGitHubBase64(value) {
+  const binary = atob(String(value).replace(/\s/g, ""));
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function encodeGitHubBase64(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  return btoa(binary);
+}
+
+async function githubApi(token, endpoint, options = {}) {
+  const response = await fetch("https://api.github.com" + endpoint, {
+    ...options,
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(options.headers || {})
+    }
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      (body.message || "GitHub API 请求失败") + "（HTTP " + response.status + "）"
+    );
+  }
+  return body;
+}
+
+async function fetchPublicClientFile(path) {
+  const url = "https://raw.githubusercontent.com/" +
+    GITHUB_OWNER + "/" + GITHUB_REPO + "/main/" + path;
+  const response = await fetch(url + "?t=" + Date.now(), {cache:"no-store"});
+  if (!response.ok) throw new Error(path + " 读取失败（HTTP " + response.status + "）");
+  return response.text();
+}
+
+function transformDevelopmentClient(source, currentTestSw, releaseData) {
+  let html = source.index;
+  html = html.replace("<title>iDictionary 开发版</title>", "<title>iDictionary</title>");
+  html = html.replaceAll("client-test-icon-192.png", "client-icon-192.png");
+  html = html.replaceAll("client-test-icon-512.png", "client-icon-512.png");
+  html = html.replaceAll('"../dictionary.json?t="', '"./dictionary.json?t="');
+  html = html.replace(
+    /\/\/ 开发版使用独立的本地存储命名空间，避免与测试版共享设置。\s*const clientTestStorage = \{[\s\S]*?\n\};/,
+    "const clientTestStorage = localStorage;"
+  );
+  html = html.replaceAll("iDictionarySettings-client-test", "iDictionarySettings");
+
+  if (
+    html.includes("iDictionary 开发版") ||
+    html.includes("client-test-icon-") ||
+    html.includes('"../dictionary.json') ||
+    html.includes("iDictionarySettings-client-test") ||
+    html.includes('"client-test:"')
+  ) {
+    throw new Error("开发版 HTML 中仍存在未转换的开发版专用配置");
+  }
+
+  const manifest = JSON.parse(source.manifest);
+  manifest.name = "iDictionary 测试版";
+  manifest.short_name = "iDictionary Test";
+  manifest.description = "Primitive language IDcode two-way query dictionary";
+  manifest.start_url = "/iDictionary/";
+  manifest.scope = "/iDictionary/";
+  manifest.icons = [
+    {src:"./client-icon-192.png",sizes:"192x192",type:"image/png"},
+    {src:"./client-icon-512.png",sizes:"512x512",type:"image/png"}
+  ];
+
+  const oldCache = currentTestSw.match(/const CACHE_NAME = "([^"]+)";/);
+  if (!oldCache) throw new Error("无法识别当前测试版 Service Worker 缓存名称");
+  const cacheMatch = oldCache[1].match(/^(idictionary-test-v)(\d+)$/);
+  if (!cacheMatch) throw new Error("当前测试版缓存名称不符合预期，无法安全生成新缓存名");
+  const nextCacheName = cacheMatch[1] + (Number(cacheMatch[2]) + 1);
+
+  let sw = source.sw
+    .replace(/const CACHE_NAME = "[^"]+";/, 'const CACHE_NAME = "' + nextCacheName + '";')
+    .replaceAll('"../dictionary.json"', '"./dictionary.json"')
+    .replaceAll("client-test-icon-192.png", "client-icon-192.png")
+    .replaceAll("client-test-icon-512.png", "client-icon-512.png");
+
+  if (sw.includes("../dictionary.json") || sw.includes("client-test-icon-")) {
+    throw new Error("Service Worker 中仍存在未转换的开发版资源路径");
+  }
+
+  return {
+    "index.html": html,
+    "manifest.webmanifest": JSON.stringify(manifest, null, 2) + "\n",
+    "sw.js": sw,
+    "app-version.json": JSON.stringify(releaseData, null, 2) + "\n"
+  };
+}
+
+function inspectClientRelease(source, currentTest, transformed) {
+  const errors = [];
+  const warnings = [];
+  const checks = [];
+
+  let manifest;
+  let appVersion;
+  try {
+    manifest = JSON.parse(transformed["manifest.webmanifest"]);
+    checks.push("通过：Manifest JSON 格式正确");
+  } catch (error) {
+    errors.push("Manifest JSON 无效：" + error.message);
+  }
+
+  try {
+    appVersion = JSON.parse(transformed["app-version.json"]);
+    if (!appVersion.version || !Array.isArray(appVersion.changelog)) {
+      throw new Error("缺少 version 或 changelog");
+    }
+    checks.push("通过：客户端版本文件格式正确");
+  } catch (error) {
+    errors.push("app-version.json 无效：" + error.message);
+  }
+
+  if (manifest) {
+    if (manifest.start_url !== "/iDictionary/" || manifest.scope !== "/iDictionary/") {
+      errors.push("Manifest 的 start_url 或 scope 不是测试版路径");
+    } else {
+      checks.push("通过：PWA 入口和作用范围指向测试版");
+    }
+    for (const icon of manifest.icons || []) {
+      if (!icon.src || icon.src.startsWith("../") || icon.src.includes("client-test")) {
+        errors.push("Manifest 图标路径存在开发版或越级引用：" + icon.src);
+      }
+    }
+  }
+
+  const html = transformed["index.html"];
+  const sw = transformed["sw.js"];
+  if (!html.includes('href="./manifest.webmanifest"')) {
+    errors.push("HTML 未引用当前目录的 manifest.webmanifest");
+  }
+  if (!html.includes('navigator.serviceWorker.register("./sw.js")')) {
+    errors.push("HTML 的 Service Worker 注册路径不正确");
+  }
+  if (!html.includes('"./dictionary.json?t="')) {
+    errors.push("HTML 词典请求路径未转换为测试版路径");
+  }
+  if (!html.includes("const clientTestStorage = localStorage;")) {
+    errors.push("开发版本地存储命名空间未正确转换");
+  }
+  if (!html.includes('indexedDB.open("iDictionarySettings", 1)')) {
+    errors.push("IndexedDB 数据库名称未转换为测试版空间");
+  }
+  if (html.includes("client-test-icon-") || html.includes("iDictionarySettings-client-test") || html.includes('"../dictionary.json')) {
+    errors.push("HTML 仍包含开发版专用路径或数据空间");
+  } else {
+    checks.push("通过：HTML 资源路径及本地数据空间已转换");
+  }
+
+  const cacheName = sw.match(/const CACHE_NAME = "([^"]+)";/);
+  if (!cacheName || !/^idictionary-test-v\d+$/.test(cacheName[1])) {
+    errors.push("Service Worker 缓存名称未设置为独立测试版缓存");
+  }
+  if (!sw.includes('"./dictionary.json"') || sw.includes('"../dictionary.json"')) {
+    errors.push("Service Worker 词典路径不正确");
+  }
+  if (!sw.includes('key.startsWith("idictionary-test-")')) {
+    errors.push("Service Worker 未保留测试版缓存清理规则");
+  }
+  if (sw.includes("idictionary-client-test-")) {
+    errors.push("Service Worker 仍使用开发版缓存名称");
+  }
+  if (!errors.some(item => item.includes("Service Worker"))) {
+    checks.push("通过：Service Worker 缓存及资源路径检查");
+  }
+
+  const appFilesMatch = sw.match(/const APP_FILES = \[([\s\S]*?)\];/);
+  if (appFilesMatch) {
+    const appFiles = Array.from(appFilesMatch[1].matchAll(/"([^"]+)"/g)).map(match => match[1]);
+    for (const file of appFiles) {
+      if (file.startsWith("../") || file.includes("client-test")) {
+        errors.push("Service Worker 预缓存列表包含开发版路径：" + file);
+      }
+    }
+    if (!appFiles.includes("./index.html") || !appFiles.includes("./dictionary.json") ||
+        !appFiles.includes("./manifest.webmanifest") || !appFiles.includes("./app-version.json")) {
+      errors.push("Service Worker 预缓存列表缺少必要客户端文件");
+    } else {
+      checks.push("通过：Service Worker 预缓存清单完整");
+    }
+  } else {
+    errors.push("无法读取 Service Worker APP_FILES 清单");
+  }
+
+  for (const required of ["index.html","manifest.webmanifest","sw.js","app-version.json"]) {
+    if (!transformed[required]) errors.push("发布文件缺失：" + required);
+  }
+  for (const icon of ["client-icon-192.png","client-icon-512.png"]) {
+    if (!currentTest[icon]) errors.push("测试版现有图标缺失：" + icon);
+  }
+  if (source.index.length < 10000) warnings.push("开发版 index.html 体积异常偏小，请确认文件完整");
+  if (source.sw.length < 500) warnings.push("开发版 sw.js 体积异常偏小，请确认文件完整");
+
+  return {errors,warnings,checks};
+}
+
+async function prepareClientRelease(version, changelog) {
+  const [index,manifest,sw,currentTestSw] = await Promise.all([
+    fetchPublicClientFile("client-test/index.html"),
+    fetchPublicClientFile("client-test/manifest.webmanifest"),
+    fetchPublicClientFile("client-test/sw.js"),
+    fetchPublicClientFile("sw.js")
+  ]);
+  const source = {index,manifest,sw};
+  const currentTest = {};
+  for (const path of ["index.html","manifest.webmanifest","sw.js","app-version.json"]) {
+    currentTest[path] = await fetchPublicClientFile(path);
+  }
+  const releaseData = {
+    version,
+    updatedAt:new Date().toISOString().slice(0,10),
+    changelog
+  };
+  const transformed = transformDevelopmentClient(source,currentTestSw,releaseData);
+  const report = inspectClientRelease(source,currentTest,transformed);
+
+  const requiredAssets = ["client-icon-192.png","client-icon-512.png","dictionary.json"];
+  for (const asset of requiredAssets) {
+    try {
+      const response = await fetch(
+        "https://raw.githubusercontent.com/" + GITHUB_OWNER + "/" + GITHUB_REPO +
+        "/main/" + asset,
+        {cache:"no-store"}
+      );
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      if (asset !== "dictionary.json" && response.headers.get("content-length") === "0") {
+        throw new Error("文件为空");
+      }
+      report.checks.push("通过：测试版资源存在 " + asset);
+    } catch (error) {
+      report.errors.push("测试版资源不可用 " + asset + "：" + error.message);
+    }
+  }
+  return {source,currentTest,transformed,report,releaseData};
+}
+
+async function runClientReleaseCheck() {
+  const status = $("appVersionStatus");
+  status.textContent = "正在检查开发版与测试版……";
+  clientReleaseReport(["正在检查文件、路径、PWA 配置和数据隔离……"],"running");
+  lastClientReleaseCheck = null;
+  try {
+    const version = $("appManualVersion").value.trim() ||
+      incrementAppVersion(currentAppVersion?.version || "0.7");
+    const changelog = $("appChangelog").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const plan = await prepareClientRelease(version,changelog);
+    const lines = [
+      plan.report.errors.length ? "检查失败：" : "检查通过：",
+      ...plan.report.checks,
+      ...plan.report.warnings.map(x=>"警告："+x),
+      ...plan.report.errors.map(x=>"失败："+x)
+    ];
+    clientReleaseReport(lines,plan.report.errors.length?"failed":"passed");
+    status.textContent = plan.report.errors.length
+      ? "发布检查未通过，请修复问题后重新检查。"
+      : "发布检查通过，可以进行正式发布。";
+    if (!plan.report.errors.length) lastClientReleaseCheck = {version,checkedAt:Date.now()};
+  } catch (error) {
+    clientReleaseReport(["检查失败："+error.message],"failed");
+    status.textContent = "发布检查失败：" + error.message;
+  }
+}
+
+async function getGitRef(token, branch) {
+  const ref = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/ref/heads/"+branch);
+  return ref.object.sha;
+}
+
+async function getCommitTree(token, commitSha) {
+  const commit = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/commits/"+commitSha);
+  return commit.tree.sha;
+}
+
+async function readGitHubFile(token,path,branch) {
+  const file = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/contents/"+path+"?ref="+encodeURIComponent(branch));
+  if (!file.content) throw new Error("文件内容为空或无法读取："+path);
+  return {content:decodeGitHubBase64(file.content),encoding:file.encoding,sha:file.sha};
+}
+
+async function createGitBlob(token,content,encoding) {
+  const blob = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/blobs",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({content,encoding})
+    });
+  return blob.sha;
+}
+
+async function commitTreeToBranch(token,branch,parentSha,treeElements,message,force) {
+  const tree = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/trees",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({tree:treeElements})
+    });
+  const commit = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/commits",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message,tree:tree.sha,parents:[parentSha]})
+    });
+  const updated = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/refs/heads/"+branch,{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sha:commit.sha,force:!!force})
+    });
+  return {commitSha:commit.sha,ref:updated.ref};
+}
+
+async function saveTestClientSnapshot(token) {
+  const mainHead = await getGitRef(token,"main");
+  const snapshotContents = {};
+  for (const path of CLIENT_RELEASE_FILES) {
+    snapshotContents[path] = await readGitHubFile(token,path,"main");
+  }
+  const backupHead = await getGitRef(token,"test-backup");
+  const treeElements = [];
+  for (const path of CLIENT_RELEASE_FILES) {
+    const file = snapshotContents[path];
+    const blobSha = await createGitBlob(
+      token,
+      file.encoding === "base64" ? file.content : file.content,
+      file.encoding === "base64" ? "base64" : "utf-8"
+    );
+    treeElements.push({
+      path:"snapshot/"+path,
+      mode:"100644",
+      type:"blob",
+      sha:blobSha
+    });
+  }
+  const result = await commitTreeToBranch(
+    token,"test-backup",backupHead,treeElements,
+    "Replace previous test client snapshot",true
+  );
+  return {mainHead,backupCommit:result.commitSha};
+}
+
+async function publishClientFiles(token,mainHead,files) {
+  const treeElements = [];
+  for (const path of ["index.html","manifest.webmanifest","sw.js","app-version.json"]) {
+    const blobSha = await createGitBlob(token,files[path],"utf-8");
+    treeElements.push({path,mode:"100644",type:"blob",sha:blobSha});
+  }
+  const mainTree = await getCommitTree(token,mainHead);
+  const tree = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/trees",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({base_tree:mainTree,tree:treeElements})
+    });
+  const commit = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/commits",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        message:"Publish client release "+files["app-version.json"].match(/"version":\s*"([^"]+)"/)[1],
+        tree:tree.sha,
+        parents:[mainHead]
+      })
+    });
+  await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/refs/heads/main",{
+      method:"PATCH",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sha:commit.sha,force:false})
+    });
+  return commit.sha;
+}
+
 async function publishAppVersion() {
   const token = $("appVersionToken").value.trim();
   const manualVersion = $("appManualVersion").value.trim();
-
   if (!token) {
     alert("请先输入 Passkey");
     return;
   }
-
-  if (!currentAppVersion) {
-    alert("无法读取当前客户端版本");
-    return;
-  }
-
   if (!/^\d+(?:\.\d+)+$/.test(manualVersion)) {
     alert("版本号格式错误，请使用数字版本号，例如 0.9");
     return;
   }
-
-  const changelog = $("appChangelog").value
-    .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(Boolean);
-
-  const data = {
-    version: manualVersion,
-    updatedAt: new Date().toISOString().slice(0, 10),
-    changelog: changelog
-  };
-
+  const changelog = $("appChangelog").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const status = $("appVersionStatus");
-  status.textContent = "正在发布客户端版本……";
+  status.textContent = "正在重新检查发布文件……";
 
   try {
-    const fileUrl =
-      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/app-version.json`;
-
-    const headers = {
-      "Accept": "application/vnd.github+json",
-      "Authorization": `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28"
-    };
-
-    const fileResponse = await fetch(
-      fileUrl + "?ref=" + GITHUB_BRANCH,
-      { headers }
-    );
-
-    if (!fileResponse.ok) {
-      throw new Error("读取版本文件失败，状态码：" + fileResponse.status);
+    const plan = await prepareClientRelease(manualVersion,changelog);
+    if (plan.report.errors.length) {
+      clientReleaseReport([
+        "发布已中止，检查未通过：",
+        ...plan.report.errors.map(x=>"失败："+x),
+        ...plan.report.warnings.map(x=>"警告："+x)
+      ],"failed");
+      throw new Error("发布检查未通过，测试版未被修改");
     }
 
-    const file = await fileResponse.json();
+    status.textContent = "检查通过，正在保存当前测试版快照……";
+    const snapshot = await saveTestClientSnapshot(token);
 
-    if (!file.sha) {
-      throw new Error("GitHub 未返回文件 SHA");
-    }
+    status.textContent = "快照已保存，正在同步开发版代码到测试版……";
+    const commitSha = await publishClientFiles(token,snapshot.mainHead,plan.transformed);
 
-    const response = await fetch(fileUrl, {
-      method: "PUT",
-      headers: {
-        ...headers,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: "Update client version to v" + data.version,
-        content: encodeBase64UTF8(
-          JSON.stringify(data, null, 2)
-        ),
-        sha: file.sha,
-        branch: GITHUB_BRANCH
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error("发布失败，状态码：" + response.status);
-    }
-
-    currentAppVersion = data;
-
-    status.textContent =
-      "发布成功。当前版本：" + data.version;
-
+    currentAppVersion = plan.releaseData;
+    status.textContent = "发布成功。客户端版本："+manualVersion+
+      "。测试版快照已更新，提交："+commitSha.slice(0,7);
+    clientReleaseReport([
+      "正式发布完成",
+      "版本："+manualVersion,
+      "快照分支：test-backup",
+      "测试版提交："+commitSha,
+      "词典 dictionary.json、管理端 eDitit.html 均未修改。"
+    ],"passed");
     closeAppVersionModal();
-
   } catch (error) {
-    status.textContent = "发布失败：" + error.message;
-    alert("发布失败：" + error.message);
-
+    status.textContent = "发布失败："+error.message;
+    alert("发布失败："+error.message);
   } finally {
     $("appVersionToken").value = "";
+  }
+}
+
+async function restoreClientSnapshot() {
+  if (!confirm("确定使用最近一次测试版快照覆盖当前测试版客户端吗？词典和管理端不会修改。")) return;
+  const token = prompt("请输入 GitHub Passkey 以恢复测试版：");
+  if (!token) return;
+  const status = $("appVersionStatus");
+  status.textContent = "正在读取测试版回退快照……";
+  try {
+    const mainHead = await getGitRef(token,"main");
+    const files = {};
+    for (const path of CLIENT_RELEASE_FILES) {
+      files[path] = await readGitHubFile(token,"snapshot/"+path,"test-backup");
+    }
+    const treeElements = [];
+    for (const path of CLIENT_RELEASE_FILES) {
+      const file = files[path];
+      const blobSha = await createGitBlob(
+        token,file.content,file.encoding === "base64" ? "base64" : "utf-8"
+      );
+      treeElements.push({path,mode:"100644",type:"blob",sha:blobSha});
+    }
+    const mainTree = await getCommitTree(token,mainHead);
+    const tree = await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/trees",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({base_tree:mainTree,tree:treeElements})
+      });
+    const commit = await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/commits",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          message:"Restore test client from latest snapshot",
+          tree:tree.sha,
+          parents:[mainHead]
+        })
+      });
+    await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/refs/heads/main",{
+        method:"PATCH",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({sha:commit.sha,force:false})
+      });
+    status.textContent = "测试版已从快照恢复。提交："+commit.sha.slice(0,7);
+    clientReleaseReport([
+      "回退完成",
+      "已从 test-backup/snapshot 恢复测试版客户端文件。",
+      "快照仍然保留，可再次恢复。",
+      "dictionary.json 与 eDitit.html 未修改。"
+    ],"passed");
+    await loadAppVersion();
+  } catch (error) {
+    status.textContent = "回退失败："+error.message;
+    alert("回退失败："+error.message);
   }
 }
 
