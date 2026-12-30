@@ -1383,7 +1383,7 @@ async function prepareClientRelease(version, changelog) {
   ]);
   const source = {index,manifest,sw};
   const currentTest = {};
-  for (const path of ["index.html","manifest.webmanifest","sw.js","app-version.json"]) {
+  for (const path of ["index.html","manifest.webmanifest","sw.js","app-version.json","client-icon-192.png","client-icon-512.png"]) {
     currentTest[path] = await fetchPublicClientFile(path);
   }
   const releaseData = {
