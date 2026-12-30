@@ -496,6 +496,19 @@ button {
   </div>
 </div>
 
+<div id="clientRestoreModal" class="publish-modal hidden">
+  <div class="publish-modal-content">
+    <h2>恢复测试版</h2>
+    <p>将使用 test-backup 中最近一次保存的客户端快照覆盖测试版。词典和管理端不会修改，快照会继续保留。</p>
+    <label class="form-label" for="clientRestoreToken">Passkey</label>
+    <input id="clientRestoreToken" type="password" placeholder="请输入 Passkey" autocomplete="off" spellcheck="false">
+    <div class="publish-modal-actions">
+      <button class="secondary" type="button" onclick="closeClientRestoreModal()">取消</button>
+      <button class="primary" type="button" onclick="confirmClientSnapshotRestore()">确认恢复</button>
+    </div>
+  </div>
+</div>
+
 <script>
 let entries = [];
 let currentAppVersion = null;
@@ -1608,10 +1621,23 @@ async function publishAppVersion() {
   }
 }
 
-async function restoreClientSnapshot() {
+function restoreClientSnapshot() {
   if (!confirm("确定使用最近一次测试版快照覆盖当前测试版客户端吗？词典和管理端不会修改。")) return;
-  const token = prompt("请输入 GitHub Passkey 以恢复测试版：");
-  if (!token) return;
+  $("clientRestoreToken").value = "";
+  $("clientRestoreModal").classList.remove("hidden");
+}
+
+function closeClientRestoreModal() {
+  $("clientRestoreToken").value = "";
+  $("clientRestoreModal").classList.add("hidden");
+}
+
+async function confirmClientSnapshotRestore() {
+  const token = $("clientRestoreToken").value.trim();
+  if (!token) {
+    alert("请先输入 Passkey");
+    return;
+  }
   const status = $("appVersionStatus");
   status.textContent = "正在读取测试版回退快照……";
   try {
@@ -1658,10 +1684,13 @@ async function restoreClientSnapshot() {
       "快照仍然保留，可再次恢复。",
       "dictionary.json 与 eDitit.html 未修改。"
     ],"passed");
+    closeClientRestoreModal();
     await loadAppVersion();
   } catch (error) {
     status.textContent = "回退失败："+error.message;
     alert("回退失败："+error.message);
+  } finally {
+    $("clientRestoreToken").value = "";
   }
 }
 
