@@ -1453,10 +1453,15 @@ function inspectClientRelease(source, currentTest, transformed) {
     !html.includes('"./app-version.json?t="') ||
     !html.includes('id="appVersion"') ||
     !html.includes('id="updateModal"') ||
+    !html.includes('id="closeUpdateModal"') ||
+    (html.match(/id="appVersion"/g) || []).length !== 1 ||
+    (html.match(/id="updateModal"/g) || []).length !== 1 ||
     !html.includes("async function loadAppVersion()") ||
     !html.includes("async function showUpdateNotice()") ||
+    !html.includes('getElementById("closeUpdateModal")') ||
     !html.includes("loadAppVersion();") ||
-    !html.includes("showUpdateNotice();")
+    !html.includes("showUpdateNotice();") ||
+    !/<style\b[^>]*>[\s\S]*?\.update-modal \{[\s\S]*?\.update-modal-content/.test(html)
   ) {
     errors.push("测试版客户端版本号或更新公告功能未完整恢复");
   } else {
@@ -1500,8 +1505,9 @@ function inspectClientRelease(source, currentTest, transformed) {
       }
     }
     if (!appFiles.includes("./index.html") || !appFiles.includes("./dictionary.json") ||
-        !appFiles.includes("./manifest.webmanifest") || !appFiles.includes("./app-version.json")) {
-      errors.push("Service Worker 预缓存列表缺少必要客户端文件");
+        !appFiles.includes("./manifest.webmanifest") || !appFiles.includes("./app-version.json") ||
+        !appFiles.includes("./client-icon-192.png") || !appFiles.includes("./client-icon-512.png")) {
+      errors.push("Service Worker 预缓存清单缺少必要客户端文件或测试版图标");
     } else {
       checks.push("通过：Service Worker 预缓存清单完整");
     }
