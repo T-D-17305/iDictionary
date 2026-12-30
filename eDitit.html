@@ -554,6 +554,9 @@ button {
 
 <script>
 let entries = [];
+let publishedEntryCount = 0;
+let dictionaryPageIndex = 0;
+const DICTIONARY_PAGE_SIZE = 9;
 let currentAppVersion = null;
 
 async function loadAppVersion() {
@@ -572,7 +575,8 @@ async function loadAppVersion() {
     currentAppVersion = await response.json();
 
     status.textContent =
-      "当前客户端版本：" + currentAppVersion.version;
+      "测试版版本：" + currentAppVersion.version +
+      " · 发布时间：" + (currentAppVersion.updatedAt || "暂无记录");
 
   } catch (error) {
     status.textContent = "读取客户端版本失败：" + error.message;
@@ -627,22 +631,16 @@ function updateStatus(message) {
 }
 function updateVersionInfo() {
   $("versionInfo").innerHTML = `
-    <div style="margin-bottom:6px">
-      已发布版本：${publishedVersion}
-    </div>
-    <div style="margin-bottom:6px">
-      当前编辑版本：${version}
-    </div>
-    <div style="color:${hasUnpublishedChanges ? "#b7791f" : "#25834a"}">
-      发布状态：${hasUnpublishedChanges ? "待发布" : "已同步"}
-    </div>
+    <div>当前编辑版本：<strong>${version}</strong></div>
+    <div>当前编辑词条：${entries.length} 个</div>
+    <div>已发布版本：<strong>${publishedVersion}</strong></div>
+    <div>已发布词条：${publishedEntryCount} 个</div>
+    <div>发布日期：${updatedAt || "暂无记录"}</div>
+    <div style="color:${hasUnpublishedChanges ? "#b7791f" : "#25834a"}">发布状态：${hasUnpublishedChanges ? "待发布" : "已同步"}</div>
   `;
 }
 function markUnpublished() {
-  if (!hasUnpublishedChanges) {
-    version = incrementVersion(publishedVersion);
-  }
-
+  version = incrementVersion(version);
   hasUnpublishedChanges = true;
   updateVersionInfo();
 }
@@ -750,8 +748,8 @@ function saveEntry() {
   const extendedMeaning = $("extendedMeaning").value.trim();
   const description = $("description").value.trim();
 
-  if (!/^\d+$/.test(code)) {
-    alert("ID必须是1～9为元素的正整数或组合。");
+  if (!/^\d{1,9}$/.test(code)) {
+    alert("ID必须是1～9位数字。");
     return;
   }
 
@@ -779,11 +777,9 @@ function saveEntry() {
   
   markUnpublished();
 
-  entries.sort((a,b) =>
-    Number(a.code) - Number(b.code)
-  );
-
   resetForm();
+  $("editSearch").value = "";
+  dictionaryPageIndex = 0;
   render();
   }
   
@@ -800,7 +796,9 @@ function editEntry(index) {
   $("formTitle").textContent = "编辑词条";
   $("saveButton").textContent = "保存修改";
 
-  window.scrollTo({top:0, behavior:"smooth"});
+  switchAdminPage("dictionary");
+  $("formStatus").textContent = "正在编辑 ID " + item.code;
+  $("entryEditorPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 function deleteEntry(index) {
@@ -844,11 +842,6 @@ async function loadOnline() {
     }
 
     const data = await response.json();
-    version = String(data.version || "0.0.0");
-    publishedVersion = version;
-hasUnpublishedChanges = false;
-updateVersionInfo();
-
     if (!Array.isArray(data.entries)) {
       throw new Error("词典格式不正确");
     }
@@ -861,10 +854,10 @@ updateVersionInfo();
     }));
 
     updatedAt = data.updatedAt || "";
-
-    entries.sort((a,b) =>
-      Number(a.code) - Number(b.code)
-    );
+    version = String(data.version || "0.0.0");
+    publishedVersion = version;
+    publishedEntryCount = entries.length;
+    hasUnpublishedChanges = false;
 
     render();
     resetForm();
@@ -882,7 +875,10 @@ updateVersionInfo();
   }
 }
 
-$("search").addEventListener("input", render);
+$("search").addEventListener("input",()=>{dictionaryPageIndex=0;render();});
+$("idFirstDigit").addEventListener("change",()=>{dictionaryPageIndex=0;render();});
+$("idLength").addEventListener("change",()=>{dictionaryPageIndex=0;render();});
+$("editSearch").addEventListener("input",renderEditSearch);
 
 
 render();
@@ -1087,6 +1083,7 @@ async function publishDictionary() {
     version = data.version;
     publishedVersion = data.version;
     updatedAt = data.updatedAt;
+    publishedEntryCount = entries.length;
     hasUnpublishedChanges = false;
 
     updateVersionInfo();
