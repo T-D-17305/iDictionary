@@ -95,13 +95,10 @@ header {
   border: 0;
   border-radius: 0;
   overflow: hidden;
-  /* 将滤镜放在固定标题栏本身，避免伪元素滤镜层与标题文字层分离合成。 */
-  backdrop-filter: blur(15px) saturate(160%);
-  -webkit-backdrop-filter: blur(15px) saturate(160%);
   transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 固定尺寸渐变层只负责颜色与边缘反射，不再单独创建 backdrop-filter 图层。 */
+/* 固定尺寸磨砂层由标题栏自身裁切，避免滚动期间动态 clip-path 触发滤镜重绘。 */
 header::before {
   content: "";
   position: absolute;
@@ -117,6 +114,8 @@ header::before {
     rgba(var(--header-surface-rgb), 0.5) 100%
   );
   border-bottom: 1px solid rgba(120, 130, 145, 0.16);
+  backdrop-filter: blur(15px) saturate(160%);
+  -webkit-backdrop-filter: blur(15px) saturate(160%);
 }
 
 .header-spacer {
