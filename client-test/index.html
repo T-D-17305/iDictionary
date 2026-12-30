@@ -28,7 +28,6 @@
   --modal-background: #eaeaea;
   --secondary: #858b96;
   --blue: #3478e8;
-  --glass: rgba(255, 255, 255, 0.58);
   --header-surface-rgb: 255, 255, 255;
   --page-background: #f2f1f5;
   --ios-surface-radius: clamp(24px, 9vw, 42px);
@@ -424,36 +423,7 @@ footer {
   color: #a0a5ae;
 }
 
-.update-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.update-modal[hidden] {
-  display: none;
-}
-
-.update-modal-content {
-  width: 100%;
-  max-width: 380px;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
--webkit-overflow-scrolling: touch;
-  padding: 26px;
-  border: 1px solid rgba(255,255,255,0.9);
-	box-shadow: 0 12px 40px rgba(0,0,0,0.2);
-}
-
-/* 弹窗出现时从 102% 缩放并淡入至实际大小 */
-.update-modal:not([hidden]) .update-modal-content,
+/* 确认弹窗出现时从 102% 缩放并淡入至实际大小 */
 .confirm-overlay:not([hidden]) .confirm-dialog {
   animation: modalAppear 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -470,40 +440,9 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .update-modal:not([hidden]) .update-modal-content,
   .confirm-overlay:not([hidden]) .confirm-dialog {
     animation-duration: 1ms;
   }
-}
-
-.update-modal-content h2 {
-  margin-top: 0;
-  font-size: 21px;
-  color: #202124;
-}
-
-.update-modal-content h3 {
-  margin-top: 22px;
-  font-size: 15px;
-  color: #444;
-}
-
-.update-modal-content p,
-.update-modal-content li {
-  font-size: 14px;
-  line-height: 1.7;
-  color: #555;
-}
-
-.update-modal-content ul {
-  padding-left: 22px;
-}
-
-#closeUpdateModal {
-  width: 100%;
-  margin-top: 20px;
-  padding: 12px;
-  font-size: 15px;
 }
 
 .background-settings {
@@ -652,8 +591,6 @@ body.dark-mode header {
   border-bottom-color: rgba(255,255,255,0.08);
 }
 
-body.dark-mode .subtitle,
-body.dark-mode .hint,
 body.dark-mode .result-description,
 body.dark-mode .detail-description,
 body.dark-mode .status,
@@ -1069,12 +1006,7 @@ body.dark-mode #searchInput:focus {
 }
 
 body.dark-mode .result-name,
-body.dark-mode .search-box label,
 body.dark-mode .section-title,
-body.dark-mode .detail-name {
-  color: #f2f2f7;
-}
-
 body.dark-mode .code {
   background: rgba(255,255,255,0.10);
   color: #9fc2ff;
@@ -1099,13 +1031,6 @@ body.dark-mode .background-settings-content {
 
 body.dark-mode .settings-label {
   color: #b0b0b8;
-}
-
-body.dark-mode .update-modal-content h2,
-body.dark-mode .update-modal-content h3,
-body.dark-mode .update-modal-content p,
-body.dark-mode .update-modal-content li {
-  color: #eeeeF2;
 }
 
 .background-settings-content {
@@ -1282,7 +1207,6 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
 	box-shadow: 0 18px 55px rgba(0,0,0,0.18);
 }
 
-.update-modal-content,
 .confirm-dialog {
   background: var(--modal-background);
 }
@@ -1534,7 +1458,6 @@ body.dark-mode #confirmResetBackground {
 }
 
 .background-settings-content,
-.update-modal-content,
 .confirm-dialog {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -1547,7 +1470,6 @@ body.dark-mode #confirmResetBackground {
   overflow-y: auto;
 }
 
-.update-modal-content {
   max-height: 80vh;
   max-height: 80dvh;
 }
@@ -1565,7 +1487,6 @@ body.dark-mode #confirmResetBackground {
 .result-card,
 .empty,
 .detail,
-.update-modal-content,
 .background-settings-content,
 .confirm-dialog {
   border-radius: var(--ios-surface-radius);
@@ -1602,8 +1523,7 @@ body.dark-mode #confirmResetBackground {
 body.dark-mode .result-card,
 body.dark-mode .empty,
 body.dark-mode .detail,
-body.dark-mode .update-modal-content,
-body.dark-mode .background-settings-content,
+body.dark-mode body.dark-mode .background-settings-content,
 body.dark-mode .confirm-dialog {
   background:
     linear-gradient(
