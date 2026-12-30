@@ -1804,8 +1804,21 @@ body.dark-mode[data-background-url].search-exiting #searchActiveBar {
 }
 
 body.dark-mode[data-background-url].search-active .search-box.search-bar-placeholder,
-body.dark-mode[data-background-url].search-exiting .search-box.search-bar-placeholder {
+body.dark-mode[data-background-url].search-exiting .search-box.search-bar-placeholder,
+body[data-background-url].search-active .search-box.search-bar-placeholder,
+body[data-background-url].search-exiting .search-box.search-bar-placeholder {
   background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 所有主题下都禁用输入区伪元素滤镜，避免它重新生成独立合成层。 */
+body.dark-mode .search-input-wrap::before,
+body[data-background-url] .search-input-wrap::before,
+body.dark-mode[data-background-url] .search-input-wrap::before {
+  content: none;
+  background: none;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
