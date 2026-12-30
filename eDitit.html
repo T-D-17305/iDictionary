@@ -1416,7 +1416,7 @@ async function prepareClientRelease(version, changelog) {
     localReferences.add(reference.split("?")[0]);
   }
   const cssReferences = new Set();
-  for (const match of transformed["index.html"].matchAll(/url\(\\s*["']?([^"'\\)]+)["']?\\s*\\)/gi)) {
+  for (const match of transformed["index.html"].matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
     const reference = match[1].trim();
     if (/^(?:https?:|data:|blob:)/i.test(reference)) continue;
     cssReferences.add(reference.split("?")[0]);
