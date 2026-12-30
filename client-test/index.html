@@ -1263,13 +1263,15 @@ body::before {
 }
 
 /* 只有圆形按钮按下时放大 */
-.circle-button:active {
+.circle-button:active,
+.circle-button.is-pressed {
   transform: scale(1.1);
   background: rgba(255, 255, 255, 0.06);
   border: 0.5px solid rgba(0, 0, 0, 0.48);
 }
 
-body.dark-mode .circle-button:active {
+body.dark-mode .circle-button:active,
+body.dark-mode .circle-button.is-pressed {
   background: rgba(0, 0, 0, 0.12);
   border-color: rgba(255, 255, 255, 0.38);
 }
@@ -3444,8 +3446,43 @@ backgroundPanel.addEventListener("animationend", event => {
   }
 });
 
-document.getElementById("openBackgroundSettings")
-  .addEventListener("click", openBackgroundSettings);
+const openBackgroundSettingsButton =
+  document.getElementById("openBackgroundSettings");
+
+let settingsButtonPointerId = null;
+
+openBackgroundSettingsButton.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || event.isPrimary === false) return;
+  settingsButtonPointerId = event.pointerId;
+  openBackgroundSettingsButton.classList.add("is-pressed");
+});
+
+function releaseSettingsButtonPress(event) {
+  if (settingsButtonPointerId !== event.pointerId) return;
+  settingsButtonPointerId = null;
+  openBackgroundSettingsButton.classList.remove("is-pressed");
+}
+
+openBackgroundSettingsButton.addEventListener("pointerup", event => {
+  if (settingsButtonPointerId !== event.pointerId) return;
+  const rect = openBackgroundSettingsButton.getBoundingClientRect();
+  const inside =
+    event.clientX >= rect.left && event.clientX <= rect.right &&
+    event.clientY >= rect.top && event.clientY <= rect.bottom;
+
+  releaseSettingsButtonPress(event);
+  if (inside) openBackgroundSettings();
+});
+
+openBackgroundSettingsButton.addEventListener(
+  "pointercancel",
+  releaseSettingsButtonPress
+);
+
+openBackgroundSettingsButton.addEventListener("click", event => {
+  // 真实指针操作已由 pointerup 处理；保留键盘和辅助技术触发。
+  if (event.detail === 0) openBackgroundSettings();
+});
 
 document.getElementById("closeBackgroundSettings")
   .addEventListener("click", closeBackgroundSettings);
