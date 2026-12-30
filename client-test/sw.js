@@ -6,8 +6,8 @@ const APP_FILES = [
   "../dictionary.json",
   "./manifest.webmanifest",
   "./app-version.json",
-  "../client-test-icon-192.png",
-  "../client-test-icon-512.png"
+  "./client-test-icon-192.png",
+  "./client-test-icon-512.png"
 ];
 
 self.addEventListener("install", event => {
