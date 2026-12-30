@@ -22,7 +22,7 @@
 
 :root {
   --safe-area-top: env(safe-area-inset-top, 0px);
-  --header-current-height: calc(76px + env(safe-area-inset-top) - (38px + env(safe-area-inset-top) * 0.5) * var(--header-progress, 0));
+  --header-current-height: calc(78px + env(safe-area-inset-top) - (40px + env(safe-area-inset-top) * 0.5) * var(--header-progress, 0));
   color-scheme: light;
   --text: #20232a;
   --modal-background: #eaeaea;
@@ -98,7 +98,7 @@ textarea,
 }
 
 .header-spacer {
-  height: calc(76px + env(safe-area-inset-top));
+  height: calc(78px + env(safe-area-inset-top));
   flex: 0 0 auto;
 }
 
@@ -130,7 +130,7 @@ header {
   align-items: center;
   justify-content: flex-end;
   gap: 15px;
-  min-height: calc(44px - 16px * var(--header-progress, 0));
+  min-height: calc(46px - 18px * var(--header-progress, 0));
   container-type: inline-size;
 }
 
@@ -155,6 +155,8 @@ header {
 }
 
 .settings-button {
+  width: calc(46px - 18px * var(--header-progress, 0));
+  height: calc(46px - 18px * var(--header-progress, 0));
   opacity: calc(1 - var(--header-progress, 0));
   transform: scale(calc(1 - 0.28 * var(--header-progress, 0)));
   transition: none;
