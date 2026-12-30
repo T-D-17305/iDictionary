@@ -461,62 +461,64 @@ footer {
     calc(20px + env(safe-area-inset-top))
     20px
     calc(20px + env(safe-area-inset-bottom));
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.background-settings::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
   background: rgba(0,0,0,0.20);
-  opacity: 1;
-  pointer-events: none;
 }
 
 .background-settings[hidden] {
   display: none;
 }
 
-.background-settings.is-opening::before {
+.background-settings.is-opening {
   animation: backgroundSettingsOverlayIn 360ms ease-out both;
 }
 
-.background-settings.is-closing::before {
-  animation: backgroundSettingsOverlayOut 460ms linear(0, 0.08 20%, 0.24 40%, 0.56 65%, 1) both;
+.background-settings.is-closing {
+  animation: backgroundSettingsOverlayOut 300ms ease-in both;
 }
 
-.background-settings.is-opening .background-settings-content,
+.background-settings.is-opening .background-settings-content {
+  animation: backgroundSettingsPanelIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .background-settings.is-closing .background-settings-content {
-  animation: none;
-  will-change: transform;
-}
-
-/* 手势拖动时由指针直接控制面板；松手后分别回弹或从当前位置继续收回。 */
-.background-settings.is-dragging .background-settings-content {
-  animation: none;
-  will-change: transform;
-}
-
-.background-settings.is-drag-dismissed .background-settings-content {
-  animation: none;
-  will-change: transform;
+  animation: backgroundSettingsPanelOut 300ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 @keyframes backgroundSettingsOverlayIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { background-color: rgba(0,0,0,0); }
+  to { background-color: rgba(0,0,0,0.20); }
 }
 
 @keyframes backgroundSettingsOverlayOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from { background-color: rgba(0,0,0,0.20); }
+  to { background-color: rgba(0,0,0,0); }
+}
+
+@keyframes backgroundSettingsPanelIn {
+  from {
+    transform: translate3d(
+      0,
+      calc(50dvh + 50% + 24px),
+      0
+    );
+  }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes backgroundSettingsPanelOut {
+  from { transform: translate3d(0, 0, 0); }
+  to {
+    transform: translate3d(
+      0,
+      calc(50dvh + 50% + 24px),
+      0
+    );
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .background-settings.is-opening::before,
-  .background-settings.is-closing::before,
+  .background-settings.is-opening,
+  .background-settings.is-closing,
   .background-settings.is-opening .background-settings-content,
   .background-settings.is-closing .background-settings-content {
     animation-duration: 1ms;
@@ -524,10 +526,8 @@ footer {
 }
 
 .background-settings-content {
-  position: relative;
-  z-index: 1;
   width: 100%;
-  max-width: clamp(380px, 42vw, 440px);
+  max-width: 380px;
   max-height: calc(100vh - 40px);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
@@ -2460,24 +2460,6 @@ function exitSearchMode() {
   }, 420);
 }
 
-// 点击时先完成搜索栏聚焦位移动画，动画结束后才真正聚焦输入框并唤起键盘。
-searchInput.addEventListener("pointerdown", event => {
-  const body = document.body;
-  const alreadyReady = body.classList.contains("search-active") &&
-    !body.classList.contains("search-exiting") &&
-    !body.classList.contains("search-restoring") &&
-    !body.classList.contains("search-revealing");
-  if (alreadyReady) return;
-
-  event.preventDefault();
-  searchFocusAfterEntry = false;
-  enterSearchMode();
-
-  // iOS Safari 通常只允许在真实用户手势期间唤起系统键盘；
-  // 因此必须在本次 pointerdown 中同步 focus，不能等 transitionend 后再调用。
-  searchInput.focus({ preventScroll: true });
-}, { passive: false });
-
 searchInput.addEventListener("focus", enterSearchMode);
 
 searchInput.addEventListener("beforeinput", event => {
@@ -2506,13 +2488,11 @@ document.addEventListener("pointerdown", event => {
   const target = event.target;
   const eventPath = typeof event.composedPath === "function" ? event.composedPath() : [];
   const insideSearch = searchActiveBar.contains(target) ||
-    eventPath.includes(searchActiveBar) ||
-    Boolean(target.closest?.(".search-box, #searchActiveBar, #searchInput"));
+    eventPath.includes(searchActiveBar);
   const insideDetail = document.getElementById("detail").contains(target);
 
-  // 搜索组件自身的任何触点都不能被解释为退出操作。
-  if (insideSearch || insideDetail ||
-      document.body.classList.contains("search-focus-transitioning")) return;
+  // 搜索栏和详情内容内的触点不触发退出；空白区域不受聚焦动画状态限制。
+  if (insideSearch || insideDetail) return;
 
   const searchBarRect = searchActiveBar.getBoundingClientRect();
 
@@ -2524,7 +2504,7 @@ document.addEventListener("pointerdown", event => {
 
   // 仅允许点击搜索结果内容区左右两侧的留白退出；
   // 点击结果行本身仍保留原有的词条详情交互。
-  if (target === searchPreview) {
+  if (searchPreview.contains(target)) {
     const previewStyle = getComputedStyle(searchPreview);
     const leftInset = parseFloat(previewStyle.paddingLeft) || 0;
     const rightInset = parseFloat(previewStyle.paddingRight) || 0;
@@ -2537,49 +2517,6 @@ document.addEventListener("pointerdown", event => {
     }
   }
 }, true);
-
-function handleSearchViewportResize() {
-  if (!document.body.classList.contains("search-active")) return;
-  if (document.body.classList.contains("has-detail")) return;
-
-  const currentHeight = window.visualViewport
-    ? window.visualViewport.height
-    : window.innerHeight;
-
-  // 键盘打开时视口会连续变化；只有视口恢复并稳定一段时间后才认定键盘已收起。
-  if (searchViewportHeight && currentHeight < searchViewportHeight - 120) {
-    searchKeyboardWasOpen = true;
-    clearTimeout(searchKeyboardCloseTimer);
-    searchKeyboardCloseTimer = null;
-    return;
-  }
-
-  if (searchKeyboardWasOpen && searchViewportHeight &&
-      currentHeight >= searchViewportHeight - 80 && !searchInput.value.trim()) {
-    clearTimeout(searchKeyboardCloseTimer);
-    searchKeyboardCloseTimer = setTimeout(() => {
-      searchKeyboardCloseTimer = null;
-      if (!document.body.classList.contains("search-active") ||
-          document.body.classList.contains("search-exiting") ||
-          document.body.classList.contains("search-restoring") ||
-          document.body.classList.contains("search-revealing")) return;
-      const settledHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-      if (searchKeyboardWasOpen && searchViewportHeight &&
-          settledHeight >= searchViewportHeight - 80 && !searchInput.value.trim()) {
-        exitSearchMode();
-      }
-    }, 750);
-  } else {
-    clearTimeout(searchKeyboardCloseTimer);
-    searchKeyboardCloseTimer = null;
-  }
-}
-
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", handleSearchViewportResize);
-} else {
-  window.addEventListener("resize", handleSearchViewportResize);
-}
 
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" &&
@@ -3234,64 +3171,12 @@ backgroundDBRequest.onerror = () => {
 };
 
 function openBackgroundSettings() {
-  clearTimeout(backgroundPanelDismissTimer);
-  backgroundPanelDismissTimer = null;
-  cancelAnimationFrame(backgroundPanelMotionFrame);
-  backgroundPanelMotionFrame = 0;
-  backgroundPanel.classList.remove(
-    "is-closing", "is-opening", "is-dragging", "is-drag-dismissed"
-  );
-  backgroundPanelContent.style.removeProperty("transition");
-  backgroundPanelContent.style.removeProperty("transform");
-  backgroundPanelContent.style.removeProperty("will-change");
-  panelCurrentY = 0;
-  panelBlankSwipe = null;
-
-  // 保持从屏幕底部进入的方式，不使用按钮缩放原点。
+  backgroundPanel.classList.remove("is-closing");
   backgroundPanel.hidden = false;
-  const startY = getBackgroundPanelExitDistance();
-  panelCurrentY = startY;
-  backgroundPanelContent.style.transition = "none";
-  backgroundPanelContent.style.transform =
-    "translate3d(0, " + startY + "px, 0)";
+
+  // 确保从屏幕底部的初始状态开始播放展开动画
+  void backgroundPanel.offsetWidth;
   backgroundPanel.classList.add("is-opening");
-  updatePageScrollLock();
-
-  // 强制提交起始位置，再于下一帧启动合成层 transform 过渡。
-  void backgroundPanelContent.offsetHeight;
-  requestAnimationFrame(() => {
-    if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) return;
-    animateBackgroundPanelTo(0, 520);
-  });
-}
-
-function getBackgroundPanelExitDistance() {
-  return window.innerHeight * 0.5 +
-    backgroundPanelContent.getBoundingClientRect().height * 0.5 + 24;
-}
-
-let backgroundPanelMotionFrame = 0;
-let panelCurrentY = 0;
-
-function animateBackgroundPanelTo(targetY, duration) {
-  cancelAnimationFrame(backgroundPanelMotionFrame);
-  backgroundPanelMotionFrame = 0;
-
-  const isClosing = targetY > 0;
-  // 打开：前段迅速完成大部分位移，最后四分之一明显减速。
-  // 关闭：前段克制，随后持续加速，形成逐渐加速的离场效果。
-  const easing = isClosing
-    ? "linear(0, 0.08 20%, 0.24 40%, 0.56 65%, 1)"
-    : "linear(0, 0.24 20%, 0.56 50%, 0.88 75%, 1)";
-
-  backgroundPanelContent.style.transition =
-    "transform " + duration + "ms " + easing;
-
-  requestAnimationFrame(() => {
-    panelCurrentY = targetY;
-    backgroundPanelContent.style.transform =
-      "translate3d(0, " + targetY + "px, 0)";
-  });
 }
 
 // 沉浸进度只跟随文档真实滚动位置；排除 iOS 橡皮筋回弹的越界位移。
@@ -3418,176 +3303,22 @@ function closeBackgroundSettings() {
     return;
   }
 
-  backgroundPanel.classList.remove("is-opening", "is-dragging", "is-drag-dismissed");
+  backgroundPanel.classList.remove("is-opening");
   backgroundPanel.classList.add("is-closing");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 460);
-}
-
-// 仅从面板内部非交互空白区域启动下滑手势；按钮、滑块及面板外区域不参与。
-const backgroundPanelContent = backgroundPanel.querySelector(".background-settings-content");
-let panelBlankSwipe = null;
-
-function isPanelInteractiveTarget(target) {
-  return Boolean(target.closest(
-    "button, input, select, textarea, a, label, [role='button'], [role='slider'], " +
-    ".background-options, .custom-slider, .slider, .slider-track, .slider-thumb, .slider-container, " +
-    "[data-no-panel-dismiss]"
-  ));
-}
-
-function resetPanelSwipeStyles(animate = true) {
-  backgroundPanelContent.style.transition = animate
-    ? "transform 300ms cubic-bezier(0.22, 1, 0.36, 1)"
-    : "none";
-  backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
-}
-
-backgroundPanelContent.addEventListener("pointerdown", event => {
-  if (
-    event.button !== 0 ||
-    event.isPrimary === false ||
-    backgroundPanel.hidden ||
-    backgroundPanel.classList.contains("is-closing") ||
-    isPanelInteractiveTarget(event.target)
-  ) {
-    panelBlankSwipe = null;
-    return;
-  }
-
-  panelBlankSwipe = {
-    pointerId: event.pointerId,
-    startY: event.clientY,
-    deltaY: 0,
-    dragging: false
-  };
-  backgroundPanelContent.setPointerCapture(event.pointerId);
-});
-
-backgroundPanelContent.addEventListener("pointermove", event => {
-  if (!panelBlankSwipe || event.pointerId !== panelBlankSwipe.pointerId) return;
-
-  const deltaY = event.clientY - panelBlankSwipe.startY;
-  if (deltaY <= 0 || backgroundPanelContent.scrollTop > 0) return;
-
-  panelBlankSwipe.deltaY = deltaY;
-  panelBlankSwipe.dragging = true;
-  panelCurrentY = deltaY;
-
-  cancelAnimationFrame(backgroundPanelMotionFrame);
-  backgroundPanelMotionFrame = 0;
-  backgroundPanel.classList.add("is-dragging");
-  backgroundPanelContent.style.transform =
-    "translate3d(0, " + deltaY + "px, 0)";
-  event.preventDefault();
-});
-
-function finishPanelBlankSwipe(event, cancelled = false) {
-  if (!panelBlankSwipe || event.pointerId !== panelBlankSwipe.pointerId) return;
-
-  const deltaY = panelBlankSwipe.deltaY;
-  panelBlankSwipe = null;
-
-  if (cancelled || deltaY < 100) {
-    backgroundPanel.classList.remove("is-dragging");
-    backgroundPanelContent.style.transition =
-      "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)";
-    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
-    const clearReturnStyles = transitionEvent => {
-      if (
-        transitionEvent.target !== backgroundPanelContent ||
-        transitionEvent.propertyName !== "transform"
-      ) return;
-      backgroundPanelContent.removeEventListener("transitionend", clearReturnStyles);
-      backgroundPanelContent.style.removeProperty("transition");
-      backgroundPanelContent.style.removeProperty("transform");
-    };
-    backgroundPanelContent.addEventListener("transitionend", clearReturnStyles);
-    return;
-  }
-
-  backgroundPanel.classList.remove("is-dragging");
-  backgroundPanel.classList.add("is-closing", "is-drag-dismissed");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 460);
-
-  // 不依赖伪元素 animationend；定时完成关闭并同步释放页面滚动锁。
-  clearTimeout(backgroundPanelDismissTimer);
-  backgroundPanelDismissTimer = setTimeout(finalizeBackgroundPanelClose, 480);
-}
-
-backgroundPanelContent.addEventListener("pointerup", event => {
-  finishPanelBlankSwipe(event);
-});
-
-backgroundPanelContent.addEventListener("pointercancel", event => {
-  finishPanelBlankSwipe(event, true);
-});
-
-let backgroundPanelDismissTimer = null;
-
-function finalizeBackgroundPanelClose() {
-  clearTimeout(backgroundPanelDismissTimer);
-  backgroundPanelDismissTimer = null;
-  cancelAnimationFrame(backgroundPanelMotionFrame);
-  backgroundPanelMotionFrame = 0;
-  panelBlankSwipe = null;
-  backgroundPanel.hidden = true;
-  backgroundPanel.classList.remove(
-    "is-opening", "is-closing", "is-dragging", "is-drag-dismissed"
-  );
-  backgroundPanelContent.style.removeProperty("transition");
-  backgroundPanelContent.style.removeProperty("transform");
-  backgroundPanelContent.style.removeProperty("will-change");
-  updatePageScrollLock();
 }
 
 backgroundPanel.addEventListener("animationend", event => {
   if (
-    event.target === backgroundPanel &&
-    event.animationName === "backgroundSettingsOverlayOut" &&
-    backgroundPanel.classList.contains("is-closing") &&
-    !backgroundPanel.classList.contains("is-drag-dismissed")
-  ) {
-    finalizeBackgroundPanelClose();
-  }
+    event.target !== backgroundPanel ||
+    event.animationName !== "backgroundSettingsOverlayOut"
+  ) return;
+
+  backgroundPanel.hidden = true;
+  backgroundPanel.classList.remove("is-opening", "is-closing");
 });
 
-const openBackgroundSettingsButton =
-  document.getElementById("openBackgroundSettings");
-
-let settingsButtonPointerId = null;
-
-openBackgroundSettingsButton.addEventListener("pointerdown", event => {
-  if (event.button !== 0 || event.isPrimary === false) return;
-  settingsButtonPointerId = event.pointerId;
-  openBackgroundSettingsButton.classList.add("is-pressed");
-});
-
-function releaseSettingsButtonPress(event) {
-  if (settingsButtonPointerId !== event.pointerId) return;
-  settingsButtonPointerId = null;
-  openBackgroundSettingsButton.classList.remove("is-pressed");
-}
-
-openBackgroundSettingsButton.addEventListener("pointerup", event => {
-  if (settingsButtonPointerId !== event.pointerId) return;
-  const rect = openBackgroundSettingsButton.getBoundingClientRect();
-  const inside =
-    event.clientX >= rect.left && event.clientX <= rect.right &&
-    event.clientY >= rect.top && event.clientY <= rect.bottom;
-
-  releaseSettingsButtonPress(event);
-  if (inside) openBackgroundSettings();
-});
-
-openBackgroundSettingsButton.addEventListener(
-  "pointercancel",
-  releaseSettingsButtonPress
-);
-
-openBackgroundSettingsButton.addEventListener("click", event => {
-  // 真实指针操作已由 pointerup 处理；保留键盘和辅助技术触发。
-  if (event.detail === 0) openBackgroundSettings();
-});
+document.getElementById("openBackgroundSettings")
+  .addEventListener("click", openBackgroundSettings);
 
 document.getElementById("closeBackgroundSettings")
   .addEventListener("click", closeBackgroundSettings);
