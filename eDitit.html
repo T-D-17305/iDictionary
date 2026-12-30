@@ -1535,26 +1535,37 @@ async function getCommitTree(token, commitSha) {
 }
 
 async function readGitHubFile(token,path,branch) {
-  const file = await githubApi(token,
-    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/contents/"+path+"?ref="+encodeURIComponent(branch));
   const isBinary = /\.png$/i.test(path);
   if (isBinary) {
     const rawUrl = "https://raw.githubusercontent.com/"+GITHUB_OWNER+"/"+GITHUB_REPO+
       "/"+encodeURIComponent(branch)+"/"+path.split("/").map(encodeURIComponent).join("/");
-    const response = await fetch(rawUrl+"?t="+Date.now(),{cache:"no-store"});
+    let response;
+    try {
+      response = await fetch(rawUrl+"?t="+Date.now(),{cache:"no-store"});
+    } catch (error) {
+      throw new Error("PNG 原始文件请求失败："+path+"；"+error.message);
+    }
     if (!response.ok) {
-      throw new Error("PNG 快照读取失败："+path+"（Raw HTTP "+response.status+"）");
+      throw new Error("PNG 原始文件读取失败："+path+"（HTTP "+response.status+"）");
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!bytes.length) throw new Error("PNG 文件内容为空："+path);
     let binary = "";
     const chunkSize = 0x8000;
-    for (let offset=0; offset<bytes.length; offset+=chunkSize) {
+    for (let offset=0;offset<bytes.length;offset+=chunkSize) {
       binary += String.fromCharCode(...bytes.subarray(offset,Math.min(offset+chunkSize,bytes.length)));
     }
     const content = btoa(binary);
-    if (!content) throw new Error("PNG 快照内容为空："+path);
-    return {content,encoding:"base64",sha:file.sha};
+    const header = new TextEncoder().encode("blob "+bytes.length+"\\0");
+    const payload = new Uint8Array(header.length+bytes.length);
+    payload.set(header,0);
+    payload.set(bytes,header.length);
+    const digest = await crypto.subtle.digest("SHA-1",payload);
+    const sha = Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+    return {content,encoding:"base64",sha};
   }
+  const file = await githubApi(token,
+    "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/contents/"+path+"?ref="+encodeURIComponent(branch));
   const content = file.content || "";
   if (!content) throw new Error("文件内容为空或无法读取："+path);
   return {
@@ -1563,7 +1574,6 @@ async function readGitHubFile(token,path,branch) {
     sha:file.sha
   };
 }
-
 async function createGitBlob(token,content,encoding) {
   const blobContent = encoding === "base64"
     ? String(content).replace(/\s/g,"")
