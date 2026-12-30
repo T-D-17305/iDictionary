@@ -3420,8 +3420,11 @@ backgroundPanelContent.addEventListener("pointermove", event => {
   if (!settingsDragActive || event.pointerId !== settingsDragPointerId) return;
 
   settingsDragOffset = Math.max(0, event.clientY - settingsDragStartY);
-  backgroundPanelContent.style.transform =
-    "translate3d(0, " + settingsDragOffset + "px, 0)";
+  backgroundPanelContent.style.setProperty(
+    "transform",
+    "translate3d(0, " + settingsDragOffset + "px, 0)",
+    "important"
+  );
 
   const progress = Math.min(1, settingsDragOffset / SETTINGS_DRAG_CLOSE_DISTANCE);
   backgroundPanel.style.backgroundColor =
@@ -3535,8 +3538,11 @@ backgroundPanelContent.addEventListener("touchmove", event => {
 
   settingsTouchOffset = delta;
   event.preventDefault();
-  backgroundPanelContent.style.transform =
-    "translate3d(0, " + settingsTouchOffset + "px, 0)";
+  backgroundPanelContent.style.setProperty(
+    "transform",
+    "translate3d(0, " + settingsTouchOffset + "px, 0)",
+    "important"
+  );
   const progress = Math.min(1, settingsTouchOffset / SETTINGS_DRAG_CLOSE_DISTANCE);
   backgroundPanel.style.backgroundColor =
     "rgba(0, 0, 0, " + (0.20 * (1 - progress)) + ")";
