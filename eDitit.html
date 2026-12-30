@@ -377,8 +377,8 @@ button {
   </p>
   <div id="appVersionStatus" class="status">正在读取客户端版本……</div>
   <div class="button-row">
-    <button class="secondary" type="button" onclick="runClientReleaseCheck()">运行发布检查</button>
-    <button class="primary" type="button" onclick="openAppVersionModal()">正式发布</button>
+    <button class="secondary" type="button" onclick="runClientReleaseCheck()">检查并同步客户端内容</button>
+    <button class="primary" type="button" onclick="openAppVersionModal()">修改版本号与公告</button>
   </div>
   <div class="button-row" style="margin-top:9px">
     <button class="secondary" type="button" onclick="restoreClientSnapshot()">从快照恢复测试版</button>
@@ -445,10 +445,10 @@ button {
 
 <div id="appVersionModal" class="publish-modal hidden">
   <div class="publish-modal-content">
-    <h2>发布客户端版本</h2>
+    <h2>修改客户端版本信息</h2>
 
     <p>
-      所有用户都会收到此版本的更新信息。
+      只更新版本号和公告，不同步客户端代码，也不创建测试版快照。版本号允许调整为任意有效数字版本。
     </p>
 
     <label class="form-label" for="appManualVersion">
@@ -490,7 +490,7 @@ button {
         取消
       </button>
       <button class="primary" onclick="publishAppVersion()">
-        确认发布
+        保存版本信息
       </button>
     </div>
   </div>
@@ -1103,8 +1103,9 @@ function updateAppVersionPreview() {
     incrementAppVersion(currentAppVersion.version);
 
   $("appVersionPreview").textContent =
-    "当前正式版本：" + currentAppVersion.version +
-    "\n即将发布版本：" + nextVersion;
+    "当前版本：" + currentAppVersion.version +
+    "\n保存后版本：" + nextVersion +
+    "\n此操作只修改版本信息，不同步客户端文件。";
 }
 
 function openAppVersionModal() {
@@ -1113,10 +1114,8 @@ function openAppVersionModal() {
     return;
   }
 
-  $("appManualVersion").value =
-    incrementAppVersion(currentAppVersion.version);
-
-  $("appChangelog").value = "";
+  $("appManualVersion").value = currentAppVersion.version || "";
+  $("appChangelog").value = (currentAppVersion.changelog || []).join("\n");
   $("appVersionToken").value = "";
 
   updateAppVersionPreview();
@@ -1461,13 +1460,8 @@ async function runClientReleaseCheck() {
   clientReleaseReport(["正在检查文件、路径、PWA 配置和数据隔离……"],"running");
   lastClientReleaseCheck = null;
   try {
-    const version = $("appManualVersion").value.trim() ||
-      incrementAppVersion(currentAppVersion?.version || "0.7");
-    if (!/^\d+(?:\.\d+)+$/.test(version)) throw new Error("版本号格式错误，请使用数字版本号");
-    if (!isNewerClientVersion(version,currentAppVersion?.version || "0.7")) {
-      throw new Error("新版本号必须高于当前客户端版本");
-    }
-    const changelog = $("appChangelog").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const version = currentAppVersion?.version || "0.7";
+    const changelog = currentAppVersion?.changelog || [];
     const plan = await prepareClientRelease(version,changelog);
     const lines = [
       plan.report.errors.length ? "检查失败：" : "检查通过：",
@@ -1477,12 +1471,12 @@ async function runClientReleaseCheck() {
     ];
     clientReleaseReport(lines,plan.report.errors.length?"failed":"passed");
     status.textContent = plan.report.errors.length
-      ? "发布检查未通过，请修复问题后重新检查。"
-      : "发布检查通过，可以进行正式发布。";
-    if (!plan.report.errors.length) lastClientReleaseCheck = {version,checkedAt:Date.now()};
+      ? "内容检查未通过，请修复问题后重新检查。"
+      : "内容检查通过，可以同步开发版内容。";
+    if (!plan.report.errors.length) lastClientReleaseCheck = {checkedAt:Date.now()};
   } catch (error) {
     clientReleaseReport(["检查失败："+error.message],"failed");
-    status.textContent = "发布检查失败：" + error.message;
+    status.textContent = "内容检查失败：" + error.message;
   }
 }
 
@@ -1575,7 +1569,7 @@ async function saveTestClientSnapshot(token) {
 
 async function publishClientFiles(token,mainHead,files) {
   const treeElements = [];
-  for (const path of ["index.html","manifest.webmanifest","sw.js","app-version.json"]) {
+  for (const path of ["index.html","manifest.webmanifest","sw.js"]) {
     const blobSha = await createGitBlob(token,files[path],"utf-8");
     treeElements.push({path,mode:"100644",type:"blob",sha:blobSha});
   }
@@ -1591,7 +1585,7 @@ async function publishClientFiles(token,mainHead,files) {
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
-        message:"Publish client release "+files["app-version.json"].match(/"version":\s*"([^"]+)"/)[1],
+        message:"Synchronize client content from development",
         tree:tree.sha,
         parents:[mainHead]
       })
@@ -1616,45 +1610,56 @@ async function publishAppVersion() {
     alert("版本号格式错误，请使用数字版本号，例如 0.9");
     return;
   }
-  if (!isNewerClientVersion(manualVersion,currentAppVersion?.version || "0.7")) {
-    alert("新版本号必须高于当前客户端版本。");
-    return;
-  }
   const changelog = $("appChangelog").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const status = $("appVersionStatus");
-  status.textContent = "正在重新检查发布文件……";
-
+  status.textContent = "正在保存版本信息……";
   try {
-    const plan = await prepareClientRelease(manualVersion,changelog);
-    if (plan.report.errors.length) {
-      clientReleaseReport([
-        "发布已中止，检查未通过：",
-        ...plan.report.errors.map(x=>"失败："+x),
-        ...plan.report.warnings.map(x=>"警告："+x)
-      ],"failed");
-      throw new Error("发布检查未通过，测试版未被修改");
-    }
-
-    status.textContent = "检查通过，正在保存当前测试版快照……";
-    const snapshot = await saveTestClientSnapshot(token);
-
-    status.textContent = "快照已保存，正在同步开发版代码到测试版……";
-    const commitSha = await publishClientFiles(token,snapshot.mainHead,plan.transformed);
-
-    currentAppVersion = plan.releaseData;
-    status.textContent = "发布成功。客户端版本："+manualVersion+
-      "。测试版快照已更新，提交："+commitSha.slice(0,7);
+    const mainHead = await getGitRef(token,"main");
+    const currentFile = await readGitHubFile(token,"app-version.json","main");
+    const releaseData = {
+      ...JSON.parse(currentFile.content),
+      version:manualVersion,
+      updatedAt:new Date().toISOString().slice(0,10),
+      changelog
+    };
+    const blobSha = await createGitBlob(token,JSON.stringify(releaseData,null,2)+"\n","utf-8");
+    const mainTree = await getCommitTree(token,mainHead);
+    const tree = await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/trees",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({base_tree:mainTree,tree:[{
+          path:"app-version.json",mode:"100644",type:"blob",sha:blobSha
+        }]})
+      });
+    const commit = await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/commits",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          message:"Update client version metadata to "+manualVersion,
+          tree:tree.sha,parents:[mainHead]
+        })
+      });
+    await githubApi(token,
+      "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/refs/heads/main",{
+        method:"PATCH",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({sha:commit.sha,force:false})
+      });
+    currentAppVersion = releaseData;
+    status.textContent = "版本信息已保存："+manualVersion+"。提交："+commit.sha.slice(0,7);
     clientReleaseReport([
-      "正式发布完成",
-      "版本："+manualVersion,
-      "快照分支：test-backup",
-      "测试版提交："+commitSha,
-      "词典 dictionary.json、管理端 eDitit.html 均未修改。"
+      "版本信息更新完成",
+      "版本号："+manualVersion,
+      "公告已更新。",
+      "客户端代码、测试版快照、词典和管理端均未修改。",
+      "提交："+commit.sha
     ],"passed");
     closeAppVersionModal();
   } catch (error) {
-    status.textContent = "发布失败："+error.message;
-    alert("发布失败："+error.message);
+    status.textContent = "保存版本信息失败："+error.message;
+    alert("保存版本信息失败："+error.message);
   } finally {
     $("appVersionToken").value = "";
   }
@@ -1687,8 +1692,18 @@ async function confirmClientSnapshotRestore() {
       files[path] = await readGitHubFile(token,"snapshot/"+path,backupHead);
     }
     const treeElements = [];
+    const currentSw = await readGitHubFile(token,"sw.js",mainHead);
+    const currentCache = currentSw.content.match(/const CACHE_NAME = "(idictionary-test-v)(\d+)";/);
+    if (!currentCache) throw new Error("无法识别当前测试版缓存名称，已停止恢复以避免缓存冲突");
+    const restoredSw = files["sw.js"].content.replace(
+      /const CACHE_NAME = "[^"]+";/,
+      'const CACHE_NAME = "'+currentCache[1]+(Number(currentCache[2])+1)+'";'
+    );
     for (const path of CLIENT_RELEASE_FILES) {
-      const file = files[path];
+      if (path === "app-version.json") continue;
+      const file = path === "sw.js"
+        ? {content:restoredSw,encoding:"utf-8"}
+        : files[path];
       const blobSha = await createGitBlob(
         token,file.content,file.encoding === "base64" ? "base64" : "utf-8"
       );
@@ -1720,7 +1735,9 @@ async function confirmClientSnapshotRestore() {
     status.textContent = "测试版已从快照恢复。提交："+commit.sha.slice(0,7);
     clientReleaseReport([
       "回退完成",
-      "已从 test-backup/snapshot 恢复测试版客户端文件。",
+      "已从 test-backup/snapshot 恢复测试版客户端内容。",
+      "版本号和公告保持当前值，不随快照回退。",
+      "Service Worker 缓存标识已递增，客户端可检测并更新内容。",
       "快照仍然保留，可再次恢复。",
       "dictionary.json 与 eDitit.html 未修改。"
     ],"passed");
