@@ -2006,27 +2006,10 @@ body.dark-mode[data-background-url] .empty {
 <footer>
   <div>iDictionary · Designed by T from FishTank 1</div>
   <div class="version-info">
-    客户端版本：<span id="appVersion">正在读取…</span>
-  </div>
-  <div class="version-info">
     词典版本：<span id="dictionaryVersion">正在读取…</span>
   </div>
 </footer>
 
-  <div id="updateModal" class="update-modal" data-scroll-lock hidden>
-  <div class="update-modal-content">
-    <h2>iDictionary已完成更新</h2>
-
-    <p id="updateVersion"></p>
-
-    <h3>更新内容</h3>
-    <ul id="updateChangelog"></ul>
-
-    <button id="closeUpdateModal" class="app-button blue-button" type="button">
-  		确认
-		</button>
-  </div>
-</div>
 
 <script>
 // 开发版使用独立的本地存储命名空间，避免与测试版共享设置。
@@ -2302,95 +2285,7 @@ async function loadDictionary() {
       "错误信息：" + error.message;
   }
 }
-  async function loadAppVersion() {
-  const versionElement =
-    document.getElementById("appVersion");
 
-  try {
-    const response = await fetch(
-      "./app-version.json?t=" + Date.now(),
-      { cache: "no-store" }
-    );
-
-    if (!response.ok) {
-      throw new Error("版本文件暂时无法加载");
-    }
-
-    const data = await response.json();
-
-    versionElement.textContent = data.version || "未知";
-  } catch (error) {
-    console.error("客户端版本暂时无法读取：", error);
-    versionElement.textContent = "暂时不可用";
-  }
-}
-
-  
-
-async function showUpdateNotice() {
-  try {
-    const response = await fetch(
-      "./app-version.json?t=" + Date.now(),
-      { cache: "no-store" }
-    );
-
-    if (!response.ok) {
-      throw new Error("更新日志暂时无法读取");
-    }
-
-    const data = await response.json();
-    const currentVersion = data.version;
-
-    const lastVersion =
-      clientTestStorage.getItem("lastClientVersion");
-
-    if (!lastVersion) {
-      clientTestStorage.setItem(
-        "lastClientVersion",
-        currentVersion
-      );
-      return;
-    }
-
-    if (lastVersion === currentVersion) return;
-
-    document.getElementById("updateVersion").textContent =
-      "当前客户端版本：" + currentVersion;
-
-    const list =
-      document.getElementById("updateChangelog");
-
-    list.replaceChildren();
-
-    if (Array.isArray(data.changelog) && data.changelog.length > 0) {
-  data.changelog.forEach(item => {
-    const li = document.createElement("li");
-    li.textContent = item;
-    list.appendChild(li);
-  });
-} else {
-  const li = document.createElement("li");
-  li.textContent = "暂无更新日志";
-  list.appendChild(li);
-}
-
-    document.getElementById("updateModal").hidden = false;
-
-    clientTestStorage.setItem(
-      "lastClientVersion",
-      currentVersion
-    );
-
-  } catch (error) {
-    console.error("更新日志暂时无法显示：", error);
-  }
-}
-
-
-document.getElementById("closeUpdateModal")
-  .addEventListener("click", () => {
-    document.getElementById("updateModal").hidden = true;
-  });
 
 
 const searchClearButton =
@@ -2908,8 +2803,6 @@ window.addEventListener("blur", clearPressEffects);
 
 
 loadDictionary();
-loadAppVersion();
-showUpdateNotice();
 </script>
 
 
