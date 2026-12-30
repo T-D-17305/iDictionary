@@ -3124,8 +3124,15 @@ backgroundDBRequest.onerror = () => {
 };
 
 function openBackgroundSettings() {
-  backgroundPanel.classList.remove("is-closing", "is-opening");
+  backgroundPanel.classList.remove(
+    "is-closing", "is-opening", "is-dragging", "is-drag-dismissed"
+  );
+  backgroundPanelContent.style.removeProperty("transition");
+  backgroundPanelContent.style.removeProperty("transform");
+  backgroundPanelContent.style.removeProperty("will-change");
+  panelBlankSwipe = null;
   backgroundPanel.hidden = false;
+  updatePageScrollLock();
 
   requestAnimationFrame(() => {
     if (!backgroundPanel.hidden && !backgroundPanel.classList.contains("is-closing")) {
@@ -3258,7 +3265,9 @@ function closeBackgroundSettings() {
     return;
   }
 
-  backgroundPanel.classList.remove("is-opening");
+  backgroundPanel.classList.remove("is-opening", "is-dragging", "is-drag-dismissed");
+  backgroundPanelContent.style.removeProperty("transition");
+  backgroundPanelContent.style.removeProperty("transform");
   backgroundPanel.classList.add("is-closing");
 }
 
@@ -3348,6 +3357,10 @@ function finishPanelBlankSwipe(event, cancelled = false) {
     "transform 300ms cubic-bezier(0.4, 0, 1, 1)";
   backgroundPanelContent.style.transform =
     "translate3d(0, calc(50dvh + 50% + 24px), 0)";
+
+  // 不依赖伪元素 animationend；定时完成关闭并同步释放页面滚动锁。
+  clearTimeout(backgroundPanelDismissTimer);
+  backgroundPanelDismissTimer = setTimeout(finalizeBackgroundPanelClose, 320);
 }
 
 backgroundPanelContent.addEventListener("pointerup", event => {
@@ -3357,6 +3370,22 @@ backgroundPanelContent.addEventListener("pointerup", event => {
 backgroundPanelContent.addEventListener("pointercancel", event => {
   finishPanelBlankSwipe(event, true);
 });
+
+let backgroundPanelDismissTimer = null;
+
+function finalizeBackgroundPanelClose() {
+  clearTimeout(backgroundPanelDismissTimer);
+  backgroundPanelDismissTimer = null;
+  panelBlankSwipe = null;
+  backgroundPanel.hidden = true;
+  backgroundPanel.classList.remove(
+    "is-opening", "is-closing", "is-dragging", "is-drag-dismissed"
+  );
+  backgroundPanelContent.style.removeProperty("transition");
+  backgroundPanelContent.style.removeProperty("transform");
+  backgroundPanelContent.style.removeProperty("will-change");
+  updatePageScrollLock();
+}
 
 backgroundPanel.addEventListener("animationend", event => {
   if (
@@ -3369,14 +3398,12 @@ backgroundPanel.addEventListener("animationend", event => {
   }
 
   if (
-    event.target !== backgroundPanel ||
-    event.animationName !== "backgroundSettingsOverlayOut"
-  ) return;
-
-  backgroundPanel.hidden = true;
-  backgroundPanel.classList.remove("is-opening", "is-closing", "is-dragging", "is-drag-dismissed");
-  const panel = backgroundPanel.querySelector(".background-settings-content");
-  if (panel) panel.style.willChange = "auto";
+    event.target === backgroundPanel &&
+    event.animationName === "backgroundSettingsOverlayOut" &&
+    !backgroundPanel.classList.contains("is-drag-dismissed")
+  ) {
+    finalizeBackgroundPanelClose();
+  }
 });
 
 document.getElementById("openBackgroundSettings")
