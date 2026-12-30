@@ -1,7 +1,7 @@
 
 {
-  "name": "iDictionary 客户端",
-  "short_name": "iDictionary",
+  "name": "iDictionary 测试版",
+  "short_name": "iDictionary Test",
   "description": "Primitive language IDcode two-way query dictionary",
   "start_url": "/iDictionary/",
   "scope": "/iDictionary/",
