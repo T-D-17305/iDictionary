@@ -25,7 +25,6 @@
   --header-current-height: calc(78px + env(safe-area-inset-top) - (40px + env(safe-area-inset-top) * 0.5) * var(--header-progress, 0));
   color-scheme: light;
   --text: #20232a;
-  --modal-background: #eaeaea;
   --secondary: #858b96;
   --blue: #3478e8;
   --header-surface-rgb: 255, 255, 255;
@@ -263,20 +262,7 @@ input:focus {
   gap: 12px;
 }
 
-.result-card {
-  position: relative;
-  background: #ffffff;
-  padding: 17px;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  cursor: pointer;
-  border: 1px solid rgba(255,255,255,0.22);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.045);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-  transition: transform 0.2s ease;
-}
+
 
 .result-card:active {
   background: rgba(255,255,255,0.38);
@@ -325,29 +311,9 @@ input:focus {
   font-size: 20px;
 }
 
-.empty {
-  background: rgba(255,255,255,0.20);
-  padding: 30px 15px;
-  text-align: center;
-  color: #9298a2;
-  font-size: 14px;
-  border: 1px solid rgba(255,255,255,0.22);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.04);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-}
 
-.detail {
-  display: none;
-  position: relative;
-  background: #ffffff;
-  padding: 23px;
-  margin-top: 20px;
-  border: 1px solid rgba(255,255,255,0.22);
-  box-shadow: 0 12px 35px rgba(0,0,0,0.07);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  max-height: 65vh;
+
+
   max-height: 65dvh;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -578,12 +544,10 @@ body.dark-mode {
 
   --dark-page-background: #000000;
   --dark-glass-surface: #1c1b1d;
-  --dark-modal-background: #212121;
   --dark-choice-background: #3c3c3c;
   --header-surface-rgb: 28, 28, 30;
   --page-background: #000000;
 
-  --modal-background: var(--dark-modal-background);
 
   --text: #f2f2f7;
   --secondary: #a1a1aa;
@@ -602,17 +566,6 @@ body.dark-mode .status,
 body.dark-mode footer,
 body.dark-mode .version-info {
   color: #a1a1aa;
-}
-
-body.dark-mode .result-card,
-body.dark-mode .empty,
-body.dark-mode .detail {
-  background: rgba(255,255,255,0.07);
-  border-color: rgba(255,255,255,0.16);
-}
-
-body.dark-mode .result-card {
-  background: var(--dark-glass-surface);
 }
 
 body.dark-mode input {
@@ -1429,10 +1382,6 @@ body.dark-mode .circle-button {
 }
 
 /* 移除旧的圆周渐变描边 */
-.circle-button::before {
-  content: none;
-}
-
 
 .close-button {
   font-size: 35px;
