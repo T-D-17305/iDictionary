@@ -167,6 +167,12 @@ header .settings-button.circle-button {
   color: #687386;
 }
 
+/* 按压状态覆盖标题栏沉浸状态的 transform，确保触点缩放可见。 */
+header .settings-button.circle-button.is-pressed {
+  transform: scale(1.1);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 body.header-compact .settings-button {
   pointer-events: none;
 }
@@ -2313,6 +2319,10 @@ function exitSearchMode() {
 
   const currentRect = searchActiveBar.getBoundingClientRect();
   const homeRect = searchBox.getBoundingClientRect();
+  const homeStyle = getComputedStyle(searchBox);
+  // 回程终点使用 search-box 内容区坐标，不把外层左右 padding 算进去。
+  const homeLeft = homeRect.left + (parseFloat(homeStyle.paddingLeft) || 0);
+  const homeTop = homeRect.top + (parseFloat(homeStyle.paddingTop) || 0);
 
   document.body.classList.add("search-exiting");
 
@@ -2323,8 +2333,8 @@ function exitSearchMode() {
   searchActiveBar.style.transform = "none";
   void searchActiveBar.offsetWidth;
 
-  const deltaX = homeRect.left - currentRect.left;
-  const deltaY = homeRect.top - currentRect.top;
+  const deltaX = homeLeft - currentRect.left;
+  const deltaY = homeTop - currentRect.top;
 
   // 搜索栏先启动回程；标题栏使用与进入搜索相同的 560ms 移动时长。
   searchActiveBar.style.transition =
@@ -3129,7 +3139,7 @@ function openBackgroundSettings() {
     panelCurrentY = startY;
     backgroundPanelContent.style.transform = "translate3d(0, " + startY + "px, 0)";
     backgroundPanel.classList.add("is-opening");
-    animateBackgroundPanelTo(0, 460, 76);
+    animateBackgroundPanelTo(0, 460);
   });
 }
 
@@ -3141,33 +3151,19 @@ function getBackgroundPanelExitDistance() {
 let backgroundPanelMotionFrame = 0;
 let panelCurrentY = 0;
 
-function animateBackgroundPanelTo(targetY, duration, smoothingTime) {
+function animateBackgroundPanelTo(targetY, duration) {
   cancelAnimationFrame(backgroundPanelMotionFrame);
-  let previousTime = 0;
-  const startedAt = performance.now();
+  backgroundPanelMotionFrame = 0;
 
-  const step = timestamp => {
-    const elapsed = previousTime ? Math.min(32, timestamp - previousTime) : 16;
-    previousTime = timestamp;
-    const difference = targetY - panelCurrentY;
-    const smoothing = 1 - Math.exp(-elapsed / smoothingTime);
-    panelCurrentY += difference * smoothing;
+  // 仅动画 transform，交由浏览器合成线程处理，避免逐帧 JS 更新样式。
+  backgroundPanelContent.style.transition =
+    "transform " + duration + "ms cubic-bezier(0.22, 1, 0.36, 1)";
 
-    if (Math.abs(targetY - panelCurrentY) < 0.45 ||
-        timestamp - startedAt >= duration) {
-      panelCurrentY = targetY;
-      backgroundPanelContent.style.transform =
-        "translate3d(0, " + targetY + "px, 0)";
-      backgroundPanelMotionFrame = 0;
-      return;
-    }
-
+  requestAnimationFrame(() => {
+    panelCurrentY = targetY;
     backgroundPanelContent.style.transform =
-      "translate3d(0, " + panelCurrentY + "px, 0)";
-    backgroundPanelMotionFrame = requestAnimationFrame(step);
-  };
-
-  backgroundPanelMotionFrame = requestAnimationFrame(step);
+      "translate3d(0, " + targetY + "px, 0)";
+  });
 }
 
 // 沉浸进度只跟随文档真实滚动位置；排除 iOS 橡皮筋回弹的越界位移。
@@ -3296,7 +3292,7 @@ function closeBackgroundSettings() {
 
   backgroundPanel.classList.remove("is-opening", "is-dragging", "is-drag-dismissed");
   backgroundPanel.classList.add("is-closing");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300, 52);
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300);
 }
 
 // 仅从面板内部非交互空白区域启动下滑手势；按钮、滑块及面板外区域不参与。
@@ -3383,7 +3379,7 @@ function finishPanelBlankSwipe(event, cancelled = false) {
 
   backgroundPanel.classList.remove("is-dragging");
   backgroundPanel.classList.add("is-closing", "is-drag-dismissed");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300, 52);
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300);
 
   // 不依赖伪元素 animationend；定时完成关闭并同步释放页面滚动锁。
   clearTimeout(backgroundPanelDismissTimer);
