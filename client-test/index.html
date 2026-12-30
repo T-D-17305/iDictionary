@@ -3251,6 +3251,48 @@ function closeBackgroundSettings() {
   backgroundPanel.classList.add("is-closing");
 }
 
+// 仅允许从面板内容容器自身的空白区域开始下滑关闭；控件及面板外区域不参与。
+const backgroundPanelContent = backgroundPanel.querySelector(".background-settings-content");
+let panelBlankSwipe = null;
+
+backgroundPanelContent.addEventListener("pointerdown", event => {
+  if (
+    event.button !== 0 ||
+    event.target !== backgroundPanelContent ||
+    backgroundPanel.hidden ||
+    backgroundPanel.classList.contains("is-closing")
+  ) {
+    panelBlankSwipe = null;
+    return;
+  }
+
+  panelBlankSwipe = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY
+  };
+});
+
+backgroundPanelContent.addEventListener("pointerup", event => {
+  if (!panelBlankSwipe || event.pointerId !== panelBlankSwipe.pointerId) return;
+
+  const deltaX = event.clientX - panelBlankSwipe.startX;
+  const deltaY = event.clientY - panelBlankSwipe.startY;
+  panelBlankSwipe = null;
+
+  if (
+    deltaY >= 64 &&
+    Math.abs(deltaX) <= Math.max(36, deltaY * 0.6) &&
+    backgroundPanelContent.scrollTop <= 0
+  ) {
+    closeBackgroundSettings();
+  }
+});
+
+backgroundPanelContent.addEventListener("pointercancel", () => {
+  panelBlankSwipe = null;
+});
+
 backgroundPanel.addEventListener("animationend", event => {
   if (
     event.target === backgroundPanel.querySelector(".background-settings-content") &&
