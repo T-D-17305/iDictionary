@@ -1432,51 +1432,66 @@ async function prepareClientRelease(version, changelog) {
         {cache:"no-store"}
       );
       if (!response.ok) throw new Error("HTTP " + response.status);
-      report.checks.push("通过：测试版资源存在 " + asset);
+      report.checks.push("通过：测试版独立资源存在 " + asset);
     } catch (error) {
       report.errors.push("测试版资源不可用 " + asset + "：" + error.message);
     }
   }
 
   const localReferences = new Set();
-  for (const match of transformed["index.html"].matchAll(/(?:src|href)\s*=\s*["']([^"'#]+)["']/gi)) {
+  for (const match of transformed["index.html"].matchAll(/(?:src|href)\\s*=\\s*["']([^"'#]+)["']/gi)) {
     const reference = match[1].trim();
-    if (/^(?:https?:|data:|blob:|mailto:|javascript:)/i.test(reference)) continue;
-    localReferences.add(reference.split("?")[0]);
+    if (/^(?:https?:|data:|blob:|mailto:|javascript:|tel:)/i.test(reference)) continue;
+    localReferences.add(reference);
   }
-  const cssReferences = new Set();
-  for (const match of transformed["index.html"].matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+  for (const match of transformed["index.html"].matchAll(/url\\(\\s*["']?([^"')]+)["']?\\s*\\)/gi)) {
     const reference = match[1].trim();
     if (/^(?:https?:|data:|blob:)/i.test(reference)) continue;
-    cssReferences.add(reference.split("?")[0]);
+    localReferences.add(reference);
   }
-  for (const reference of cssReferences) {
-    if (!reference.startsWith("./") && !reference.startsWith("../") && !reference.startsWith("/")) continue;
+
+  const checkedPaths = new Set();
+  for (const reference of localReferences) {
     try {
-      const target = new URL(reference,"https://release-check.invalid/iDictionary/index.html");
-      const path = target.pathname.replace(/^\/iDictionary\//,"");
-      if (!path) continue;
+      const target = new URL(reference,"https://release-check.invalid/iDictionary/");
+      if (target.origin !== "https://release-check.invalid") continue;
+      const prefix = "/iDictionary/";
+      if (!target.pathname.startsWith(prefix)) {
+        report.errors.push("HTML 本地资源引用越出测试版目录：" + reference);
+        continue;
+      }
+      const path = target.pathname.slice(prefix.length);
+      if (!path || checkedPaths.has(path)) continue;
+      checkedPaths.add(path);
       const response = await fetch(
         "https://raw.githubusercontent.com/" + GITHUB_OWNER + "/" + GITHUB_REPO +
         "/main/" + path,
         {cache:"no-store"}
       );
       if (!response.ok) throw new Error("HTTP " + response.status);
-      report.checks.push("通过：CSS 引用文件存在 " + path);
+      report.checks.push("通过：HTML/CSS 本地资源存在 " + path);
     } catch (error) {
-      report.errors.push("CSS 引用文件不可用 " + reference + "：" + error.message);
+      report.errors.push("HTML/CSS 本地资源不可用 " + reference + "：" + error.message);
     }
   }
+  if (checkedPaths.size) {
+    report.checks.push("通过：已逐项验证 " + checkedPaths.size + " 个 HTML/CSS 本地资源引用");
+  }
 
-  for (const path of CLIENT_RELEASE_FILES) {
+  const testSnapshotPaths = CLIENT_RELEASE_FILES.map(path=>"snapshot/"+path);
+  const developmentSnapshotPaths = [
+    "index.html","manifest.webmanifest","sw.js","app-version.json",
+    "client-test-icon-192.png","client-test-icon-512.png"
+  ].map(path=>"snapshot/client-test/"+path);
+  for (const path of [...testSnapshotPaths,...developmentSnapshotPaths]) {
     try {
-      await fetchPublicClientFile("snapshot/" + path,"test-backup");
+      await fetchPublicClientFile(path,"test-backup");
     } catch (error) {
-      report.errors.push("回退快照缺少文件 snapshot/" + path);
+      report.errors.push("回退快照缺少文件 " + path + "：" + error.message);
     }
   }
   if (!report.errors.some(item=>item.includes("回退快照"))) {
-    report.checks.push("通过：test-backup 中的上一份测试版快照完整");
+    report.checks.push("通过：测试版与开发版快照文件均完整");
   }
   return {source,currentTest,transformed,report,releaseData};
 }
@@ -1578,20 +1593,22 @@ async function saveTestClientSnapshot(token) {
     }))
   ];
   const treeElements = [];
+  const preservedShas = {};
   for (const item of snapshotPaths) {
     const file = await readGitHubFile(token,item.source,mainHead);
     const blobSha = await createGitBlob(
       token,file.content,file.encoding === "base64" ? "base64" : "utf-8"
     );
-    treeElements.push({
-      path:item.snapshot,mode:"100644",type:"blob",sha:blobSha
-    });
+    treeElements.push({path:item.snapshot,mode:"100644",type:"blob",sha:blobSha});
+    if (["app-version.json","client-icon-192.png","client-icon-512.png"].includes(item.source)) {
+      preservedShas[item.source] = file.sha;
+    }
   }
   const result = await commitTreeToBranch(
     token,"test-backup",mainHead,treeElements,
     "Replace previous test and development client snapshots",true
   );
-  return {mainHead,backupCommit:result.commitSha};
+  return {mainHead,backupCommit:result.commitSha,preservedShas};
 }
 
 async function publishClientFiles(token,mainHead,files) {
@@ -1624,6 +1641,25 @@ async function publishClientFiles(token,mainHead,files) {
       body:JSON.stringify({sha:commit.sha,force:false})
     });
   return commit.sha;
+}
+
+async function verifyPublishedClient(token,commitSha,expected,preservedShas) {
+  const checks = [];
+  for (const path of ["index.html","manifest.webmanifest","sw.js"]) {
+    const actual = await readGitHubFile(token,path,commitSha);
+    if (actual.content !== expected[path]) {
+      throw new Error("同步后验证失败，测试版文件内容与预期不一致："+path);
+    }
+    checks.push("通过：同步后内容一致 "+path);
+  }
+  for (const path of ["app-version.json","client-icon-192.png","client-icon-512.png"]) {
+    const actual = await readGitHubFile(token,path,commitSha);
+    if (actual.sha !== preservedShas[path]) {
+      throw new Error("同步后验证失败，独立资源或版本信息发生了非预期变化："+path);
+    }
+    checks.push("通过：保持测试版独立文件不变 "+path);
+  }
+  return checks;
 }
 
 async function publishAppVersion() {
@@ -1726,14 +1762,19 @@ async function confirmClientContentSync() {
     const snapshot = await saveTestClientSnapshot(token);
     status.textContent = "快照已保存，正在同步客户端内容……";
     const commitSha = await publishClientFiles(token,snapshot.mainHead,plan.transformed);
+    const verification = await verifyPublishedClient(
+      token,commitSha,plan.transformed,snapshot.preservedShas
+    );
 
-    status.textContent = "客户端内容同步成功。版本号保持 "+version+"。提交："+commitSha.slice(0,7);
+    status.textContent = "客户端内容同步成功并已验证。版本号保持 "+version+"。提交："+commitSha.slice(0,7);
     clientReleaseReport([
-      "客户端内容同步完成",
+      "客户端内容同步完成并通过提交后验证",
+      ...verification,
       "版本号与公告保持不变："+version,
+      "开发版与测试版图标保持独立，测试版图标未被覆盖。",
       "快照分支：test-backup",
       "测试版提交："+commitSha,
-      "app-version.json、dictionary.json 与 eDitit.html 均未修改。"
+      "dictionary.json 与 eDitit.html 均未修改。"
     ],"passed");
     closeClientSyncModal();
   } catch (error) {
