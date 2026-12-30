@@ -3169,24 +3169,6 @@ function animateBackgroundPanelTo(targetY, duration, smoothingTime) {
 
   backgroundPanelMotionFrame = requestAnimationFrame(step);
 }
-  // 取消上一次关闭任务，避免延迟回调把刚打开的面板再次隐藏。
-  clearTimeout(backgroundPanelDismissTimer);
-  backgroundPanelDismissTimer = null;
-  backgroundPanel.classList.remove(
-    "is-closing", "is-opening", "is-dragging", "is-drag-dismissed"
-  );
-  backgroundPanelContent.style.removeProperty("transition");
-  backgroundPanelContent.style.removeProperty("transform");
-  backgroundPanelContent.style.removeProperty("will-change");
-  panelBlankSwipe = null;
-  backgroundPanel.hidden = false;
-  updatePageScrollLock();
-
-  requestAnimationFrame(() => {
-    if (!backgroundPanel.hidden && !backgroundPanel.classList.contains("is-closing")) {
-      backgroundPanel.classList.add("is-opening");
-    }
-  });
 }
 
 // 沉浸进度只跟随文档真实滚动位置；排除 iOS 橡皮筋回弹的越界位移。
