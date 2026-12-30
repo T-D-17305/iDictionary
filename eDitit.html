@@ -1264,6 +1264,15 @@ function inspectClientRelease(source, currentTest, transformed) {
 
   const html = transformed["index.html"];
   const sw = transformed["sw.js"];
+  const scriptBlocks = Array.from(html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi));
+  try {
+    scriptBlocks.forEach(match => {
+      if (match[1].trim()) new Function(match[1]);
+    });
+    checks.push("通过：客户端内嵌 JavaScript 语法检查");
+  } catch (error) {
+    errors.push("客户端 JavaScript 语法错误：" + error.message);
+  }
   if (!html.includes('href="./manifest.webmanifest"')) {
     errors.push("HTML 未引用当前目录的 manifest.webmanifest");
   }
@@ -1415,7 +1424,12 @@ async function readGitHubFile(token,path,branch) {
   const file = await githubApi(token,
     "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/contents/"+path+"?ref="+encodeURIComponent(branch));
   if (!file.content) throw new Error("文件内容为空或无法读取："+path);
-  return {content:decodeGitHubBase64(file.content),encoding:file.encoding,sha:file.sha};
+  const isBinary = /\\.png$/i.test(path);
+  return {
+    content:isBinary ? file.content : decodeGitHubBase64(file.content),
+    encoding:isBinary ? "base64" : "utf-8",
+    sha:file.sha
+  };
 }
 
 async function createGitBlob(token,content,encoding) {
