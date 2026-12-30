@@ -1422,6 +1422,7 @@ async function prepareClientRelease(version, changelog) {
     cssReferences.add(reference.split("?")[0]);
   }
   for (const reference of cssReferences) {
+    if (!reference.startsWith("./") && !reference.startsWith("../") && !reference.startsWith("/")) continue;
     try {
       const target = new URL(reference,"https://release-check.invalid/iDictionary/index.html");
       const path = target.pathname.replace(/^\/iDictionary\//,"");
