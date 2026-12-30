@@ -523,8 +523,14 @@ footer {
 .background-settings-content {
   width: 100%;
   max-width: 380px;
-  overscroll-behavior-y: contain;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  border: 0.5px solid rgba(0,0,0,0.22);
+  box-shadow: 0 15px 45px rgba(0,0,0,0.10);
   --settings-panel-padding-x: clamp(22px, 5vw, 30px);
   --settings-panel-padding-y: var(--settings-panel-padding-x);
   padding:
@@ -1006,7 +1012,10 @@ body.dark-mode #searchInput:focus {
 }
 
 body.dark-mode .result-name,
-body.dark-mode .section-title,
+body.dark-mode .section-title {
+  color: #f2f2f7;
+}
+
 body.dark-mode .code {
   background: rgba(255,255,255,0.10);
   color: #9fc2ff;
@@ -1021,24 +1030,11 @@ body.dark-mode .detail-code {
   color: #9fc2ff;
 }
 
-body.dark-mode .background-settings-content {
-  color: #f2f2f7;
-  background: var(--dark-page-background);
-  border-color: rgba(255,255,255,0.16);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-body.dark-mode .settings-label {
+ body.dark-mode .settings-label {
   color: #b0b0b8;
 }
 
-.background-settings-content {
-  border: 0.5px solid rgba(0,0,0,0.22);
-	box-shadow: 0 15px 45px rgba(0,0,0,0.10);
-}
-
-.custom-slider {
+ .custom-slider {
   position: relative;
   display: flex;
   align-items: center;
@@ -1200,11 +1196,17 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
 .confirm-dialog {
   width: 100%;
   max-width: 340px;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 26px 22px 18px;
   border: 1px solid rgba(255, 255, 255, 0.65);
   transform-origin: center;
-  scale: 1;
-	box-shadow: 0 18px 55px rgba(0,0,0,0.18);
+  box-shadow: 0 18px 55px rgba(0,0,0,0.18);
+  transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .confirm-dialog {
@@ -1234,12 +1236,7 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   font-weight: 500;
 }
 
-/* 弹窗触碰时使用独立 scale，避免与出现动画的 transform 冲突 */
-.confirm-dialog {
-  transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.confirm-dialog.is-pressed {
+ .confirm-dialog.is-pressed {
   scale: 1.02;
 }
 
@@ -1457,30 +1454,7 @@ body.dark-mode #confirmResetBackground {
   color: #FF383C;
 }
 
-.background-settings-content,
-.confirm-dialog {
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-
-.background-settings-content {
-  max-height: calc(100vh - 40px);
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-}
-
-  max-height: 80vh;
-  max-height: 80dvh;
-}
-
-.confirm-dialog {
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
-  overflow-y: auto;
-}
-
-
+ 
 
 /* iOS Liquid Glass：浅色模式
    上下边缘以极淡暗反射收边，左右逐渐融入浅色背景 */
@@ -1523,7 +1497,7 @@ body.dark-mode #confirmResetBackground {
 body.dark-mode .result-card,
 body.dark-mode .empty,
 body.dark-mode .detail,
-body.dark-mode body.dark-mode .background-settings-content,
+body.dark-mode .background-settings-content,
 body.dark-mode .confirm-dialog {
   background:
     linear-gradient(
@@ -1833,8 +1807,6 @@ body.dark-mode[data-background-url] .empty {
       </button>
     </div>
 	</div>
-</div>
-
 </div>
 
 <main>
@@ -3158,7 +3130,6 @@ const sliderControllers = [
     thumbId: "uiBlurThumb",
     progressId: "uiBlurProgress",
     storageKey: "uiBlur",
-    cssVariable: "--ui-blur"
   })
 ];
 
