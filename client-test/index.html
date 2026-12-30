@@ -22,7 +22,7 @@
 
 :root {
   --safe-area-top: env(safe-area-inset-top, 0px);
-  --header-current-height: 76px;
+  --header-current-height: calc(76px + env(safe-area-inset-top));
   color-scheme: light;
   --text: #20232a;
   --modal-background: #eaeaea;
@@ -36,7 +36,6 @@
 html {
   min-height: 100%;
   background: transparent;
-  overscroll-behavior-y: none;
   overflow-anchor: none;
 }
 
@@ -79,9 +78,34 @@ textarea,
   -webkit-touch-callout: default;
 }
 
-header {
-  position: sticky;
+.header-background {
+  position: fixed;
+  z-index: 899;
   top: 0;
+  right: 0;
+  left: 0;
+  height: calc(76px + env(safe-area-inset-top));
+  box-sizing: border-box;
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--header-surface-rgb), 1) 0%,
+    rgba(var(--header-surface-rgb), 0.5) 100%
+  );
+  border-bottom: 1px solid rgba(120, 130, 145, 0.16);
+  backdrop-filter: blur(15px) saturate(160%);
+  -webkit-backdrop-filter: blur(15px) saturate(160%);
+  pointer-events: none;
+}
+
+.header-spacer {
+  height: calc(76px + env(safe-area-inset-top));
+  flex: 0 0 auto;
+}
+
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: 900;
   isolation: isolate;
   width: 100%;
@@ -97,26 +121,6 @@ header {
   border-radius: 0;
   will-change: transform;
   transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-header::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  background: linear-gradient(
-    to bottom,
-    rgba(var(--header-surface-rgb), 1) 0%,
-    rgba(var(--header-surface-rgb), 0.5) 100%
-  );
-  border-bottom: 1px solid rgba(120, 130, 145, 0.16);
-  backdrop-filter: blur(15px) saturate(160%);
-  -webkit-backdrop-filter: blur(15px) saturate(160%);
-  transition: none;
 }
 
 
@@ -646,7 +650,7 @@ body.dark-mode {
   background: var(--dark-page-background);
 }
 
-body.dark-mode header::before {
+body.dark-mode .header-background {
   border-bottom-color: rgba(255,255,255,0.08);
 }
 
@@ -1804,7 +1808,7 @@ body.dark-mode[data-background-url] .empty {
 
 <body>
 
-
+<div class="header-background" aria-hidden="true"></div>
 <header>
   <div class="header-content">
     <div class="header-top">
@@ -1820,6 +1824,7 @@ body.dark-mode[data-background-url] .empty {
 
   </div>
 </header>
+<div class="header-spacer" aria-hidden="true"></div>
 
 <div class="background-settings" id="backgroundSettingsPanel" data-scroll-lock hidden>
   <div class="background-settings-content">
@@ -3291,35 +3296,21 @@ let headerImmersionProgress = Math.max(
 );
 let lastHeaderScrollY = window.scrollY;
 
+function updateHeaderTitlePosition() {
+  if (!headerTitle) return;
+  const titleWidth = headerTitle.offsetWidth;
+  const titleShift = window.innerWidth / 2 - (22 + titleWidth / 2);
+  document.documentElement.style.setProperty(
+    "--header-title-shift",
+    titleShift + "px"
+  );
+}
+
 function syncHeaderImmersionLayout() {
   document.documentElement.style.setProperty(
     "--header-progress",
     headerImmersionProgress.toFixed(4)
   );
-
-  // 读取标题栏当前真实布局高度，同步更新搜索栏停靠位置。
-  // 这里在同一轮布局更新中完成测量，不依赖 ResizeObserver 的异步回调。
-  if (appHeader) {
-    const currentHeaderHeight = appHeader.getBoundingClientRect().height;
-    document.documentElement.style.setProperty(
-      "--header-current-height",
-      currentHeaderHeight + "px"
-    );
-  }
-
-  if (headerTitle && appHeader) {
-    const titleWidth = headerTitle.offsetWidth;
-    const headerStyle = getComputedStyle(appHeader);
-    const headerLeft = appHeader.getBoundingClientRect().left;
-    const headerContentLeft = parseFloat(headerStyle.paddingLeft) || 0;
-    const titleStartX = headerLeft + headerContentLeft + titleWidth / 2;
-    const titleShift = window.innerWidth / 2 - titleStartX;
-
-    document.documentElement.style.setProperty(
-      "--header-title-shift",
-      titleShift + "px"
-    );
-  }
 
   document.body.classList.toggle(
     "header-compact",
@@ -3327,31 +3318,42 @@ function syncHeaderImmersionLayout() {
   );
 }
 
+let headerScrollFrame = 0;
+
 function updateHeaderScrollState() {
-  const currentScrollY = window.scrollY;
-  const delta = currentScrollY - lastHeaderScrollY;
-  lastHeaderScrollY = currentScrollY;
+  if (headerScrollFrame) return;
 
-  if (
-    document.body.classList.contains("search-active") ||
-    document.body.classList.contains("search-exiting") ||
-    document.body.classList.contains("search-restoring") ||
-    document.body.classList.contains("search-revealing")
-  ) {
-    return;
-  }
+  headerScrollFrame = requestAnimationFrame(() => {
+    headerScrollFrame = 0;
+    const currentScrollY = window.scrollY;
+    const delta = currentScrollY - lastHeaderScrollY;
+    lastHeaderScrollY = currentScrollY;
 
-  if (Math.abs(delta) < 0.01) return;
+    if (
+      document.body.classList.contains("search-active") ||
+      document.body.classList.contains("search-exiting") ||
+      document.body.classList.contains("search-restoring") ||
+      document.body.classList.contains("search-revealing")
+    ) {
+      return;
+    }
 
-  headerImmersionProgress = Math.max(
-    0,
-    Math.min(1, headerImmersionProgress + delta / HEADER_COLLAPSE_DISTANCE)
-  );
-  syncHeaderImmersionLayout();
+    if (Math.abs(delta) < 0.01) return;
+
+    headerImmersionProgress = Math.max(
+      0,
+      Math.min(1, headerImmersionProgress + delta / HEADER_COLLAPSE_DISTANCE)
+    );
+    syncHeaderImmersionLayout();
+  });
 }
 
+updateHeaderTitlePosition();
 window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
-window.addEventListener("resize", syncHeaderImmersionLayout, { passive: true });
+window.addEventListener("resize", () => {
+  updateHeaderTitlePosition();
+  syncHeaderImmersionLayout();
+}, { passive: true });
 syncHeaderImmersionLayout();
 updateHeaderScrollState();
 
