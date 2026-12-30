@@ -13,6 +13,54 @@
   // 仅在 Android 上阻止浏览器将主页面顶部过度滚动识别为下拉刷新。
   if (/Android/i.test(navigator.userAgent)) {
     document.documentElement.classList.add("android-device");
+
+    // Android：在页面处于顶部且手指向下拖动时，拦截浏览器下拉刷新手势。
+    // 只拦截向下的根页面过度滚动，不影响正常向上滚动和表单操作。
+    let androidPullStartY = 0;
+    let androidPullGuardActive = false;
+
+    document.addEventListener("touchstart", event => {
+      if (event.touches.length !== 1) {
+        androidPullGuardActive = false;
+        return;
+      }
+
+      const target = event.target instanceof Element
+        ? event.target
+        : event.target?.parentElement;
+
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) {
+        androidPullGuardActive = false;
+        return;
+      }
+
+      const scrollElement = document.scrollingElement || document.documentElement;
+      androidPullGuardActive = scrollElement.scrollTop <= 0.5;
+      androidPullStartY = event.touches[0].clientY;
+    }, { passive: true, capture: true });
+
+    document.addEventListener("touchmove", event => {
+      if (
+        !androidPullGuardActive ||
+        event.touches.length !== 1 ||
+        !event.cancelable
+      ) return;
+
+      const currentY = event.touches[0].clientY;
+      const movingDown = currentY > androidPullStartY;
+      const scrollElement = document.scrollingElement || document.documentElement;
+
+      if (movingDown && scrollElement.scrollTop <= 0.5) {
+        event.preventDefault();
+      }
+    }, { passive: false, capture: true });
+
+    const resetAndroidPullGuard = () => {
+      androidPullGuardActive = false;
+      androidPullStartY = 0;
+    };
+    document.addEventListener("touchend", resetAndroidPullGuard, { passive: true, capture: true });
+    document.addEventListener("touchcancel", resetAndroidPullGuard, { passive: true, capture: true });
   }
 </script>
 
@@ -47,7 +95,8 @@ html {
 }
 
 /* Android PWA：阻止根滚动区域触发浏览器下拉刷新，保留正常页面滚动。 */
-html.android-device {
+html.android-device,
+html.android-device body {
   overscroll-behavior-y: none;
 }
 
@@ -1773,15 +1822,17 @@ body.dark-mode[data-background-url] .empty {
 
     <div class="settings-label">自定义背景</div>
 
-    <label class="upload-background app-button glass-button is-full-width">
-      从相册选择图片
-      <input
-        type="file"
-        id="backgroundImageInput"
-        accept="image/*"
-        hidden
-      >
-    </label>
+    <button
+      type="button"
+      id="chooseBackgroundImage"
+      class="upload-background app-button glass-button is-full-width"
+    >从相册选择图片</button>
+    <input
+      type="file"
+      id="backgroundImageInput"
+      accept="image/*"
+      hidden
+    >
 
 
 <div class="settings-label">背景模糊程度</div>
@@ -2619,6 +2670,8 @@ let touchGuardClearTimer = null;
 document.addEventListener("pointerdown", event => {
   const button = event.target.closest?.("button, .upload-background");
 
+  // 文件选择按钮由原生 click 直接唤起系统选择器，不参与拖动误触保护。
+  if (button?.id === "chooseBackgroundImage") return;
   if (!button || touchGuardButton) return;
 
   clearTimeout(touchGuardClearTimer);
@@ -2859,6 +2912,11 @@ document.addEventListener("visibilitychange", () => {
 const backgroundPanel = document.getElementById("backgroundSettingsPanel");
 
 const backgroundImageInput = document.getElementById("backgroundImageInput");
+
+document.getElementById("chooseBackgroundImage").addEventListener("click", () => {
+  // 必须在真实用户点击事件中同步调用，确保 Android 能打开系统文件选择器。
+  backgroundImageInput.click();
+});
 
 const backgroundDBRequest = indexedDB.open("iDictionarySettings-client-test", 1);
 
