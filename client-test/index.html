@@ -22,7 +22,7 @@
 
 :root {
   --safe-area-top: env(safe-area-inset-top, 0px);
-  --header-current-height: calc(76px + env(safe-area-inset-top));
+  --header-current-height: calc(76px + env(safe-area-inset-top) - (38px + env(safe-area-inset-top) * 0.5) * var(--header-progress, 0));
   color-scheme: light;
   --text: #20232a;
   --modal-background: #eaeaea;
