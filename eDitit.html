@@ -399,6 +399,7 @@ button {
         <button class="primary" type="button" onclick="openAppVersionModal()">发布版本号与更新公告</button>
         <button class="secondary" type="button" onclick="restoreClientSnapshot()">回退测试版</button>
       </div>
+      <div id="clientActionStatus" class="status" aria-live="polite"></div>
     </section>
   </div>
 </main>
@@ -1510,7 +1511,7 @@ async function prepareClientRelease(version, changelog) {
 }
 
 async function runClientReleaseCheck() {
-  const status = $("appVersionStatus");
+  const status = $("clientActionStatus");
   status.textContent = "正在检查开发版与测试版……";
   clientReleaseReport(["正在检查文件、路径、PWA 配置和数据隔离……"],"running");
   lastClientReleaseCheck = null;
@@ -1715,7 +1716,7 @@ async function publishAppVersion() {
     return;
   }
   const changelog = $("appChangelog").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-  const status = $("appVersionStatus");
+  const status = $("clientActionStatus");
   status.textContent = "正在保存版本信息……";
   try {
     const mainHead = await getGitRef(token,"main");
@@ -1752,6 +1753,7 @@ async function publishAppVersion() {
         body:JSON.stringify({sha:commit.sha,force:false})
       });
     currentAppVersion = releaseData;
+    await loadAppVersion();
     status.textContent = "版本信息已保存："+manualVersion+"。提交："+commit.sha.slice(0,7);
     clientReleaseReport([
       "版本信息更新完成",
@@ -1785,7 +1787,7 @@ async function confirmClientContentSync() {
     alert("请先输入 Passkey");
     return;
   }
-  const status = $("appVersionStatus");
+  const status = $("clientActionStatus");
   status.textContent = "正在检查开发版与测试版……";
   try {
     const version = currentAppVersion?.version || "0.7";
@@ -1907,7 +1909,7 @@ async function confirmDevelopmentSnapshotRestore() {
     alert("请先输入 Passkey");
     return;
   }
-  const status = $("appVersionStatus");
+  const status = $("clientActionStatus");
   status.textContent = "正在读取开发版回退快照……";
   try {
     const mainHead = await getGitRef(token,"main");
@@ -1999,7 +2001,7 @@ async function confirmClientSnapshotRestore() {
     alert("请先输入 Passkey");
     return;
   }
-  const status = $("appVersionStatus");
+  const status = $("clientActionStatus");
   status.textContent = "正在读取测试版回退快照……";
   try {
     const mainHead = await getGitRef(token,"main");
