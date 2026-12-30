@@ -198,6 +198,7 @@ main {
 
 .search-box {
   position: sticky;
+  /* 始终以标题栏当前真实布局高度为基准，保持下缘到搜索框顶部 10px 间距。 */
   top: calc(var(--header-current-height) + 10px);
   z-index: 899;
   width: 100%;
@@ -3325,7 +3326,16 @@ function updateHeaderScrollState() {
 
   headerScrollFrame = requestAnimationFrame(() => {
     headerScrollFrame = 0;
-    const currentScrollY = window.scrollY;
+    // 只使用页面真实滚动范围内的位置；iOS 顶部/底部橡皮筋回弹
+    // 超出滚动范围的位移不参与沉浸进度，避免回弹动画误触发标题栏。
+    const maxScrollY = Math.max(
+      0,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
+    const currentScrollY = Math.max(
+      0,
+      Math.min(maxScrollY, window.scrollY)
+    );
     const delta = currentScrollY - lastHeaderScrollY;
     lastHeaderScrollY = currentScrollY;
 
