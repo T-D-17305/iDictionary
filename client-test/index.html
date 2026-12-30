@@ -3377,16 +3377,23 @@ function closeBackgroundSettings() {
 // 在面板非交互空白区域下滑 100px 关闭；按钮、滑块及上传区域不参与拖动。
 const backgroundPanelContent = backgroundPanel.querySelector(".background-settings-content");
 const SETTINGS_DRAG_CLOSE_DISTANCE = 100;
+let settingsDragTravelDistance = 1;
+
+function getSettingsDragTravelDistance() {
+  const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
+  return Math.max(
+    panelHeight + 40,
+    window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+  );
+}
 
 function getSettingsOverlayOpacity(offset) {
   if (offset <= SETTINGS_DRAG_CLOSE_DISTANCE) return 0.20;
 
-  const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
-  const travelDistance = Math.max(
-    panelHeight + 40,
-    window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+  const fadeRange = Math.max(
+    1,
+    settingsDragTravelDistance - SETTINGS_DRAG_CLOSE_DISTANCE
   );
-  const fadeRange = Math.max(1, travelDistance - SETTINGS_DRAG_CLOSE_DISTANCE);
   const fadeProgress = Math.min(
     1,
     (offset - SETTINGS_DRAG_CLOSE_DISTANCE) / fadeRange
@@ -3425,6 +3432,7 @@ backgroundPanelContent.addEventListener("pointerdown", event => {
   settingsDragPointerId = event.pointerId;
   settingsDragStartY = event.clientY;
   settingsDragOffset = 0;
+  settingsDragTravelDistance = getSettingsDragTravelDistance();
   settingsDragActive = true;
   settingsDragFinishing = false;
   backgroundPanelContent.style.transition = "none";
@@ -3532,6 +3540,7 @@ backgroundPanelContent.addEventListener("touchstart", event => {
   settingsTouchActive = true;
   settingsTouchStartY = event.touches[0].clientY;
   settingsTouchOffset = 0;
+  settingsDragTravelDistance = getSettingsDragTravelDistance();
   backgroundPanelContent.style.transition = "none";
 }, { passive: true });
 
