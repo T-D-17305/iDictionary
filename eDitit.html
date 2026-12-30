@@ -1315,6 +1315,9 @@ function inspectClientRelease(source, currentTest, transformed) {
   if (!html.includes('"./dictionary.json?t="')) {
     errors.push("HTML 词典请求路径未转换为测试版路径");
   }
+  if (!html.includes('"./app-version.json?t="')) {
+    errors.push("HTML 客户端版本文件请求路径不正确");
+  }
   if (!html.includes("const clientTestStorage = localStorage;")) {
     errors.push("开发版本地存储命名空间未正确转换");
   }
