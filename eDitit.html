@@ -584,7 +584,6 @@ async function loadAppVersion() {
   }
 }
 
-loadAppVersion();
 let version = "0.0.0";
 let updatedAt = "";
 let editingIndex = -1;
@@ -662,74 +661,62 @@ function incrementVersion(currentVersion) {
 }
 
 function render() {
-  const keyword = $("search").value.trim().toLowerCase();
-
-  const filtered = entries
-    .map((item, index) => ({...item, originalIndex:index}))
-    .filter(item =>
-      String(item.code).toLowerCase().includes(keyword) ||
-      String(item.mainMeaning || "").toLowerCase().includes(keyword) ||
-      String(item.extendedMeaning || "").toLowerCase().includes(keyword) ||
-      String(item.description || "").toLowerCase().includes(keyword)
-    );
-
-  $("count").textContent =
-    "共 " + entries.length + " 个词条 · 当前显示 " +
-    filtered.length + " 个";
-
-  const container = $("entries");
-  container.replaceChildren();
-
-  if (!filtered.length) {
-    const empty = document.createElement("div");
-    empty.className = "empty";
-    empty.textContent = "没有找到词条";
-    container.appendChild(empty);
-    return;
-  }
-
-  filtered.forEach(item => {
-    const row = document.createElement("div");
-    row.className = "entry";
-
-    const code = document.createElement("div");
-    code.className = "entry-code";
-    code.textContent = item.code;
-
-    const info = document.createElement("div");
-    info.className = "entry-info";
-
-    const name = document.createElement("div");
-    name.className = "entry-name";
-    name.textContent = item.mainMeaning;
-
-    const desc = document.createElement("div");
-    desc.className = "entry-desc";
-    desc.textContent = item.extendedMeaning || item.description || "";
-
-    info.append(name, desc);
-
-    const actions = document.createElement("div");
-    actions.className = "entry-actions";
-
-    const edit = document.createElement("button");
-    edit.className = "secondary";
-    edit.textContent = "编辑";
-    edit.addEventListener("click", () =>
-      editEntry(item.originalIndex)
-    );
-
-    const del = document.createElement("button");
-    del.className = "danger";
-    del.textContent = "删除";
-    del.addEventListener("click", () =>
-      deleteEntry(item.originalIndex)
-    );
-
-    actions.append(edit, del);
-    row.append(code, info, actions);
-    container.appendChild(row);
+  const keyword=$("search").value.trim().toLowerCase();
+  const firstDigit=$("idFirstDigit").value;
+  const idLength=$("idLength").value;
+  const filtered=entries.map((item,index)=>({...item,originalIndex:index})).filter(item=>{
+    const id=String(item.code);
+    const haystack=[id,item.mainMeaning,item.extendedMeaning].join(" ").toLowerCase();
+    return (!keyword||haystack.includes(keyword))&&(!firstDigit||id.startsWith(firstDigit))&&(!idLength||id.length===Number(idLength));
   });
+  const totalPages=Math.max(1,Math.ceil(filtered.length/DICTIONARY_PAGE_SIZE));
+  dictionaryPageIndex=Math.max(0,Math.min(dictionaryPageIndex,totalPages-1));
+  const start=dictionaryPageIndex*DICTIONARY_PAGE_SIZE;
+  const pageItems=filtered.slice(start,start+DICTIONARY_PAGE_SIZE);
+  $("count").textContent="共 "+entries.length+" 个词条 · 筛选出 "+filtered.length+" 个";
+  $("pageIndicator").textContent="第 "+(dictionaryPageIndex+1)+" / "+totalPages+" 页";
+  $("previousPage").disabled=dictionaryPageIndex===0;
+  $("nextPage").disabled=dictionaryPageIndex>=totalPages-1;
+  const container=$("entries");container.replaceChildren();
+  if(!pageItems.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="没有找到词条";container.appendChild(empty);}
+  pageItems.forEach(item=>{
+    const row=document.createElement("div");row.className="entry";
+    const id=document.createElement("div");id.className="entry-code";id.textContent=item.code;
+    const info=document.createElement("div");info.className="entry-info";
+    const name=document.createElement("div");name.className="entry-name";name.textContent=item.mainMeaning||"";
+    const meaning=document.createElement("div");meaning.className="entry-desc";meaning.textContent=item.extendedMeaning||"";
+    info.append(name,meaning);
+    const actions=document.createElement("div");actions.className="entry-actions";
+    const edit=document.createElement("button");edit.className="secondary";edit.textContent="编辑";
+    edit.addEventListener("click",event=>{event.stopPropagation();editEntry(item.originalIndex);});
+    const del=document.createElement("button");del.className="danger";del.textContent="删除";
+    del.addEventListener("click",event=>{event.stopPropagation();deleteEntry(item.originalIndex);});
+    actions.append(edit,del);row.append(id,info,actions);
+    row.addEventListener("click",()=>editEntry(item.originalIndex));container.appendChild(row);
+  });
+  renderEditSearch();updateVersionInfo();
+}
+function changeDictionaryPage(delta){dictionaryPageIndex+=delta;render();}
+function renderEditSearch(){
+  const input=$("editSearch"),container=$("editSearchResults");if(!input||!container)return;
+  const keyword=input.value.trim().toLowerCase();container.replaceChildren();if(!keyword)return;
+  const matches=entries.map((item,index)=>({...item,originalIndex:index}))
+    .filter(item=>[item.code,item.mainMeaning,item.extendedMeaning].join(" ").toLowerCase().includes(keyword)).slice(0,9);
+  if(!matches.length){const empty=document.createElement("div");empty.className="status";empty.textContent="没有找到匹配词条";container.appendChild(empty);return;}
+  matches.forEach(item=>{const button=document.createElement("button");button.type="button";button.className="edit-search-item";
+    button.textContent=item.code+" ｜ "+item.mainMeaning;const detail=document.createElement("small");
+    detail.textContent=item.extendedMeaning||"无引申含义";button.appendChild(detail);
+    button.addEventListener("click",()=>editEntry(item.originalIndex));container.appendChild(button);});
+}
+function switchAdminPage(page){
+  const dictionary=page!=="client";
+  $("dictionaryPage").classList.toggle("hidden",!dictionary);
+  $("clientPage").classList.toggle("hidden",dictionary);
+  $("dictionaryNav").classList.toggle("active",dictionary);
+  $("clientNav").classList.toggle("active",!dictionary);
+  if(dictionary){$("dictionaryNav").setAttribute("aria-current","page");$("clientNav").removeAttribute("aria-current");}
+  else{$("clientNav").setAttribute("aria-current","page");$("dictionaryNav").removeAttribute("aria-current");}
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function resetForm() {
@@ -833,16 +820,24 @@ async function loadOnline() {
   updateStatus("正在读取线上词典……");
 
   try {
-    const response = await fetch(
-      "https://t-d-17305.github.io/iDictionary/dictionary.json?t=" + Date.now(),
-      {cache:"no-store"}
-    );
-
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
+    let response;
+    let lastError;
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        response=await fetch("https://t-d-17305.github.io/iDictionary/dictionary.json?t="+Date.now(),
+          {cache:"no-store",signal:controller.signal});
+        if(!response.ok)throw new Error("HTTP "+response.status);
+        break;
+      }catch(error){
+        lastError=error;
+        if(attempt===1)throw error;
+        await new Promise(resolve=>setTimeout(resolve,700));
+      }finally{clearTimeout(timeout);}
     }
-
-    const data = await response.json();
+    if(!response)throw lastError||new Error("网络请求失败");
+    const data=await response.json();
     if (!Array.isArray(data.entries)) {
       throw new Error("词典格式不正确");
     }
@@ -863,16 +858,12 @@ async function loadOnline() {
     render();
     resetForm();
 
-    updateStatus(
-  " 更新时间： " + updatedAt
-);
+    updateStatus("词典读取完成 · 更新时间："+(updatedAt||"暂无记录"));
+    dictionaryPageIndex=0;
     updateVersionInfo();
 
   } catch(error) {
-    updateStatus(
-      "读取失败：" + error.message +
-      "。请确认 dictionary.json 已存在，并且页面通过网站访问。"
-    );
+    updateStatus("读取失败："+(error.name==="AbortError"?"请求超时":error.message)+"。请检查网络后点击重新读取线上词典。");
   }
 }
 
@@ -880,6 +871,8 @@ $("search").addEventListener("input",()=>{dictionaryPageIndex=0;render();});
 $("idFirstDigit").addEventListener("change",()=>{dictionaryPageIndex=0;render();});
 $("idLength").addEventListener("change",()=>{dictionaryPageIndex=0;render();});
 $("editSearch").addEventListener("input",renderEditSearch);
+$("dictionaryNav").addEventListener("click",()=>switchAdminPage("dictionary"));
+$("clientNav").addEventListener("click",()=>switchAdminPage("client"));
 
 
 render();
@@ -2072,7 +2065,9 @@ async function confirmClientSnapshotRestore() {
   }
 }
 
+switchAdminPage("dictionary");
 loadOnline();
+loadAppVersion();
 </script>
 
 <script>
