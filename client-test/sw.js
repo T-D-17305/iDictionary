@@ -1,4 +1,4 @@
-const CACHE_NAME = "idictionary-client-test-v6";
+const CACHE_NAME = "idictionary-client-test-v7";
 
 const APP_FILES = [
   "./",
