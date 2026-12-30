@@ -310,6 +310,12 @@ input:focus {
   transition: transform 0.2s ease;
 }
 
+/* Android：移除词条点击时浏览器默认的蓝色触摸高亮。 */
+.result-card,
+.search-preview-row {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .result-card:active {
   background: rgba(255,255,255,0.38);
   transform: scale(0.985);
