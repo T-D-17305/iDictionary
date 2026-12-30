@@ -2479,6 +2479,48 @@ searchInput.addEventListener("blur", () => {
   }, 80);
 });
 
+// iOS 某些键盘收起方式不会触发 input blur；通过 visualViewport 高度回升识别键盘关闭。
+let searchViewportLastHeight = window.visualViewport
+  ? window.visualViewport.height
+  : window.innerHeight;
+let searchViewportResizeTimer = null;
+
+function handleSearchViewportResize() {
+  const currentHeight = window.visualViewport
+    ? window.visualViewport.height
+    : window.innerHeight;
+  const previousHeight = searchViewportLastHeight;
+  searchViewportLastHeight = currentHeight;
+
+  if (
+    currentHeight > previousHeight + 90 &&
+    document.body.classList.contains("search-active") &&
+    !document.body.classList.contains("search-exiting") &&
+    !document.body.classList.contains("search-restoring") &&
+    !document.body.classList.contains("search-revealing") &&
+    !searchInput.value.trim()
+  ) {
+    clearTimeout(searchViewportResizeTimer);
+    searchViewportResizeTimer = setTimeout(() => {
+      if (
+        document.body.classList.contains("search-active") &&
+        !searchInput.value.trim() &&
+        (!window.visualViewport ||
+          window.visualViewport.height >= searchViewportLastHeight - 2)
+      ) {
+        searchInput.blur();
+        exitSearchMode();
+      }
+    }, 100);
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", handleSearchViewportResize, { passive: true });
+} else {
+  window.addEventListener("resize", handleSearchViewportResize, { passive: true });
+}
+
 searchInput.addEventListener("beforeinput", event => {
   if (document.body.classList.contains("search-focus-transitioning")) {
     event.preventDefault();
@@ -3334,6 +3376,9 @@ let settingsDragActive = false;
 let settingsDragFinishing = false;
 
 backgroundPanelContent.addEventListener("pointerdown", event => {
+  // iOS 触屏由下面的 Touch Events 处理，避免 pointer capture 与滚动手势竞争。
+  if (event.pointerType === "touch") return;
+
   if (
     backgroundPanel.hidden ||
     backgroundPanel.classList.contains("is-closing") ||
@@ -3436,6 +3481,107 @@ function finishSettingsDrag(event, cancelled = false) {
     }, 300);
   }
 }
+
+// iOS Safari 对面板内 pointer capture 的处理可能在滚动手势开始时取消指针。
+// 对空白区域单独接管 touch 手势，交互控件和可滚动区域仍保持原行为。
+let settingsTouchActive = false;
+let settingsTouchStartY = 0;
+let settingsTouchOffset = 0;
+
+backgroundPanelContent.addEventListener("touchstart", event => {
+  if (
+    backgroundPanel.hidden ||
+    backgroundPanel.classList.contains("is-closing") ||
+    event.touches.length !== 1
+  ) return;
+
+  const target = event.target instanceof Element ? event.target : event.target.parentElement;
+  if (!target || target.closest("button, input, label, .custom-slider, a, select, textarea")) return;
+
+  settingsTouchActive = true;
+  settingsTouchStartY = event.touches[0].clientY;
+  settingsTouchOffset = 0;
+  backgroundPanelContent.style.transition = "none";
+}, { passive: true });
+
+backgroundPanelContent.addEventListener("touchmove", event => {
+  if (!settingsTouchActive || event.touches.length !== 1) return;
+
+  const delta = event.touches[0].clientY - settingsTouchStartY;
+  if (delta <= 0) {
+    settingsTouchOffset = 0;
+    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+    return;
+  }
+
+  settingsTouchOffset = delta;
+  event.preventDefault();
+  backgroundPanelContent.style.transform =
+    "translate3d(0, " + settingsTouchOffset + "px, 0)";
+  const progress = Math.min(1, settingsTouchOffset / SETTINGS_DRAG_CLOSE_DISTANCE);
+  backgroundPanel.style.backgroundColor =
+    "rgba(0, 0, 0, " + (0.20 * (1 - progress)) + ")";
+}, { passive: false });
+
+function finishSettingsTouch(cancelled = false) {
+  if (!settingsTouchActive) return;
+  settingsTouchActive = false;
+
+  const shouldClose = !cancelled && settingsTouchOffset >= SETTINGS_DRAG_CLOSE_DISTANCE;
+  backgroundPanelContent.style.transition =
+    "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+  backgroundPanel.style.transition = "background-color 240ms ease";
+
+  const clearStyles = () => {
+    backgroundPanelContent.style.removeProperty("transform");
+    backgroundPanelContent.style.removeProperty("transition");
+    backgroundPanel.style.removeProperty("background-color");
+    backgroundPanel.style.removeProperty("transition");
+  };
+
+  if (shouldClose) {
+    const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
+    const travelDistance = Math.max(
+      panelHeight + 40,
+      window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+    );
+    backgroundPanelContent.style.transform =
+      "translate3d(0, " + travelDistance + "px, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0)";
+    const finish = event => {
+      if (event.target !== backgroundPanelContent || event.propertyName !== "transform") return;
+      backgroundPanelContent.removeEventListener("transitionend", finish);
+      backgroundPanel.hidden = true;
+      backgroundPanel.classList.remove("is-opening", "is-closing");
+      clearStyles();
+    };
+    backgroundPanelContent.addEventListener("transitionend", finish);
+    setTimeout(() => {
+      if (!backgroundPanel.hidden) {
+        backgroundPanel.hidden = true;
+        backgroundPanel.classList.remove("is-opening", "is-closing");
+        backgroundPanelContent.removeEventListener("transitionend", finish);
+        clearStyles();
+      }
+    }, 320);
+  } else {
+    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0.20)";
+    const finish = event => {
+      if (event.target !== backgroundPanelContent || event.propertyName !== "transform") return;
+      backgroundPanelContent.removeEventListener("transitionend", finish);
+      clearStyles();
+    };
+    backgroundPanelContent.addEventListener("transitionend", finish);
+    setTimeout(() => {
+      backgroundPanelContent.removeEventListener("transitionend", finish);
+      clearStyles();
+    }, 320);
+  }
+}
+
+backgroundPanelContent.addEventListener("touchend", () => finishSettingsTouch(false), { passive: true });
+backgroundPanelContent.addEventListener("touchcancel", () => finishSettingsTouch(true), { passive: true });
 
 backgroundPanelContent.addEventListener("pointerup", event => {
   finishSettingsDrag(event, false);
