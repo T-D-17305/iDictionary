@@ -2173,7 +2173,6 @@ let searchBarTransitionHandler = null;
 let searchHeaderTransitionHandler = null;
 let searchFocusAfterEntry = false;
 let searchFocusUnlockTimer = null;
-let searchKeyboardCloseTimer = null;
 let searchBarReturnFinalize = null;
 
 function getSearchSafeTop() {
@@ -2200,8 +2199,6 @@ function enterSearchMode() {
 
   clearTimeout(searchEntryTimer);
   clearTimeout(searchFocusUnlockTimer);
-  clearTimeout(searchKeyboardCloseTimer);
-  searchKeyboardCloseTimer = null;
   clearTimeout(searchExitTimer);
   clearTimeout(searchHeaderRestoreTimer);
   clearTimeout(searchBarReturnTimer);
@@ -2481,9 +2478,6 @@ searchInput.addEventListener("blur", () => {
 });
 
 // iOS 某些键盘收起方式不会触发 input blur；通过 visualViewport 高度回升识别键盘关闭。
-let searchViewportLastHeight = window.visualViewport
-  ? window.visualViewport.height
-  : window.innerHeight;
 let searchViewportResizeTimer = null;
 
 function handleSearchViewportResize() {
@@ -2498,8 +2492,6 @@ function handleSearchViewportResize() {
   ) {
     searchKeyboardWasOpen = true;
   }
-
-  searchViewportLastHeight = currentHeight;
 
   if (
     searchKeyboardWasOpen &&
@@ -3388,6 +3380,34 @@ function closeBackgroundSettings() {
 // 在面板非交互空白区域下滑 100px 关闭；按钮、滑块及上传区域不参与拖动。
 const backgroundPanelContent = backgroundPanel.querySelector(".background-settings-content");
 const SETTINGS_DRAG_CLOSE_DISTANCE = 100;
+
+function getSettingsOverlayOpacity(offset) {
+  if (offset <= SETTINGS_DRAG_CLOSE_DISTANCE) return 0.20;
+
+  const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
+  const travelDistance = Math.max(
+    panelHeight + 40,
+    window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+  );
+  const fadeRange = Math.max(1, travelDistance - SETTINGS_DRAG_CLOSE_DISTANCE);
+  const fadeProgress = Math.min(
+    1,
+    (offset - SETTINGS_DRAG_CLOSE_DISTANCE) / fadeRange
+  );
+
+  return 0.20 * (1 - fadeProgress);
+}
+
+function updateSettingsDragVisual(offset) {
+  const safeOffset = Math.max(0, offset);
+  backgroundPanelContent.style.setProperty(
+    "transform",
+    "translate3d(0, " + safeOffset + "px, 0)",
+    "important"
+  );
+  backgroundPanel.style.backgroundColor =
+    "rgba(0, 0, 0, " + getSettingsOverlayOpacity(safeOffset) + ")";
+}
 let settingsDragPointerId = null;
 let settingsDragStartY = 0;
 let settingsDragOffset = 0;
@@ -3420,15 +3440,7 @@ backgroundPanelContent.addEventListener("pointermove", event => {
   if (!settingsDragActive || event.pointerId !== settingsDragPointerId) return;
 
   settingsDragOffset = Math.max(0, event.clientY - settingsDragStartY);
-  backgroundPanelContent.style.setProperty(
-    "transform",
-    "translate3d(0, " + settingsDragOffset + "px, 0)",
-    "important"
-  );
-
-  const progress = Math.min(1, settingsDragOffset / SETTINGS_DRAG_CLOSE_DISTANCE);
-  backgroundPanel.style.backgroundColor =
-    "rgba(0, 0, 0, " + (0.20 * (1 - progress)) + ")";
+  updateSettingsDragVisual(settingsDragOffset);
   event.preventDefault();
 });
 
@@ -3532,20 +3544,13 @@ backgroundPanelContent.addEventListener("touchmove", event => {
   const delta = event.touches[0].clientY - settingsTouchStartY;
   if (delta <= 0) {
     settingsTouchOffset = 0;
-    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+    updateSettingsDragVisual(0);
     return;
   }
 
   settingsTouchOffset = delta;
   event.preventDefault();
-  backgroundPanelContent.style.setProperty(
-    "transform",
-    "translate3d(0, " + settingsTouchOffset + "px, 0)",
-    "important"
-  );
-  const progress = Math.min(1, settingsTouchOffset / SETTINGS_DRAG_CLOSE_DISTANCE);
-  backgroundPanel.style.backgroundColor =
-    "rgba(0, 0, 0, " + (0.20 * (1 - progress)) + ")";
+  updateSettingsDragVisual(settingsTouchOffset);
 }, { passive: false });
 
 function finishSettingsTouch(cancelled = false) {
