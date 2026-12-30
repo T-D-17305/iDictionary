@@ -154,9 +154,10 @@ header {
   transition: none;
 }
 
-.settings-button {
+header .settings-button.circle-button {
   width: calc(46px - 18px * var(--header-progress, 0));
   height: calc(46px - 18px * var(--header-progress, 0));
+  min-height: 0;
   opacity: calc(1 - var(--header-progress, 0));
   transform: scale(calc(1 - 0.28 * var(--header-progress, 0)));
   transition: none;
@@ -3290,14 +3291,24 @@ function openBackgroundSettings() {
   backgroundPanel.classList.add("is-opening");
 }
 
-// 沉浸进度由滚动增量连续驱动，达到上限后保持，反向滚动时直接回退。
+// 沉浸进度只跟随文档真实滚动位置；排除 iOS 橡皮筋回弹的越界位移。
 const HEADER_COLLAPSE_DISTANCE = 110;
 const headerTitle = document.querySelector(".header-title");
+
+function getClampedHeaderScrollY() {
+  const scrollElement = document.scrollingElement || document.documentElement;
+  const maxScrollY = Math.max(
+    0,
+    scrollElement.scrollHeight - scrollElement.clientHeight
+  );
+  return Math.max(0, Math.min(maxScrollY, scrollElement.scrollTop));
+}
+
+let lastHeaderScrollY = getClampedHeaderScrollY();
 let headerImmersionProgress = Math.max(
   0,
-  Math.min(1, window.scrollY / HEADER_COLLAPSE_DISTANCE)
+  Math.min(1, lastHeaderScrollY / HEADER_COLLAPSE_DISTANCE)
 );
-let lastHeaderScrollY = window.scrollY;
 
 function updateHeaderTitlePosition() {
   if (!headerTitle) return;
@@ -3328,16 +3339,9 @@ function updateHeaderScrollState() {
 
   headerScrollFrame = requestAnimationFrame(() => {
     headerScrollFrame = 0;
-    // 只使用页面真实滚动范围内的位置；iOS 顶部/底部橡皮筋回弹
-    // 超出滚动范围的位移不参与沉浸进度，避免回弹动画误触发标题栏。
-    const maxScrollY = Math.max(
-      0,
-      document.documentElement.scrollHeight - window.innerHeight
-    );
-    const currentScrollY = Math.max(
-      0,
-      Math.min(maxScrollY, window.scrollY)
-    );
+    // 使用 scrollingElement 的布局视口滚动值，排除 Safari/iOS
+    // 橡皮筋回弹时 window.scrollY 与可视视口产生的越界变化。
+    const currentScrollY = getClampedHeaderScrollY();
     const delta = currentScrollY - lastHeaderScrollY;
     lastHeaderScrollY = currentScrollY;
 
