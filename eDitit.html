@@ -1511,11 +1511,14 @@ async function readGitHubFile(token,path,branch) {
 }
 
 async function createGitBlob(token,content,encoding) {
+  const blobContent = encoding === "base64"
+    ? String(content).replace(/\s/g,"")
+    : content;
   const blob = await githubApi(token,
     "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/git/blobs",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({content,encoding})
+      body:JSON.stringify({content:blobContent,encoding})
     });
   return blob.sha;
 }
