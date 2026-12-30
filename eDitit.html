@@ -1499,7 +1499,7 @@ async function readGitHubFile(token,path,branch) {
   const file = await githubApi(token,
     "/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/contents/"+path+"?ref="+encodeURIComponent(branch));
   if (!file.content) throw new Error("文件内容为空或无法读取："+path);
-  const isBinary = /\\.png$/i.test(path);
+  const isBinary = /\.png$/i.test(path);
   return {
     content:isBinary ? file.content : decodeGitHubBase64(file.content),
     encoding:isBinary ? "base64" : "utf-8",
