@@ -481,13 +481,9 @@ footer {
   animation: backgroundSettingsOverlayOut 300ms ease-in both;
 }
 
-.background-settings.is-opening .background-settings-content {
-  animation: backgroundSettingsPanelIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform;
-}
-
+.background-settings.is-opening .background-settings-content,
 .background-settings.is-closing .background-settings-content {
-  animation: backgroundSettingsPanelOut 300ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: none;
   will-change: transform;
 }
 
@@ -510,20 +506,6 @@ footer {
 @keyframes backgroundSettingsOverlayOut {
   from { opacity: 1; }
   to { opacity: 0; }
-}
-
-@keyframes backgroundSettingsPanelIn {
-  from {
-    transform: translate3d(0, calc(50dvh + 50% + 24px), 0);
-  }
-  to { transform: translate3d(0, 0, 0); }
-}
-
-@keyframes backgroundSettingsPanelOut {
-  from { transform: translate3d(0, 0, 0); }
-  to {
-    transform: translate3d(0, calc(50dvh + 50% + 24px), 0);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3124,6 +3106,67 @@ backgroundDBRequest.onerror = () => {
 };
 
 function openBackgroundSettings() {
+  clearTimeout(backgroundPanelDismissTimer);
+  backgroundPanelDismissTimer = null;
+  cancelAnimationFrame(backgroundPanelMotionFrame);
+  backgroundPanelMotionFrame = 0;
+  backgroundPanel.classList.remove(
+    "is-closing", "is-opening", "is-dragging", "is-drag-dismissed"
+  );
+  backgroundPanelContent.style.removeProperty("transition");
+  backgroundPanelContent.style.removeProperty("transform");
+  backgroundPanelContent.style.removeProperty("will-change");
+  panelCurrentY = 0;
+  panelBlankSwipe = null;
+  backgroundPanel.hidden = false;
+  updatePageScrollLock();
+
+  requestAnimationFrame(() => {
+    if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) return;
+    const startY = getBackgroundPanelExitDistance();
+    panelCurrentY = startY;
+    backgroundPanelContent.style.transform = "translate3d(0, " + startY + "px, 0)";
+    backgroundPanel.classList.add("is-opening");
+    animateBackgroundPanelTo(0, 460, 76);
+  });
+}
+
+function getBackgroundPanelExitDistance() {
+  return window.innerHeight * 0.5 +
+    backgroundPanelContent.getBoundingClientRect().height * 0.5 + 24;
+}
+
+let backgroundPanelMotionFrame = 0;
+let panelCurrentY = 0;
+
+function animateBackgroundPanelTo(targetY, duration, smoothingTime) {
+  cancelAnimationFrame(backgroundPanelMotionFrame);
+  let previousTime = 0;
+  const startedAt = performance.now();
+
+  const step = timestamp => {
+    const elapsed = previousTime ? Math.min(32, timestamp - previousTime) : 16;
+    previousTime = timestamp;
+    const difference = targetY - panelCurrentY;
+    const smoothing = 1 - Math.exp(-elapsed / smoothingTime);
+    panelCurrentY += difference * smoothing;
+
+    if (Math.abs(targetY - panelCurrentY) < 0.45 ||
+        timestamp - startedAt >= duration) {
+      panelCurrentY = targetY;
+      backgroundPanelContent.style.transform =
+        "translate3d(0, " + targetY + "px, 0)";
+      backgroundPanelMotionFrame = 0;
+      return;
+    }
+
+    backgroundPanelContent.style.transform =
+      "translate3d(0, " + panelCurrentY + "px, 0)";
+    backgroundPanelMotionFrame = requestAnimationFrame(step);
+  };
+
+  backgroundPanelMotionFrame = requestAnimationFrame(step);
+}
   // 取消上一次关闭任务，避免延迟回调把刚打开的面板再次隐藏。
   clearTimeout(backgroundPanelDismissTimer);
   backgroundPanelDismissTimer = null;
@@ -3269,9 +3312,8 @@ function closeBackgroundSettings() {
   }
 
   backgroundPanel.classList.remove("is-opening", "is-dragging", "is-drag-dismissed");
-  backgroundPanelContent.style.removeProperty("transition");
-  backgroundPanelContent.style.removeProperty("transform");
   backgroundPanel.classList.add("is-closing");
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300, 52);
 }
 
 // 仅从面板内部非交互空白区域启动下滑手势；按钮、滑块及面板外区域不参与。
@@ -3322,9 +3364,11 @@ backgroundPanelContent.addEventListener("pointermove", event => {
 
   panelBlankSwipe.deltaY = deltaY;
   panelBlankSwipe.dragging = true;
+  panelCurrentY = deltaY;
 
+  cancelAnimationFrame(backgroundPanelMotionFrame);
+  backgroundPanelMotionFrame = 0;
   backgroundPanel.classList.add("is-dragging");
-  backgroundPanelContent.style.transition = "none";
   backgroundPanelContent.style.transform =
     "translate3d(0, " + deltaY + "px, 0)";
   event.preventDefault();
@@ -3356,10 +3400,7 @@ function finishPanelBlankSwipe(event, cancelled = false) {
 
   backgroundPanel.classList.remove("is-dragging");
   backgroundPanel.classList.add("is-closing", "is-drag-dismissed");
-  backgroundPanelContent.style.transition =
-    "transform 300ms cubic-bezier(0.4, 0, 1, 1)";
-  backgroundPanelContent.style.transform =
-    "translate3d(0, calc(50dvh + 50% + 24px), 0)";
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 300, 52);
 
   // 不依赖伪元素 animationend；定时完成关闭并同步释放页面滚动锁。
   clearTimeout(backgroundPanelDismissTimer);
@@ -3379,6 +3420,8 @@ let backgroundPanelDismissTimer = null;
 function finalizeBackgroundPanelClose() {
   clearTimeout(backgroundPanelDismissTimer);
   backgroundPanelDismissTimer = null;
+  cancelAnimationFrame(backgroundPanelMotionFrame);
+  backgroundPanelMotionFrame = 0;
   panelBlankSwipe = null;
   backgroundPanel.hidden = true;
   backgroundPanel.classList.remove(
@@ -3391,15 +3434,6 @@ function finalizeBackgroundPanelClose() {
 }
 
 backgroundPanel.addEventListener("animationend", event => {
-  if (
-    event.target === backgroundPanel.querySelector(".background-settings-content") &&
-    event.animationName === "backgroundSettingsPanelIn"
-  ) {
-    backgroundPanel.classList.remove("is-opening");
-    event.target.style.willChange = "auto";
-    return;
-  }
-
   if (
     event.target === backgroundPanel &&
     event.animationName === "backgroundSettingsOverlayOut" &&
