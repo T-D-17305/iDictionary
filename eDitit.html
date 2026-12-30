@@ -1244,7 +1244,7 @@ async function fetchPublicClientFile(path, branch = "main") {
   return response.text();
 }
 
-function transformDevelopmentClient(source, currentTestSw, releaseData) {
+function transformDevelopmentClient(source, currentTestHtml, currentTestSw, releaseData) {
   let html = source.index;
   html = html.replace("<title>iDictionary 开发版</title>", "<title>iDictionary</title>");
   html = html.replaceAll("client-test-icon-192.png", "client-icon-192.png");
@@ -1256,15 +1256,99 @@ function transformDevelopmentClient(source, currentTestSw, releaseData) {
   );
   html = html.replaceAll("iDictionarySettings-client-test", "iDictionarySettings");
 
-  if (
-    html.includes("iDictionary 开发版") ||
-    html.includes("client-test-icon-") ||
-    html.includes('"../dictionary.json') ||
-    html.includes("iDictionarySettings-client-test") ||
-    html.includes('"client-test:"')
-  ) {
+  if (html.includes("iDictionary 开发版") || html.includes("client-test-icon-") ||
+      html.includes('"../dictionary.json') || html.includes("iDictionarySettings-client-test") ||
+      html.includes('"client-test:"')) {
     throw new Error("开发版 HTML 中仍存在未转换的开发版专用配置");
   }
+
+  const versionRow = currentTestHtml.match(
+    /<div class="version-info">\s*客户端版本：<span id="appVersion">[\s\S]*?<\/div>/
+  );
+  const dictionaryVersionRow = '  <div class="version-info">\n    词典版本：<span id="dictionaryVersion">正在读取…</span>\n  </div>';
+  if (!versionRow || html.split(dictionaryVersionRow).length !== 2) {
+    throw new Error("无法安全恢复测试版客户端版本号区域");
+  }
+  html = html.replace(dictionaryVersionRow, "  " + versionRow[0] + "\n" + dictionaryVersionRow);
+
+  const modalStart = currentTestHtml.indexOf('  <div id="updateModal"');
+  const modalEnd = currentTestHtml.indexOf("\n\n<script>", modalStart);
+  const footerEnd = html.indexOf("</footer>");
+  if (modalStart < 0 || modalEnd <= modalStart || footerEnd < 0 || html.includes('id="updateModal"')) {
+    throw new Error("无法安全恢复测试版更新公告弹窗");
+  }
+  const updateModalMarkup = currentTestHtml.slice(modalStart, modalEnd).trim();
+  html = html.slice(0, footerEnd + "</footer>".length) +
+    "\n\n" + updateModalMarkup + html.slice(footerEnd + "</footer>".length);
+
+  const featureStart = currentTestHtml.indexOf("  async function loadAppVersion()");
+  const featureEnd = currentTestHtml.indexOf("const searchClearButton", featureStart);
+  if (featureStart < 0 || featureEnd <= featureStart || html.includes("async function showUpdateNotice()")) {
+    throw new Error("无法安全提取测试版版本信息脚本");
+  }
+  const versionFeatureScript = currentTestHtml.slice(featureStart, featureEnd).trim();
+  const searchInitMarker = "const searchClearButton =";
+  if (html.split(searchInitMarker).length !== 2) {
+    throw new Error("开发版搜索初始化锚点不唯一");
+  }
+  html = html.replace(searchInitMarker, versionFeatureScript + "\n\n" + searchInitMarker);
+
+  const dictionaryInit = "loadDictionary();";
+  if (html.split(dictionaryInit).length !== 2) {
+    throw new Error("开发版词典初始化锚点不唯一");
+  }
+  html = html.replace(dictionaryInit, dictionaryInit + "\nloadAppVersion();\nshowUpdateNotice();");
+
+  const testStyle = currentTestHtml.match(/<style>([\s\S]*?)<\/style>/i)?.[1];
+  const styleClose = html.indexOf("</style>");
+  if (!testStyle || styleClose < 0) throw new Error("无法读取测试版更新公告样式");
+
+  function collectUpdateModalRules(css) {
+    const output = [];
+    let cursor = 0;
+    while (cursor < css.length) {
+      let open = -1, quote = "", comment = false;
+      for (let i = cursor; i < css.length; i++) {
+        const ch = css[i], next = css[i + 1];
+        if (comment) { if (ch === "*" && next === "/") { comment = false; i++; } continue; }
+        if (quote) { if (ch === "\\") { i++; continue; } if (ch === quote) quote = ""; continue; }
+        if (ch === "/" && next === "*") { comment = true; i++; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; continue; }
+        if (ch === "{") { open = i; break; }
+      }
+      if (open < 0) break;
+      const prelude = css.slice(cursor, open).trim();
+      let depth = 1, close = -1, inQuote = "", inComment = false;
+      for (let i = open + 1; i < css.length; i++) {
+        const ch = css[i], next = css[i + 1];
+        if (inComment) { if (ch === "*" && next === "/") { inComment = false; i++; } continue; }
+        if (inQuote) { if (ch === "\\") { i++; continue; } if (ch === inQuote) inQuote = ""; continue; }
+        if (ch === "/" && next === "*") { inComment = true; i++; continue; }
+        if (ch === '"' || ch === "'") { inQuote = ch; continue; }
+        if (ch === "{") depth++;
+        else if (ch === "}" && --depth === 0) { close = i; break; }
+      }
+      if (close < 0) throw new Error("测试版 CSS 规则括号不完整");
+      const body = css.slice(open + 1, close);
+      if (prelude.startsWith("@media")) {
+        const nested = collectUpdateModalRules(body);
+        if (nested) output.push(prelude + " {\n" + nested + "\n}");
+      } else if (!prelude.startsWith("@")) {
+        const selectors = prelude.split(",").map(x => x.trim()).filter(x => x.includes(".update-modal"));
+        if (selectors.length) output.push(selectors.join(",\n") + " {" + body + "}");
+      }
+      cursor = close + 1;
+    }
+    return output.join("\n\n");
+  }
+
+  const updateModalCss = collectUpdateModalRules(testStyle);
+  if (!updateModalCss.includes(".update-modal") || html.includes(".update-modal {")) {
+    throw new Error("测试版更新公告样式提取失败或存在冲突规则");
+  }
+  html = html.slice(0, styleClose) +
+    "\n\n/* 测试版专属：版本号与更新公告样式 */\n" + updateModalCss + "\n\n" +
+    html.slice(styleClose);
 
   const manifest = JSON.parse(source.manifest);
   manifest.name = "iDictionary 测试版";
@@ -1280,7 +1364,7 @@ function transformDevelopmentClient(source, currentTestSw, releaseData) {
   const oldCache = currentTestSw.match(/const CACHE_NAME = "([^"]+)";/);
   if (!oldCache) throw new Error("无法识别当前测试版 Service Worker 缓存名称");
   const cacheMatch = oldCache[1].match(/^(idictionary-test-v)(\d+)$/);
-  if (!cacheMatch) throw new Error("当前测试版缓存名称不符合预期，无法安全生成新缓存名");
+  if (!cacheMatch) throw new Error("当前测试版缓存名称不符合预期");
   const nextCacheName = cacheMatch[1] + (Number(cacheMatch[2]) + 1);
 
   let sw = source.sw
@@ -1365,8 +1449,18 @@ function inspectClientRelease(source, currentTest, transformed) {
   if (!html.includes('"./dictionary.json?t="')) {
     errors.push("HTML 词典请求路径未转换为测试版路径");
   }
-  if (!html.includes('"./app-version.json?t="')) {
-    errors.push("HTML 客户端版本文件请求路径不正确");
+  if (
+    !html.includes('"./app-version.json?t="') ||
+    !html.includes('id="appVersion"') ||
+    !html.includes('id="updateModal"') ||
+    !html.includes("async function loadAppVersion()") ||
+    !html.includes("async function showUpdateNotice()") ||
+    !html.includes("loadAppVersion();") ||
+    !html.includes("showUpdateNotice();")
+  ) {
+    errors.push("测试版客户端版本号或更新公告功能未完整恢复");
+  } else {
+    checks.push("通过：测试版版本号显示与更新公告功能已恢复");
   }
   if (!html.includes("const clientTestStorage = localStorage;")) {
     errors.push("开发版本地存储命名空间未正确转换");
@@ -1444,7 +1538,7 @@ async function prepareClientRelease(version, changelog) {
     updatedAt:new Date().toISOString().slice(0,10),
     changelog
   };
-  const transformed = transformDevelopmentClient(source,currentTestSw,releaseData);
+  const transformed = transformDevelopmentClient(source,currentTest.index,currentTestSw,releaseData);
   const report = inspectClientRelease(source,currentTest,transformed);
 
   const requiredAssets = ["client-icon-192.png","client-icon-512.png","dictionary.json"];
@@ -1463,12 +1557,12 @@ async function prepareClientRelease(version, changelog) {
   }
 
   const localReferences = new Set();
-  for (const match of transformed["index.html"].matchAll(/(?:src|href)\\s*=\\s*["']([^"'#]+)["']/gi)) {
+  for (const match of transformed["index.html"].matchAll(/(?:src|href)\s*=\s*["']([^"'#]+)["']/gi)) {
     const reference = match[1].trim();
     if (/^(?:https?:|data:|blob:|mailto:|javascript:|tel:)/i.test(reference)) continue;
     localReferences.add(reference);
   }
-  for (const match of transformed["index.html"].matchAll(/url\\(\\s*["']?([^"')]+)["']?\\s*\\)/gi)) {
+  for (const match of transformed["index.html"].matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
     const reference = match[1].trim();
     if (/^(?:https?:|data:|blob:)/i.test(reference)) continue;
     localReferences.add(reference);
