@@ -484,7 +484,7 @@ footer {
 }
 
 .background-settings.is-closing::before {
-  animation: backgroundSettingsOverlayOut 950ms linear(0, 0.04 20%, 0.14 40%, 0.40 65%, 1) both;
+  animation: backgroundSettingsOverlayOut 460ms linear(0, 0.08 20%, 0.24 40%, 0.56 65%, 1) both;
 }
 
 .background-settings.is-opening .background-settings-content,
@@ -2568,7 +2568,7 @@ function handleSearchViewportResize() {
           settledHeight >= searchViewportHeight - 80 && !searchInput.value.trim()) {
         exitSearchMode();
       }
-    }, 320);
+    }, 750);
   } else {
     clearTimeout(searchKeyboardCloseTimer);
     searchKeyboardCloseTimer = null;
@@ -3261,7 +3261,7 @@ function openBackgroundSettings() {
   void backgroundPanelContent.offsetHeight;
   requestAnimationFrame(() => {
     if (backgroundPanel.hidden || backgroundPanel.classList.contains("is-closing")) return;
-    animateBackgroundPanelTo(0, 950);
+    animateBackgroundPanelTo(0, 520);
   });
 }
 
@@ -3281,8 +3281,8 @@ function animateBackgroundPanelTo(targetY, duration) {
   // 打开：前段迅速完成大部分位移，最后四分之一明显减速。
   // 关闭：前段克制，随后持续加速，形成逐渐加速的离场效果。
   const easing = isClosing
-    ? "linear(0, 0.04 20%, 0.14 40%, 0.40 65%, 1)"
-    : "linear(0, 0.36 20%, 0.68 50%, 0.94 75%, 1)";
+    ? "linear(0, 0.08 20%, 0.24 40%, 0.56 65%, 1)"
+    : "linear(0, 0.24 20%, 0.56 50%, 0.88 75%, 1)";
 
   backgroundPanelContent.style.transition =
     "transform " + duration + "ms " + easing;
@@ -3420,7 +3420,7 @@ function closeBackgroundSettings() {
 
   backgroundPanel.classList.remove("is-opening", "is-dragging", "is-drag-dismissed");
   backgroundPanel.classList.add("is-closing");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 950);
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 460);
 }
 
 // 仅从面板内部非交互空白区域启动下滑手势；按钮、滑块及面板外区域不参与。
@@ -3507,11 +3507,11 @@ function finishPanelBlankSwipe(event, cancelled = false) {
 
   backgroundPanel.classList.remove("is-dragging");
   backgroundPanel.classList.add("is-closing", "is-drag-dismissed");
-  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 950);
+  animateBackgroundPanelTo(getBackgroundPanelExitDistance(), 460);
 
   // 不依赖伪元素 animationend；定时完成关闭并同步释放页面滚动锁。
   clearTimeout(backgroundPanelDismissTimer);
-  backgroundPanelDismissTimer = setTimeout(finalizeBackgroundPanelClose, 970);
+  backgroundPanelDismissTimer = setTimeout(finalizeBackgroundPanelClose, 480);
 }
 
 backgroundPanelContent.addEventListener("pointerup", event => {
