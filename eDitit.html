@@ -1675,9 +1675,10 @@ async function confirmClientSnapshotRestore() {
   status.textContent = "正在读取测试版回退快照……";
   try {
     const mainHead = await getGitRef(token,"main");
+    const backupHead = await getGitRef(token,"test-backup");
     const files = {};
     for (const path of CLIENT_RELEASE_FILES) {
-      files[path] = await readGitHubFile(token,"snapshot/"+path,"test-backup");
+      files[path] = await readGitHubFile(token,"snapshot/"+path,backupHead);
     }
     const treeElements = [];
     for (const path of CLIENT_RELEASE_FILES) {
