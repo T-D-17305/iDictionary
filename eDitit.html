@@ -1544,7 +1544,14 @@ async function prepareClientRelease(version, changelog) {
     updatedAt:new Date().toISOString().slice(0,10),
     changelog
   };
-  const transformed = transformDevelopmentClient(source,currentTest.index,currentTestSw,releaseData);
+  const currentTestHtml = currentTest["index.html"];
+  if (typeof currentTestHtml !== "string" || !currentTestHtml.trim()) {
+    throw new Error("无法读取当前测试版 index.html，已停止同步检查");
+  }
+  if (typeof currentTestSw !== "string" || !currentTestSw.trim()) {
+    throw new Error("无法读取当前测试版 sw.js，已停止同步检查");
+  }
+  const transformed = transformDevelopmentClient(source,currentTestHtml,currentTestSw,releaseData);
   const report = inspectClientRelease(source,currentTest,transformed);
 
   const requiredAssets = ["client-icon-192.png","client-icon-512.png","dictionary.json"];
