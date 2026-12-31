@@ -2218,6 +2218,13 @@ async function loadDictionary() {
     statusText.textContent =
       "错误信息：" + error.message;
   }
+
+  // 词典初始化完成后，才允许处理等待中的 Service Worker 页面更新。
+  window.__iDictionaryDictionaryReady = true;
+  if (window.__iDictionaryReloadAfterDictionaryReady) {
+    window.__iDictionaryReloadAfterDictionaryReady = false;
+    window.location.reload();
+  }
 }
 
 
@@ -2870,8 +2877,13 @@ if ("serviceWorker" in navigator) {
     () => {
       if (!hadController || refreshing) return;
 
-      refreshing = true;
+      // 等待词典完成首轮加载，避免初始化中途被强制刷新打断。
+      if (!window.__iDictionaryDictionaryReady) {
+        window.__iDictionaryReloadAfterDictionaryReady = true;
+        return;
+      }
 
+      refreshing = true;
       window.location.reload();
     }
   );
