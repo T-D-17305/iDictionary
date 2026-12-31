@@ -1846,6 +1846,15 @@ body.dark-mode .update-modal-content li {
   -webkit-backdrop-filter: blur(20px) saturate(150%);
 }
 
+/* 公告确认按钮保持横向胶囊形，不受按钮文字宽度影响。 */
+.update-modal-content #closeUpdateModal {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 24px;
+  border-radius: 999px;
+}
+
 body.dark-mode .update-modal-content {
   background:
     linear-gradient(
@@ -2387,6 +2396,8 @@ async function loadAppVersion() {
 
   
 
+let pendingUpdateVersion = null;
+
 async function showUpdateNotice() {
   try {
     const response = await fetch(
@@ -2434,12 +2445,8 @@ async function showUpdateNotice() {
   list.appendChild(li);
 }
 
+    pendingUpdateVersion = currentVersion;
     document.getElementById("updateModal").hidden = false;
-
-    clientTestStorage.setItem(
-      "lastClientVersion",
-      currentVersion
-    );
 
   } catch (error) {
     console.error("更新日志暂时无法显示：", error);
@@ -2450,6 +2457,16 @@ async function showUpdateNotice() {
 document.getElementById("closeUpdateModal")
   .addEventListener("click", () => {
     document.getElementById("updateModal").hidden = true;
+
+    if (pendingUpdateVersion) {
+      clientTestStorage.setItem("lastClientVersion", pendingUpdateVersion);
+      pendingUpdateVersion = null;
+    }
+
+    if (reloadAfterUpdateNotice) {
+      reloadAfterUpdateNotice = false;
+      window.location.reload();
+    }
   });
 
 const searchClearButton =
@@ -3096,14 +3113,21 @@ showUpdateNotice();
 if ("serviceWorker" in navigator) {
   let hadController = !!navigator.serviceWorker.controller;
   let refreshing = false;
+  let reloadAfterUpdateNotice = false;
 
   navigator.serviceWorker.addEventListener(
     "controllerchange",
     () => {
       if (!hadController || refreshing) return;
 
-      refreshing = true;
+      const updateModal = document.getElementById("updateModal");
+      if (updateModal && !updateModal.hidden) {
+        // 更新公告展示期间先不重载，避免新公告刚出现就被页面刷新打断。
+        reloadAfterUpdateNotice = true;
+        return;
+      }
 
+      refreshing = true;
       window.location.reload();
     }
   );
