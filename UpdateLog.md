@@ -41,6 +41,13 @@
 - 重写了iDictionary的部分交互逻辑，界面滚动回弹重新开放
 - 针对Android设备增加了一套检查代码，优化使用体验
 
+## v0.9（
+- 优化iDictionary的搜索结果呈现方式
+- iDictionary新增全屏浏览词条
+- iDictionary新增导航栏，并重新设计了界面、板块、面板等底层逻辑
+- iDictionary新增词条收藏功能
+- iDictionary新增词典浏览功能，可筛选条件查看词条
+
 ### 待实现更新
 - iDictionary新增词典浏览页面，支持筛选搜索，可筛选首id，id位数等条件，可全部浏览筛选条件下的所有词条
 - iDictionary新增模糊搜索功能
