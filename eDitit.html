@@ -393,7 +393,7 @@ button {
       <div class="panel-title">开发版</div>
       <p class="panel-description">检查开发版与测试版文件、资源路径、运行配置和快照完整性；检查通过后，将开发版内容同步到测试版。也可以从最近一次快照恢复开发版。</p>
       <div class="button-row">
-        <button class="primary" type="button" onclick="openClientSyncModal()">检查并同步开发版到测试版</button>
+        <button class="primary" type="button" onclick="openClientSyncModal()">检查并同步</button>
         <button class="secondary" type="button" onclick="restoreDevelopmentSnapshot()">回退开发版</button>
       </div>
       <div id="clientReleaseReport" class="status report-panel">尚未运行发布检查。</div>
@@ -402,7 +402,7 @@ button {
       <div class="panel-title">测试版</div>
       <div id="appVersionStatus" class="status">正在读取测试版版本……</div>
       <div class="button-row">
-        <button class="primary" type="button" onclick="openAppVersionModal()">发布版本号与更新公告</button>
+        <button class="primary" type="button" onclick="openAppVersionModal()">发布版本更新</button>
         <button class="secondary" type="button" onclick="restoreClientSnapshot()">回退测试版</button>
       </div>
       <div id="clientActionStatus" class="status" aria-live="polite"></div>
