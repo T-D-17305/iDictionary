@@ -9,6 +9,62 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
+<script>
+  // 仅在 Android 上阻止浏览器将主页面顶部过度滚动识别为下拉刷新。
+  if (/Android/i.test(navigator.userAgent)) {
+    document.documentElement.classList.add("android-device");
+
+    // Android：在页面处于顶部且手指向下拖动时，拦截浏览器下拉刷新手势。
+    // 只拦截向下的根页面过度滚动，不影响正常向上滚动和表单操作。
+    let androidPullStartY = 0;
+    let androidPullGuardActive = false;
+
+    document.addEventListener("touchstart", event => {
+      if (event.touches.length !== 1) {
+        androidPullGuardActive = false;
+        return;
+      }
+
+      const target = event.target instanceof Element
+        ? event.target
+        : event.target?.parentElement;
+
+      if (target?.closest("input, textarea, select, #chooseBackgroundImage, [contenteditable='true']")) {
+        // 文件选择按钮必须保留完整的原生点击手势，不能被下拉刷新保护拦截。
+        androidPullGuardActive = false;
+        return;
+      }
+
+      const scrollElement = document.scrollingElement || document.documentElement;
+      androidPullGuardActive = scrollElement.scrollTop <= 0.5;
+      androidPullStartY = event.touches[0].clientY;
+    }, { passive: true, capture: true });
+
+    document.addEventListener("touchmove", event => {
+      if (
+        !androidPullGuardActive ||
+        event.touches.length !== 1 ||
+        !event.cancelable
+      ) return;
+
+      const currentY = event.touches[0].clientY;
+      const movingDown = currentY > androidPullStartY;
+      const scrollElement = document.scrollingElement || document.documentElement;
+
+      if (movingDown && scrollElement.scrollTop <= 0.5) {
+        event.preventDefault();
+      }
+    }, { passive: false, capture: true });
+
+    const resetAndroidPullGuard = () => {
+      androidPullGuardActive = false;
+      androidPullStartY = 0;
+    };
+    document.addEventListener("touchend", resetAndroidPullGuard, { passive: true, capture: true });
+    document.addEventListener("touchcancel", resetAndroidPullGuard, { passive: true, capture: true });
+  }
+</script>
+
 <title>iDictionary</title>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -22,22 +78,27 @@
 
 :root {
   --safe-area-top: env(safe-area-inset-top, 0px);
-  --header-current-height: 76px;
+  --header-current-height: calc(78px + env(safe-area-inset-top) - (40px + env(safe-area-inset-top) * 0.5) * var(--header-progress, 0));
   color-scheme: light;
   --text: #20232a;
-  --modal-background: #eaeaea;
   --secondary: #858b96;
   --blue: #3478e8;
-  --glass: rgba(255, 255, 255, 0.58);
   --header-surface-rgb: 255, 255, 255;
+  --page-background: #f2f1f5;
   --ios-surface-radius: clamp(24px, 9vw, 42px);
 }
 
 html {
   min-height: 100%;
-  background: transparent;
-  overscroll-behavior-y: none;
+  background-color: var(--page-background);
+  background-attachment: fixed;
   overflow-anchor: none;
+}
+
+/* Android PWA：阻止根滚动区域触发浏览器下拉刷新，保留正常页面滚动。 */
+html.android-device,
+html.android-device body {
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -46,7 +107,8 @@ body {
 	min-height: 100dvh;
   position: relative;
   overflow-anchor: none;
-  background: #f2f1f5;
+  background-color: var(--page-background);
+  background-attachment: fixed;
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
@@ -79,35 +141,35 @@ textarea,
   -webkit-touch-callout: default;
 }
 
+
 header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
   z-index: 900;
   isolation: isolate;
   width: 100%;
+  height: var(--header-current-height);
   max-width: none;
   margin: 0;
-  padding:
-    calc(18px + env(safe-area-inset-top) * (1 - 0.5 * var(--header-progress, 0)) - 13px * var(--header-progress, 0))
-    22px
-    calc(14px - 9px * var(--header-progress, 0));
+  padding: 0;
   box-sizing: border-box;
-  background: transparent;
   border: 0;
   border-radius: 0;
-  will-change: transform;
+  overflow: hidden;
   transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* 固定尺寸磨砂层由标题栏自身裁切，避免滚动期间动态 clip-path 触发滤镜重绘。 */
 header::before {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   top: 0;
+  right: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
+  height: calc(78px + env(safe-area-inset-top));
+  pointer-events: none;
   background: linear-gradient(
     to bottom,
     rgba(var(--header-surface-rgb), 1) 0%,
@@ -116,7 +178,11 @@ header::before {
   border-bottom: 1px solid rgba(120, 130, 145, 0.16);
   backdrop-filter: blur(15px) saturate(160%);
   -webkit-backdrop-filter: blur(15px) saturate(160%);
-  transition: none;
+}
+
+.header-spacer {
+  height: calc(78px + env(safe-area-inset-top));
+  flex: 0 0 auto;
 }
 
 
@@ -126,7 +192,9 @@ header::before {
   align-items: center;
   justify-content: flex-end;
   gap: 15px;
-  min-height: calc(44px - 16px * var(--header-progress, 0));
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   container-type: inline-size;
 }
 
@@ -150,12 +218,21 @@ header::before {
   transition: none;
 }
 
-.settings-button {
+header .settings-button.circle-button {
+  width: calc(46px - 18px * var(--header-progress, 0));
+  height: calc(46px - 18px * var(--header-progress, 0));
+  min-height: 0;
   opacity: calc(1 - var(--header-progress, 0));
   transform: scale(calc(1 - 0.28 * var(--header-progress, 0)));
   transition: none;
   font-size: 20px;
   color: #687386;
+}
+
+/* 按压状态覆盖标题栏沉浸状态的 transform，确保触点缩放可见。 */
+header #openBackgroundSettings.is-pressed {
+  transform: scale(1.12) !important;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 body.header-compact .settings-button {
@@ -168,9 +245,14 @@ body.dark-mode .settings-button {
 }
 
 .header-content {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: none;
-  margin: 0;
+  height: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 18px;
+  box-sizing: border-box;
   position: relative;
 }
 
@@ -194,13 +276,15 @@ main {
 
 .search-box {
   position: sticky;
+  /* 位于 main 外部，使用页面滚动容器；顶部始终跟随标题栏实际下缘并保持 10px 间距。 */
   top: calc(var(--header-current-height) + 10px);
   z-index: 899;
   width: 100%;
+  max-width: 720px;
   min-height: 42px;
   box-sizing: border-box;
-  padding: 0;
-  margin: 10px 0 0;
+  padding: 0 18px;
+  margin: 10px auto 0;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -263,19 +347,23 @@ input:focus {
   gap: 12px;
 }
 
+
+
+/* 词条卡片基础布局：ID、释义和箭头保持同一行 */
 .result-card {
   position: relative;
-  background: #ffffff;
-  padding: 17px;
   display: flex;
   align-items: center;
   gap: 15px;
+  padding: 17px;
   cursor: pointer;
-  border: 1px solid rgba(255,255,255,0.22);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.045);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
   transition: transform 0.2s ease;
+}
+
+/* Android：移除词条点击时浏览器默认的蓝色触摸高亮。 */
+.result-card,
+.search-preview-row {
+  -webkit-tap-highlight-color: transparent;
 }
 
 .result-card:active {
@@ -325,28 +413,13 @@ input:focus {
   font-size: 20px;
 }
 
-.empty {
-  background: rgba(255,255,255,0.20);
-  padding: 30px 15px;
-  text-align: center;
-  color: #9298a2;
-  font-size: 14px;
-  border: 1px solid rgba(255,255,255,0.22);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.04);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-}
+
 
 .detail {
   display: none;
   position: relative;
-  background: #ffffff;
   padding: 23px;
   margin-top: 20px;
-  border: 1px solid rgba(255,255,255,0.22);
-  box-shadow: 0 12px 35px rgba(0,0,0,0.07);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
   max-height: 65vh;
   max-height: 65dvh;
   overflow-y: auto;
@@ -423,36 +496,7 @@ footer {
   color: #a0a5ae;
 }
 
-.update-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.update-modal[hidden] {
-  display: none;
-}
-
-.update-modal-content {
-  width: 100%;
-  max-width: 380px;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
--webkit-overflow-scrolling: touch;
-  padding: 26px;
-  border: 1px solid rgba(255,255,255,0.9);
-	box-shadow: 0 12px 40px rgba(0,0,0,0.2);
-}
-
-/* 弹窗出现时从 102% 缩放并淡入至实际大小 */
-.update-modal:not([hidden]) .update-modal-content,
+/* 确认弹窗出现时从 102% 缩放并淡入至实际大小 */
 .confirm-overlay:not([hidden]) .confirm-dialog {
   animation: modalAppear 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -469,40 +513,9 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .update-modal:not([hidden]) .update-modal-content,
   .confirm-overlay:not([hidden]) .confirm-dialog {
     animation-duration: 1ms;
   }
-}
-
-.update-modal-content h2 {
-  margin-top: 0;
-  font-size: 21px;
-  color: #202124;
-}
-
-.update-modal-content h3 {
-  margin-top: 22px;
-  font-size: 15px;
-  color: #444;
-}
-
-.update-modal-content p,
-.update-modal-content li {
-  font-size: 14px;
-  line-height: 1.7;
-  color: #555;
-}
-
-.update-modal-content ul {
-  padding-left: 22px;
-}
-
-#closeUpdateModal {
-  width: 100%;
-  margin-top: 20px;
-  padding: 12px;
-  font-size: 15px;
 }
 
 .background-settings {
@@ -583,14 +596,20 @@ footer {
 .background-settings-content {
   width: 100%;
   max-width: 380px;
-  overscroll-behavior-y: contain;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  /* 面板空白区域由自定义拖动手势接管，避免 iOS 原生滚动抢占触控。 */
+  touch-action: none;
+  border: 0.5px solid rgba(0,0,0,0.22);
+  box-shadow: 0 15px 45px rgba(0,0,0,0.10);
   --settings-panel-padding-x: clamp(22px, 5vw, 30px);
   --settings-panel-padding-y: var(--settings-panel-padding-x);
   padding:
     var(--settings-panel-padding-y)
     var(--settings-panel-padding-x);
-  background: #f2f1f5;
 }
 
 .settings-heading {
@@ -631,44 +650,29 @@ footer {
 body.dark-mode {
   color-scheme: dark;
 
-  --dark-page-background: #000000;
   --dark-glass-surface: #1c1b1d;
-  --dark-modal-background: #212121;
   --dark-choice-background: #3c3c3c;
   --header-surface-rgb: 28, 28, 30;
+  --page-background: #000000;
 
-  --modal-background: var(--dark-modal-background);
 
   --text: #f2f2f7;
   --secondary: #a1a1aa;
 
   color: var(--text);
-  background: var(--dark-page-background);
+  background-color: var(--page-background);
 }
 
 body.dark-mode header::before {
   border-bottom-color: rgba(255,255,255,0.08);
 }
 
-body.dark-mode .subtitle,
-body.dark-mode .hint,
 body.dark-mode .result-description,
 body.dark-mode .detail-description,
 body.dark-mode .status,
 body.dark-mode footer,
 body.dark-mode .version-info {
   color: #a1a1aa;
-}
-
-body.dark-mode .result-card,
-body.dark-mode .empty,
-body.dark-mode .detail {
-  background: rgba(255,255,255,0.07);
-  border-color: rgba(255,255,255,0.16);
-}
-
-body.dark-mode .result-card {
-  background: var(--dark-glass-surface);
 }
 
 body.dark-mode input {
@@ -679,12 +683,17 @@ body.dark-mode input {
 
 .search-input-wrap {
   position: relative;
+  isolation: isolate;
   width: 100%;
   margin: 0;
-  isolation: isolate;
+  border: 1px solid transparent;
   border-radius: 999px;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+}
+
+.search-input-wrap::before {
+  content: none;
 }
 
 .search-active-bar {
@@ -692,6 +701,11 @@ body.dark-mode input {
   align-items: center;
   width: 100%;
   will-change: transform;
+}
+
+/* 搜索栏完成聚焦位移动画前隐藏插入光标，且暂不接收文本输入。 */
+body.search-focus-transitioning #searchInput {
+  caret-color: transparent !important;
 }
 
 .search-preview {
@@ -740,8 +754,7 @@ body.search-revealing header {
 /* 搜索栏仅在搜索状态下独立固定，不改变它在页面中的原始占位。 */
 body.search-active .search-box.search-bar-placeholder,
 body.search-exiting .search-box.search-bar-placeholder {
-  min-height: 42px;
-}
+  min-height: 42px;}
 
 /* 随机浏览内容进入搜索时下移淡出；退出时等待标题栏复位后再淡入。 */
 #resultTitle, #results {
@@ -844,11 +857,6 @@ body.search-active.has-detail #searchPreview { opacity: 0; pointer-events: none;
 
 
 
-/* 搜索框描边由统一的 SVG 边线控制 */
-.search-input-wrap::before {
-  content: none;
-}
-
 /* 自定义背景下的独立玻璃遮罩 */
 body[data-background-url] {
   --custom-surface-opacity: 0.3;
@@ -868,8 +876,7 @@ body[data-background-url] .search-input-wrap {
 /* 遮罩位于组件背景之上、内容之下 */
 body[data-background-url] .result-card::before,
 body[data-background-url] .empty::before,
-body[data-background-url] .detail::before,
-body[data-background-url] .search-input-wrap::before {
+body[data-background-url] .detail::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -884,13 +891,6 @@ body[data-background-url] .search-input-wrap::before {
 
   backdrop-filter: blur(var(--custom-surface-blur));
   -webkit-backdrop-filter: blur(var(--custom-surface-blur));
-}
-
-/* 搜索栏保留原有玻璃观感，但不再受界面模糊滑块控制 */
-body[data-background-url] .search-input-wrap::before {
-  background: rgba(var(--custom-surface-light-rgb), 0.3);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
 }
 
 /* 自定义背景下，仅由独立遮罩控制模糊 */
@@ -949,14 +949,6 @@ body.dark-mode[data-background-url] .detail::before {
   background: rgba(
     255, 255, 255,
     var(--custom-surface-opacity)
-  );
-}
-
-/* 深色模式搜索框：使用深色表面，透明度与模糊仍由滑块控制 */
-body.dark-mode[data-background-url] .search-input-wrap::before {
-  background: rgba(
-    var(--custom-surface-dark-rgb),
-    0.3
   );
 }
 
@@ -1068,9 +1060,7 @@ body.dark-mode #searchInput:focus {
 }
 
 body.dark-mode .result-name,
-body.dark-mode .search-box label,
-body.dark-mode .section-title,
-body.dark-mode .detail-name {
+body.dark-mode .section-title {
   color: #f2f2f7;
 }
 
@@ -1088,31 +1078,11 @@ body.dark-mode .detail-code {
   color: #9fc2ff;
 }
 
-body.dark-mode .background-settings-content {
-  color: #f2f2f7;
-  background: var(--dark-page-background);
-  border-color: rgba(255,255,255,0.16);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-body.dark-mode .settings-label {
+ body.dark-mode .settings-label {
   color: #b0b0b8;
 }
 
-body.dark-mode .update-modal-content h2,
-body.dark-mode .update-modal-content h3,
-body.dark-mode .update-modal-content p,
-body.dark-mode .update-modal-content li {
-  color: #eeeeF2;
-}
-
-.background-settings-content {
-  border: 0.5px solid rgba(0,0,0,0.22);
-	box-shadow: 0 15px 45px rgba(0,0,0,0.10);
-}
-
-.custom-slider {
+ .custom-slider {
   position: relative;
   display: flex;
   align-items: center;
@@ -1274,16 +1244,17 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
 .confirm-dialog {
   width: 100%;
   max-width: 340px;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 26px 22px 18px;
   border: 1px solid rgba(255, 255, 255, 0.65);
   transform-origin: center;
-  scale: 1;
-	box-shadow: 0 18px 55px rgba(0,0,0,0.18);
-}
-
-.update-modal-content,
-.confirm-dialog {
-  background: var(--modal-background);
+  box-shadow: 0 18px 55px rgba(0,0,0,0.18);
+  transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .confirm-message {
@@ -1309,12 +1280,7 @@ body.dark-mode .custom-slider.dragging .slider-thumb {
   font-weight: 500;
 }
 
-/* 弹窗触碰时使用独立 scale，避免与出现动画的 transform 冲突 */
-.confirm-dialog {
-  transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.confirm-dialog.is-pressed {
+ .confirm-dialog.is-pressed {
   scale: 1.02;
 }
 
@@ -1377,13 +1343,15 @@ body::before {
 }
 
 /* 只有圆形按钮按下时放大 */
-.circle-button:active {
+.circle-button:active,
+.circle-button.is-pressed {
   transform: scale(1.1);
   background: rgba(255, 255, 255, 0.06);
   border: 0.5px solid rgba(0, 0, 0, 0.48);
 }
 
-body.dark-mode .circle-button:active {
+body.dark-mode .circle-button:active,
+body.dark-mode .circle-button.is-pressed {
   background: rgba(0, 0, 0, 0.12);
   border-color: rgba(255, 255, 255, 0.38);
 }
@@ -1400,8 +1368,8 @@ body.dark-mode .circle-button:active {
 
   background: radial-gradient(
     circle,
-    rgba(255,255,255,0.34),
-    rgba(255,255,255,0.13) 45%,
+    rgba(255,255,255,0.39),
+    rgba(255,255,255,0.15) 45%,
     transparent 75%
   );
 
@@ -1468,7 +1436,6 @@ body.dark-mode .choice-button {
   color: var(--button-text, #f2f2f7);
 }
 
-
 /* 第四类：圆形玻璃按钮 */
 .circle-button {
   width: 46px;
@@ -1512,10 +1479,6 @@ body.dark-mode .circle-button {
 }
 
 /* 移除旧的圆周渐变描边 */
-.circle-button::before {
-  content: none;
-}
-
 
 .close-button {
   font-size: 35px;
@@ -1532,39 +1495,13 @@ body.dark-mode #confirmResetBackground {
   color: #FF383C;
 }
 
-.background-settings-content,
-.update-modal-content,
-.confirm-dialog {
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-
-.background-settings-content {
-  max-height: calc(100vh - 40px);
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-}
-
-.update-modal-content {
-  max-height: 80vh;
-  max-height: 80dvh;
-}
-
-.confirm-dialog {
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
-  overflow-y: auto;
-}
-
-
+ 
 
 /* iOS Liquid Glass：浅色模式
    上下边缘以极淡暗反射收边，左右逐渐融入浅色背景 */
 .result-card,
 .empty,
 .detail,
-.update-modal-content,
 .background-settings-content,
 .confirm-dialog {
   border-radius: var(--ios-surface-radius);
@@ -1601,7 +1538,6 @@ body.dark-mode #confirmResetBackground {
 body.dark-mode .result-card,
 body.dark-mode .empty,
 body.dark-mode .detail,
-body.dark-mode .update-modal-content,
 body.dark-mode .background-settings-content,
 body.dark-mode .confirm-dialog {
   background:
@@ -1669,7 +1605,7 @@ body.dark-mode:not([data-background-url]) .result-card {
   box-shadow: none;
 }
 
-/* 搜索框：复用主要玻璃表面的方向性边缘反射 */
+/* 搜索框：恢复原始直接玻璃材质与方向性边缘反射 */
 .search-input-wrap {
   border: 1px solid transparent;
   background:
@@ -1691,7 +1627,7 @@ body.dark-mode:not([data-background-url]) .result-card {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 使用自定义背景时，由内部玻璃遮罩单独负责模糊，避免叠加 */
+/* 自定义背景时由搜索框自身玻璃层负责模糊 */
 body[data-background-url] .search-input-wrap {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -1799,11 +1735,143 @@ body.dark-mode[data-background-url] .empty {
   border-radius: 18px;
 }
 
+
+
+/* 测试版专属：版本号与更新公告样式 */
+.update-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.update-modal[hidden] {
+  display: none;
+}
+
+.update-modal-content {
+  width: 100%;
+  max-width: 380px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+-webkit-overflow-scrolling: touch;
+  padding: 26px;
+  border: 1px solid rgba(255,255,255,0.9);
+	box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+}
+
+/* 弹窗出现时从 102% 缩放并淡入至实际大小 */
+.update-modal:not([hidden]) .update-modal-content {
+  animation: modalAppear 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.update-modal:not([hidden]) .update-modal-content {
+    animation-duration: 1ms;
+  }
+}
+
+.update-modal-content h2 {
+  margin-top: 0;
+  font-size: 21px;
+  color: #202124;
+}
+
+.update-modal-content h3 {
+  margin-top: 22px;
+  font-size: 15px;
+  color: #444;
+}
+
+.update-modal-content p,
+.update-modal-content li {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #555;
+}
+
+.update-modal-content ul {
+  padding-left: 22px;
+}
+
+body.dark-mode .update-modal-content h2,
+body.dark-mode .update-modal-content h3,
+body.dark-mode .update-modal-content p,
+body.dark-mode .update-modal-content li {
+  color: #eeeeF2;
+}
+
+.update-modal-content {
+  background: var(--modal-background);
+}
+
+.update-modal-content {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.update-modal-content {
+  max-height: 80vh;
+  max-height: 80dvh;
+}
+
+.update-modal-content {
+  border-radius: var(--ios-surface-radius);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+      rgba(255, 255, 255, 0.58),
+      rgba(255, 255, 255, 0.58)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.105) 0%,
+      rgba(0, 0, 0, 0.045) 18%,
+      rgba(255, 255, 255, 0.012) 50%,
+      rgba(0, 0, 0, 0.035) 82%,
+      rgba(0, 0, 0, 0.085) 100%
+    ) border-box;
+
+  box-shadow:
+    0 7px 22px rgba(35, 42, 55, 0.045);
+
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+body.dark-mode .update-modal-content {
+  background:
+    linear-gradient(
+      rgba(35, 35, 38, 0.62),
+      rgba(35, 35, 38, 0.62)
+    ) padding-box,
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 18%,
+      rgba(0, 0, 0, 0.012) 50%,
+      rgba(255, 255, 255, 0.032) 82%,
+      rgba(255, 255, 255, 0.09) 100%
+    ) border-box;
+
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.19);
+
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+
 </style>
 </head>
 
 <body>
-
 
 <header>
   <div class="header-content">
@@ -1820,6 +1888,57 @@ body.dark-mode[data-background-url] .empty {
 
   </div>
 </header>
+<div class="header-spacer" aria-hidden="true"></div>
+
+<div class="search-box">
+    <div class="search-active-bar" id="searchActiveBar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"
+              fill="none" stroke="currentColor" stroke-width="2.8"/>
+            <path d="M16 16L21 21"
+              fill="none" stroke="currentColor" stroke-width="2.8"
+              stroke-linecap="round"/>
+          </svg>
+
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="搜索 ID 或中文含义"
+            autocomplete="off"
+          >
+
+          <button
+            type="button"
+            id="searchClearButton"
+            class="search-clear-button"
+            aria-label="清除搜索内容"
+            hidden
+          >
+            <svg viewBox="0 0 27 27" aria-hidden="true">
+              <defs>
+                <mask id="clearXMask">
+                  <rect width="27" height="27" fill="white"/>
+                  <path
+                    d="M9 9 L18 18 M18 9 L9 18"
+                    stroke="black"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                </mask>
+              </defs>
+              <circle
+                cx="13.5"
+                cy="13.5"
+                r="12.5"
+                fill="rgba(128,128,128,0.58)"
+                mask="url(#clearXMask)"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
 
 <div class="background-settings" id="backgroundSettingsPanel" data-scroll-lock hidden>
   <div class="background-settings-content">
@@ -1837,15 +1956,17 @@ body.dark-mode[data-background-url] .empty {
 
     <div class="settings-label">自定义背景</div>
 
-    <label class="upload-background app-button glass-button is-full-width">
-      从相册选择图片
-      <input
-        type="file"
-        id="backgroundImageInput"
-        accept="image/*"
-        hidden
-      >
-    </label>
+    <button
+      type="button"
+      id="chooseBackgroundImage"
+      class="upload-background app-button glass-button is-full-width"
+    >从相册选择图片</button>
+    <input
+      type="file"
+      id="backgroundImageInput"
+      accept="image/*"
+      hidden
+    >
 
 
 <div class="settings-label">背景模糊程度</div>
@@ -1914,60 +2035,7 @@ body.dark-mode[data-background-url] .empty {
 	</div>
 </div>
 
-</div>
-
 <main>
-  <div class="search-box">
-    <div class="search-active-bar" id="searchActiveBar">
-        <div class="search-input-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.8" cy="10.8" r="6.8"
-              fill="none" stroke="currentColor" stroke-width="2.8"/>
-            <path d="M16 16L21 21"
-              fill="none" stroke="currentColor" stroke-width="2.8"
-              stroke-linecap="round"/>
-          </svg>
-
-          <input
-            id="searchInput"
-            type="search"
-            placeholder="搜索 ID 或中文含义"
-            autocomplete="off"
-          >
-
-          <button
-            type="button"
-            id="searchClearButton"
-            class="search-clear-button"
-            aria-label="清除搜索内容"
-            hidden
-          >
-            <svg viewBox="0 0 27 27" aria-hidden="true">
-              <defs>
-                <mask id="clearXMask">
-                  <rect width="27" height="27" fill="white"/>
-                  <path
-                    d="M9 9 L18 18 M18 9 L9 18"
-                    stroke="black"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                  />
-                </mask>
-              </defs>
-              <circle
-                cx="13.5"
-                cy="13.5"
-                r="12.5"
-                fill="rgba(128,128,128,0.58)"
-                mask="url(#clearXMask)"
-              />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div class="detail" id="detail">
     <div class="detail-code" id="detailCode"></div>
 
@@ -2013,7 +2081,7 @@ body.dark-mode[data-background-url] .empty {
   </div>
 </footer>
 
-  <div id="updateModal" class="update-modal" data-scroll-lock hidden>
+<div id="updateModal" class="update-modal" data-scroll-lock hidden>
   <div class="update-modal-content">
     <h2>iDictionary已完成更新</h2>
 
@@ -2027,6 +2095,7 @@ body.dark-mode[data-background-url] .empty {
 		</button>
   </div>
 </div>
+
 
 <script>
 const clientTestStorage = localStorage;
@@ -2226,8 +2295,7 @@ function searchDictionary() {
     return;
   }
 
-  resultTitle.textContent = "搜索结果（" + matched.length + "）";
-  render(matched);
+  resultTitle.textContent = "搜索结果（" + matched.length + "）";  render(matched);
 }
 
 
@@ -2291,7 +2359,10 @@ async function loadDictionary() {
       "错误信息：" + error.message;
   }
 }
-  async function loadAppVersion() {
+
+
+
+async function loadAppVersion() {
   const versionElement =
     document.getElementById("appVersion");
 
@@ -2381,7 +2452,6 @@ document.getElementById("closeUpdateModal")
     document.getElementById("updateModal").hidden = true;
   });
 
-
 const searchClearButton =
   document.getElementById("searchClearButton");
 
@@ -2401,6 +2471,8 @@ let searchViewportHeight = 0;
 let searchKeyboardWasOpen = false;
 let searchBarTransitionHandler = null;
 let searchHeaderTransitionHandler = null;
+let searchFocusUnlockTimer = null;
+let searchBarReturnFinalize = null;
 
 function getSearchSafeTop() {
   const safeArea = parseFloat(
@@ -2425,6 +2497,7 @@ function enterSearchMode() {
   if (body.classList.contains("search-active") && !isSearchTransitioning) return;
 
   clearTimeout(searchEntryTimer);
+  clearTimeout(searchFocusUnlockTimer);
   clearTimeout(searchExitTimer);
   clearTimeout(searchHeaderRestoreTimer);
   clearTimeout(searchBarReturnTimer);
@@ -2443,6 +2516,7 @@ function enterSearchMode() {
     "search-restoring",
     "search-revealing"
   );
+  body.classList.add("search-focus-transitioning");
   searchBox.classList.add("search-bar-placeholder");
 
   const homeRect = searchActiveBar.getBoundingClientRect();
@@ -2494,8 +2568,18 @@ function enterSearchMode() {
       searchActiveBar.style.transition = "none";
       searchActiveBar.style.top = targetTop + "px";
       searchActiveBar.style.transform = "none";
+
+      clearTimeout(searchFocusUnlockTimer);
+      body.classList.remove("search-focus-transitioning");
     };
     searchActiveBar.addEventListener("transitionend", searchBarTransitionHandler);
+
+    // transitionend 在视口变化时可能不触发，保留兜底解锁。
+    clearTimeout(searchFocusUnlockTimer);
+    searchFocusUnlockTimer = setTimeout(() => {
+      body.classList.remove("search-focus-transitioning");
+      searchFocusUnlockTimer = null;
+    }, 560);
   }, 110);
 }
 
@@ -2510,6 +2594,12 @@ function finishSearchHeaderRestore() {
   clearTimeout(searchHeaderRestoreTimer);
   document.body.classList.remove("search-restoring", "search-active");
   document.body.classList.add("search-revealing");
+
+  if (searchBarReturnFinalize) {
+    const finalize = searchBarReturnFinalize;
+    searchBarReturnFinalize = null;
+    finalize();
+  }
   searchViewportHeight = 0;
   searchKeyboardWasOpen = false;
 
@@ -2538,6 +2628,9 @@ function exitSearchMode() {
   searchInput.blur();
 
   clearTimeout(searchEntryTimer);
+  clearTimeout(searchFocusUnlockTimer);
+  searchFocusUnlockTimer = null;
+  document.body.classList.remove("search-focus-transitioning");
   clearTimeout(searchExitTimer);
   clearTimeout(searchHeaderRestoreTimer);
   clearTimeout(searchBarReturnTimer);
@@ -2555,6 +2648,10 @@ function exitSearchMode() {
 
   const currentRect = searchActiveBar.getBoundingClientRect();
   const homeRect = searchBox.getBoundingClientRect();
+  const homeStyle = getComputedStyle(searchBox);
+  // 回程终点使用 search-box 内容区坐标，不把外层左右 padding 算进去。
+  const homeLeft = homeRect.left + (parseFloat(homeStyle.paddingLeft) || 0);
+  const homeTop = homeRect.top + (parseFloat(homeStyle.paddingTop) || 0);
 
   document.body.classList.add("search-exiting");
 
@@ -2565,8 +2662,8 @@ function exitSearchMode() {
   searchActiveBar.style.transform = "none";
   void searchActiveBar.offsetWidth;
 
-  const deltaX = homeRect.left - currentRect.left;
-  const deltaY = homeRect.top - currentRect.top;
+  const deltaX = homeLeft - currentRect.left;
+  const deltaY = homeTop - currentRect.top;
 
   // 搜索栏先启动回程；标题栏使用与进入搜索相同的 560ms 移动时长。
   searchActiveBar.style.transition =
@@ -2594,7 +2691,14 @@ function exitSearchMode() {
 
   const finishBarReturn = () => {
     if (!document.body.classList.contains("search-exiting") &&
-        !document.body.classList.contains("search-restoring")) return;
+        !document.body.classList.contains("search-restoring") &&
+        !document.body.classList.contains("search-revealing")) return;
+
+    // 标题栏恢复期间 sticky 顶部位置仍在变化；等它稳定后再解除 fixed，避免闪回。
+    if (document.body.classList.contains("search-restoring")) {
+      searchBarReturnFinalize = finishBarReturn;
+      return;
+    }
 
     if (searchBarTransitionHandler) {
       searchActiveBar.removeEventListener("transitionend", searchBarTransitionHandler);
@@ -2602,10 +2706,42 @@ function exitSearchMode() {
     }
 
     clearTimeout(searchBarReturnTimer);
+    const currentRect = searchActiveBar.getBoundingClientRect();
     searchActiveBar.removeAttribute("style");
     searchBox.classList.remove("search-bar-placeholder");
     searchPreview.hidden = true;
     document.body.style.removeProperty("--search-preview-top");
+
+    // 用 FLIP 修正 fixed 终点与恢复后自然布局之间的差值，避免直接解除定位时跳位。
+    void searchActiveBar.offsetWidth;
+    const homeRect = searchActiveBar.getBoundingClientRect();
+    const deltaX = homeRect.left - currentRect.left;
+    const deltaY = homeRect.top - currentRect.top;
+    if (Math.abs(deltaX) > 0.5 || Math.abs(deltaY) > 0.5) {
+      searchActiveBar.style.position = "fixed";
+      searchActiveBar.style.top = currentRect.top + "px";
+      searchActiveBar.style.left = currentRect.left + "px";
+      searchActiveBar.style.width = currentRect.width + "px";
+      searchActiveBar.style.margin = "0";
+      searchActiveBar.style.zIndex = "1200";
+      searchActiveBar.style.transition = "none";
+      searchActiveBar.style.transform = "none";
+      void searchActiveBar.offsetWidth;
+      searchActiveBar.style.transition = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+      requestAnimationFrame(() => {
+        searchActiveBar.style.transform =
+          "translate3d(" + deltaX + "px, " + deltaY + "px, 0)";
+      });
+      const clearFlipStyles = event => {
+        if (event.target !== searchActiveBar || event.propertyName !== "transform") return;
+        searchActiveBar.removeEventListener("transitionend", clearFlipStyles);
+        searchActiveBar.removeAttribute("style");
+      };
+      searchActiveBar.addEventListener("transitionend", clearFlipStyles);
+      setTimeout(() => {
+        searchActiveBar.removeAttribute("style");
+      }, 190);
+    }
     // search-active 保留到标题栏恢复完成，避免提前切回普通词条卡片。
   };
 
@@ -2620,6 +2756,84 @@ function exitSearchMode() {
 }
 
 searchInput.addEventListener("focus", enterSearchMode);
+
+// 输入框为空时，键盘收起导致输入框失焦，即退出搜索模式。
+// 延后一帧检查，避免退出流程自身调用 blur() 时重复触发。
+searchInput.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (
+      document.body.classList.contains("search-active") &&
+      !document.body.classList.contains("search-exiting") &&
+      !document.body.classList.contains("search-restoring") &&
+      !document.body.classList.contains("search-revealing") &&
+      !searchInput.value.trim() &&
+      document.activeElement !== searchInput
+    ) {
+      exitSearchMode();
+    }
+  }, 80);
+});
+
+// iOS 某些键盘收起方式不会触发 input blur；通过 visualViewport 高度回升识别键盘关闭。
+let searchViewportResizeTimer = null;
+
+function handleSearchViewportResize() {
+  const currentHeight = window.visualViewport
+    ? window.visualViewport.height
+    : window.innerHeight;
+
+  // 以进入搜索时的视口高度作为基准，避免键盘动画分多帧变化时漏检。
+  if (
+    searchViewportHeight > 0 &&
+    currentHeight < searchViewportHeight - 100
+  ) {
+    searchKeyboardWasOpen = true;
+  }
+
+  if (
+    searchKeyboardWasOpen &&
+    searchViewportHeight > 0 &&
+    currentHeight >= searchViewportHeight - 90 &&
+    document.body.classList.contains("search-active") &&
+    !document.body.classList.contains("search-exiting") &&
+    !document.body.classList.contains("search-restoring") &&
+    !document.body.classList.contains("search-revealing") &&
+    !searchInput.value.trim()
+  ) {
+    clearTimeout(searchViewportResizeTimer);
+    searchViewportResizeTimer = setTimeout(() => {
+      const settledHeight = window.visualViewport
+        ? window.visualViewport.height
+        : window.innerHeight;
+
+      if (
+        searchKeyboardWasOpen &&
+        settledHeight >= searchViewportHeight - 90 &&
+        document.body.classList.contains("search-active") &&
+        !document.body.classList.contains("search-exiting") &&
+        !document.body.classList.contains("search-restoring") &&
+        !document.body.classList.contains("search-revealing") &&
+        !searchInput.value.trim()
+      ) {
+        searchKeyboardWasOpen = false;
+        searchInput.blur();
+        exitSearchMode();
+      }
+    }, 120);
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", handleSearchViewportResize, { passive: true });
+} else {
+  window.addEventListener("resize", handleSearchViewportResize, { passive: true });
+}
+
+searchInput.addEventListener("beforeinput", event => {
+  if (document.body.classList.contains("search-focus-transitioning")) {
+    event.preventDefault();
+  }
+});
 
 searchInput.addEventListener("input", () => {
   searchDictionary();
@@ -2639,8 +2853,12 @@ document.addEventListener("pointerdown", event => {
   if (document.body.classList.contains("has-detail")) return;
 
   const target = event.target;
-  const insideSearch = searchActiveBar.contains(target);
+  const eventPath = typeof event.composedPath === "function" ? event.composedPath() : [];
+  const insideSearch = searchActiveBar.contains(target) ||
+    eventPath.includes(searchActiveBar);
   const insideDetail = document.getElementById("detail").contains(target);
+
+  // 搜索栏和详情内容内的触点不触发退出；空白区域不受聚焦动画状态限制。
   if (insideSearch || insideDetail) return;
 
   const searchBarRect = searchActiveBar.getBoundingClientRect();
@@ -2653,7 +2871,7 @@ document.addEventListener("pointerdown", event => {
 
   // 仅允许点击搜索结果内容区左右两侧的留白退出；
   // 点击结果行本身仍保留原有的词条详情交互。
-  if (target === searchPreview) {
+  if (searchPreview.contains(target)) {
     const previewStyle = getComputedStyle(searchPreview);
     const leftInset = parseFloat(previewStyle.paddingLeft) || 0;
     const rightInset = parseFloat(previewStyle.paddingRight) || 0;
@@ -2666,36 +2884,6 @@ document.addEventListener("pointerdown", event => {
     }
   }
 }, true);
-
-function handleSearchViewportResize() {
-  if (!document.body.classList.contains("search-active")) return;
-  if (document.body.classList.contains("has-detail")) return;
-
-  const currentHeight = window.visualViewport
-    ? window.visualViewport.height
-    : window.innerHeight;
-
-  // 先确认键盘确实打开过，再把视口恢复视为键盘收起。
-  if (searchViewportHeight && currentHeight < searchViewportHeight - 120) {
-    searchKeyboardWasOpen = true;
-    return;
-  }
-
-  if (
-    searchKeyboardWasOpen &&
-    searchViewportHeight &&
-    currentHeight >= searchViewportHeight - 80 &&
-    !searchInput.value.trim()
-  ) {
-    exitSearchMode();
-  }
-}
-
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", handleSearchViewportResize);
-} else {
-  window.addEventListener("resize", handleSearchViewportResize);
-}
 
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" &&
@@ -2713,6 +2901,8 @@ let touchGuardClearTimer = null;
 document.addEventListener("pointerdown", event => {
   const button = event.target.closest?.("button, .upload-background");
 
+  // 文件选择按钮由原生 click 直接唤起系统选择器，不参与拖动误触保护。
+  if (button?.id === "chooseBackgroundImage") return;
   if (!button || touchGuardButton) return;
 
   clearTimeout(touchGuardClearTimer);
@@ -2956,6 +3146,11 @@ const backgroundPanel = document.getElementById("backgroundSettingsPanel");
 
 const backgroundImageInput = document.getElementById("backgroundImageInput");
 
+document.getElementById("chooseBackgroundImage").addEventListener("click", () => {
+  // 必须在真实用户点击事件中同步调用，确保 Android 能打开系统文件选择器。
+  backgroundImageInput.click();
+});
+
 const backgroundDBRequest = indexedDB.open("iDictionarySettings", 1);
 
 backgroundDBRequest.onupgradeneeded = event => {
@@ -3016,7 +3211,6 @@ backgroundImageInput.addEventListener("change", event => {
   }
 
   saveBackgroundImage(image);
-
   event.target.value = "";
 });
 
@@ -3081,6 +3275,9 @@ document.addEventListener("touchmove", event => {
   const target = event.target.nodeType === Node.ELEMENT_NODE
     ? event.target
     : event.target.parentElement;
+
+  // 原生文件选择器需要完整的触摸点击序列，不能在按钮上 preventDefault。
+  if (target.closest("#chooseBackgroundImage")) return;
 
   const layer = target.closest("[data-scroll-lock]");
 
@@ -3161,22 +3358,25 @@ function createSliderController(config) {
     progressBar.style.width = progress + "%";
   }
 
-    function syncValue() {
-    updateVisuals();
-
+  function applyCurrentValue() {
     if (config.storageKey === "uiBlur") {
       applyUiSurfaceSettings(input.value);
-    } else {
-      document.body.style.setProperty(
-        config.cssVariable,
-        input.value + "px"
-      );
+      return;
     }
 
+    document.body.style.setProperty(
+      config.cssVariable,
+      input.value + "px"
+    );
+  }
+
+  function syncValue() {
+    updateVisuals();
+    applyCurrentValue();
     clientTestStorage.setItem(config.storageKey, input.value);
   }
 
-    function setValue(value) {
+  function setValue(value) {
     const min = Number(input.min);
     const max = Number(input.max);
     const number = Number(value);
@@ -3184,17 +3384,8 @@ function createSliderController(config) {
     if (!Number.isFinite(number)) return;
 
     input.value = String(Math.max(min, Math.min(max, number)));
-
     updateVisuals();
-
-    if (config.storageKey === "uiBlur") {
-      applyUiSurfaceSettings(input.value);
-    } else {
-      document.body.style.setProperty(
-        config.cssVariable,
-        input.value + "px"
-      );
-    }
+    applyCurrentValue();
   }
 
   function clearPulse() {
@@ -3223,29 +3414,52 @@ function createSliderController(config) {
     }, 65);
   }
 
+  function stopDragging() {
+    if (!pointerActive) return;
+
+    pointerActive = false;
+    clearTimeout(idleTimer);
+
+    if (!pulsePlayed) triggerPulse();
+
+    if (thumb.classList.contains("pulse")) {
+      releaseAnimationHandler = event => {
+        if (event.animationName !== "sliderPulse") return;
+
+        container.classList.remove("releasing");
+        thumb.removeEventListener("animationend", releaseAnimationHandler);
+        releaseAnimationHandler = null;
+      };
+
+      container.classList.add("releasing");
+      thumb.addEventListener("animationend", releaseAnimationHandler);
+    } else {
+      container.classList.remove("releasing");
+    }
+
+    container.classList.remove("dragging");
+  }
+
   input.addEventListener("input", syncValue);
 
   thumb.addEventListener("pointerdown", event => {
     event.preventDefault();
-
     clearTimeout(idleTimer);
     clearPulse();
-    
+
     if (releaseAnimationHandler) {
-  thumb.removeEventListener("animationend", releaseAnimationHandler);
-  releaseAnimationHandler = null;
-}
+      thumb.removeEventListener("animationend", releaseAnimationHandler);
+      releaseAnimationHandler = null;
+    }
 
-container.classList.remove("releasing");
-
-pointerActive = true;
-pulsePlayed = false;
+    container.classList.remove("releasing");
+    pointerActive = true;
+    pulsePlayed = false;
     lastX = event.clientX;
     lastY = event.clientY;
 
     container.classList.add("dragging");
     scheduleIdlePulse();
-
     thumb.setPointerCapture(event.pointerId);
   });
 
@@ -3274,48 +3488,15 @@ pulsePlayed = false;
     const max = Number(input.max);
 
     input.value = String(min + progress * (max - min));
-
-    input.dispatchEvent(new Event("input", {
-      bubbles: true
-    }));
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
-	function stopDragging() {
-  if (!pointerActive) return;
-
-  pointerActive = false;
-  clearTimeout(idleTimer);
-
-  if (!pulsePlayed) {
-    triggerPulse();
-  }
-
-  if (thumb.classList.contains("pulse")) {
-    releaseAnimationHandler = function(event) {
-      if (event.animationName !== "sliderPulse") return;
-
-      container.classList.remove("releasing");
-      thumb.removeEventListener("animationend", releaseAnimationHandler);
-      releaseAnimationHandler = null;
-    };
-
-    container.classList.add("releasing");
-    thumb.addEventListener("animationend", releaseAnimationHandler);
-  } else {
-    container.classList.remove("releasing");
-  }
-
-  container.classList.remove("dragging");
-}
-  
   thumb.addEventListener("pointerup", stopDragging);
   thumb.addEventListener("pointercancel", stopDragging);
 
   updateVisuals();
-
   return { setValue };
 }
-
 
 const sliderControllers = [
   createSliderController({
@@ -3333,7 +3514,6 @@ const sliderControllers = [
     thumbId: "uiBlurThumb",
     progressId: "uiBlurProgress",
     storageKey: "uiBlur",
-    cssVariable: "--ui-blur"
   })
 ];
 
@@ -3378,14 +3558,41 @@ function openBackgroundSettings() {
   backgroundPanel.classList.add("is-opening");
 }
 
-// 沉浸进度由滚动增量连续驱动，达到上限后保持，反向滚动时直接回退。
-const HEADER_COLLAPSE_DISTANCE = 110;
+// 沉浸进度只跟随文档真实滚动位置；排除 iOS 橡皮筋回弹的越界位移。
+const HEADER_COLLAPSE_DISTANCE = 120;
 const headerTitle = document.querySelector(".header-title");
+
+function getClampedHeaderScrollY() {
+  const scrollElement = document.scrollingElement || document.documentElement;
+  const maxScrollY = Math.max(
+    0,
+    scrollElement.scrollHeight - scrollElement.clientHeight
+  );
+  return Math.max(0, Math.min(maxScrollY, scrollElement.scrollTop));
+}
+
+let lastHeaderScrollY = getClampedHeaderScrollY();
 let headerImmersionProgress = Math.max(
   0,
-  Math.min(1, window.scrollY / HEADER_COLLAPSE_DISTANCE)
+  Math.min(1, lastHeaderScrollY / HEADER_COLLAPSE_DISTANCE)
 );
-let lastHeaderScrollY = window.scrollY;
+
+function updateHeaderTitlePosition() {
+  if (!headerTitle) return;
+
+  const headerTop = headerTitle.closest(".header-top");
+  if (!headerTop) return;
+
+  // 标题沉浸终点以自适应内容容器为中心，而不是以整个屏幕为中心。
+  const titleWidth = headerTitle.getBoundingClientRect().width;
+  const contentWidth = headerTop.getBoundingClientRect().width;
+  const titleShift = (contentWidth - titleWidth) / 2;
+
+  document.documentElement.style.setProperty(
+    "--header-title-shift",
+    titleShift + "px"
+  );
+}
 
 function syncHeaderImmersionLayout() {
   document.documentElement.style.setProperty(
@@ -3393,61 +3600,78 @@ function syncHeaderImmersionLayout() {
     headerImmersionProgress.toFixed(4)
   );
 
-  // 读取标题栏当前真实布局高度，同步更新搜索栏停靠位置。
-  // 这里在同一轮布局更新中完成测量，不依赖 ResizeObserver 的异步回调。
-  if (appHeader) {
-    const currentHeaderHeight = appHeader.getBoundingClientRect().height;
-    document.documentElement.style.setProperty(
-      "--header-current-height",
-      currentHeaderHeight + "px"
-    );
-  }
-
-  if (headerTitle && appHeader) {
-    const titleWidth = headerTitle.offsetWidth;
-    const headerStyle = getComputedStyle(appHeader);
-    const headerLeft = appHeader.getBoundingClientRect().left;
-    const headerContentLeft = parseFloat(headerStyle.paddingLeft) || 0;
-    const titleStartX = headerLeft + headerContentLeft + titleWidth / 2;
-    const titleShift = window.innerWidth / 2 - titleStartX;
-
-    document.documentElement.style.setProperty(
-      "--header-title-shift",
-      titleShift + "px"
-    );
-  }
-
   document.body.classList.toggle(
     "header-compact",
     headerImmersionProgress >= 0.999
   );
 }
 
-function updateHeaderScrollState() {
-  const currentScrollY = window.scrollY;
-  const delta = currentScrollY - lastHeaderScrollY;
-  lastHeaderScrollY = currentScrollY;
+let headerScrollFrame = 0;
+let targetHeaderProgress = headerImmersionProgress;
+let lastHeaderFrameTime = 0;
 
-  if (
+function isHeaderSearchTransitioning() {
+  return (
     document.body.classList.contains("search-active") ||
     document.body.classList.contains("search-exiting") ||
     document.body.classList.contains("search-restoring") ||
     document.body.classList.contains("search-revealing")
-  ) {
+  );
+}
+
+function renderHeaderProgress(timestamp) {
+  headerScrollFrame = 0;
+
+  if (isHeaderSearchTransitioning()) {
+    lastHeaderFrameTime = timestamp;
     return;
   }
 
-  if (Math.abs(delta) < 0.01) return;
+  const elapsed = lastHeaderFrameTime
+    ? Math.min(32, timestamp - lastHeaderFrameTime)
+    : 16;
+  lastHeaderFrameTime = timestamp;
 
-  headerImmersionProgress = Math.max(
-    0,
-    Math.min(1, headerImmersionProgress + delta / HEADER_COLLAPSE_DISTANCE)
-  );
+  // 以短时缓动追随滚动目标，避免快速滑动时标题位置跨帧跳变。
+  const smoothing = 1 - Math.exp(-elapsed / 68);
+  const difference = targetHeaderProgress - headerImmersionProgress;
+
+  if (Math.abs(difference) < 0.001) {
+    headerImmersionProgress = targetHeaderProgress;
+  } else {
+    headerImmersionProgress += difference * smoothing;
+  }
+
   syncHeaderImmersionLayout();
+
+  if (Math.abs(targetHeaderProgress - headerImmersionProgress) >= 0.001) {
+    headerScrollFrame = requestAnimationFrame(renderHeaderProgress);
+  }
 }
 
+function updateHeaderScrollState() {
+  const currentScrollY = getClampedHeaderScrollY();
+  const delta = currentScrollY - lastHeaderScrollY;
+  lastHeaderScrollY = currentScrollY;
+
+  if (isHeaderSearchTransitioning() || Math.abs(delta) < 0.01) return;
+
+  targetHeaderProgress = Math.max(
+    0,
+    Math.min(1, targetHeaderProgress + delta / HEADER_COLLAPSE_DISTANCE)
+  );
+
+  if (!headerScrollFrame) {
+    headerScrollFrame = requestAnimationFrame(renderHeaderProgress);
+  }
+}
+
+updateHeaderTitlePosition();
 window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
-window.addEventListener("resize", syncHeaderImmersionLayout, { passive: true });
+window.addEventListener("resize", () => {
+  updateHeaderTitlePosition();
+  syncHeaderImmersionLayout();
+}, { passive: true });
 syncHeaderImmersionLayout();
 updateHeaderScrollState();
 
@@ -3462,7 +3686,269 @@ function closeBackgroundSettings() {
   backgroundPanel.classList.add("is-closing");
 }
 
+// 在面板非交互空白区域下滑 100px 关闭；按钮、滑块及上传区域不参与拖动。
+const backgroundPanelContent = backgroundPanel.querySelector(".background-settings-content");
+const SETTINGS_DRAG_CLOSE_DISTANCE = 100;
+let settingsDragTravelDistance = 1;
+
+function getSettingsDragTravelDistance() {
+  const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
+  return Math.max(
+    panelHeight + 40,
+    window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+  );
+}
+
+function getSettingsOverlayOpacity(offset) {
+  if (offset <= SETTINGS_DRAG_CLOSE_DISTANCE) return 0.20;
+
+  const fadeRange = Math.max(
+    1,
+    settingsDragTravelDistance - SETTINGS_DRAG_CLOSE_DISTANCE
+  );
+  const fadeProgress = Math.min(
+    1,
+    (offset - SETTINGS_DRAG_CLOSE_DISTANCE) / fadeRange
+  );
+
+  return 0.20 * (1 - fadeProgress);
+}
+
+function updateSettingsDragVisual(offset) {
+  const safeOffset = Math.max(0, offset);
+  backgroundPanelContent.style.setProperty(
+    "transform",
+    "translate3d(0, " + safeOffset + "px, 0)",
+    "important"
+  );
+  backgroundPanel.style.backgroundColor =
+    "rgba(0, 0, 0, " + getSettingsOverlayOpacity(safeOffset) + ")";
+}
+let settingsDragPointerId = null;
+let settingsDragStartY = 0;
+let settingsDragOffset = 0;
+let settingsDragActive = false;
+let settingsDragFinishing = false;
+
+backgroundPanelContent.addEventListener("pointerdown", event => {
+  // iOS 触屏由下面的 Touch Events 处理，避免 pointer capture 与滚动手势竞争。
+  if (event.pointerType === "touch") return;
+
+  if (
+    backgroundPanel.hidden ||
+    backgroundPanel.classList.contains("is-closing") ||
+    event.button !== 0 ||
+    event.target.closest("button, input, label, .custom-slider, a, select, textarea")
+  ) return;
+
+  settingsDragPointerId = event.pointerId;
+  settingsDragStartY = event.clientY;
+  settingsDragOffset = 0;
+  settingsDragTravelDistance = getSettingsDragTravelDistance();
+  settingsDragActive = true;
+  settingsDragFinishing = false;
+  backgroundPanelContent.style.transition = "none";
+  backgroundPanelContent.style.touchAction = "none";
+  backgroundPanelContent.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+
+backgroundPanelContent.addEventListener("pointermove", event => {
+  if (!settingsDragActive || event.pointerId !== settingsDragPointerId) return;
+
+  settingsDragOffset = Math.max(0, event.clientY - settingsDragStartY);
+  updateSettingsDragVisual(settingsDragOffset);
+  event.preventDefault();
+});
+
+function finishSettingsDrag(event, cancelled = false) {
+  if (!settingsDragActive || event.pointerId !== settingsDragPointerId) return;
+
+  settingsDragActive = false;
+  settingsDragPointerId = null;
+
+  if (backgroundPanelContent.hasPointerCapture(event.pointerId)) {
+    backgroundPanelContent.releasePointerCapture(event.pointerId);
+  }
+
+  const shouldClose = !cancelled && settingsDragOffset >= SETTINGS_DRAG_CLOSE_DISTANCE;
+  backgroundPanelContent.style.transition =
+    "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+  backgroundPanel.style.transition = "background-color 240ms ease";
+
+  if (shouldClose) {
+    const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
+    const travelDistance = Math.max(
+      panelHeight + 40,
+      window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+    );
+    backgroundPanelContent.style.transform =
+      "translate3d(0, " + travelDistance + "px, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0)";
+
+    settingsDragFinishing = true;
+    const completeClose = transitionEvent => {
+      if (
+        transitionEvent.target !== backgroundPanelContent ||
+        transitionEvent.propertyName !== "transform" ||
+        !settingsDragFinishing
+      ) return;
+
+      backgroundPanelContent.removeEventListener("transitionend", completeClose);
+      settingsDragFinishing = false;
+      backgroundPanel.hidden = true;
+      backgroundPanel.classList.remove("is-opening", "is-closing");
+      backgroundPanelContent.style.removeProperty("transform");
+      backgroundPanelContent.style.removeProperty("transition");
+      backgroundPanelContent.style.removeProperty("touch-action");
+      backgroundPanel.style.removeProperty("background-color");
+      backgroundPanel.style.removeProperty("transition");
+    };
+    backgroundPanelContent.addEventListener("transitionend", completeClose);
+    setTimeout(() => {
+      if (!settingsDragFinishing) return;
+      completeClose({ target: backgroundPanelContent, propertyName: "transform" });
+    }, 300);
+  } else {
+    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0.20)";
+
+    const resetDragStyles = transitionEvent => {
+      if (
+        transitionEvent.target !== backgroundPanelContent ||
+        transitionEvent.propertyName !== "transform"
+      ) return;
+
+      backgroundPanelContent.removeEventListener("transitionend", resetDragStyles);
+      backgroundPanelContent.style.removeProperty("transform");
+      backgroundPanelContent.style.removeProperty("transition");
+      backgroundPanelContent.style.removeProperty("touch-action");
+      backgroundPanel.style.removeProperty("background-color");
+      backgroundPanel.style.removeProperty("transition");
+    };
+    backgroundPanelContent.addEventListener("transitionend", resetDragStyles);
+    setTimeout(() => {
+      resetDragStyles({ target: backgroundPanelContent, propertyName: "transform" });
+    }, 300);
+  }
+}
+
+// iOS Safari 对面板内 pointer capture 的处理可能在滚动手势开始时取消指针。
+// 对空白区域单独接管 touch 手势，交互控件和可滚动区域仍保持原行为。
+let settingsTouchActive = false;
+let settingsTouchStartY = 0;
+let settingsTouchOffset = 0;
+
+backgroundPanelContent.addEventListener("touchstart", event => {
+  if (
+    backgroundPanel.hidden ||
+    backgroundPanel.classList.contains("is-closing") ||
+    event.touches.length !== 1
+  ) return;
+
+  const target = event.target instanceof Element ? event.target : event.target.parentElement;
+  if (!target || target.closest("button, input, label, .custom-slider, a, select, textarea")) return;
+
+  settingsTouchActive = true;
+  settingsTouchStartY = event.touches[0].clientY;
+  settingsTouchOffset = 0;
+  settingsDragTravelDistance = getSettingsDragTravelDistance();
+  backgroundPanelContent.style.transition = "none";
+}, { passive: true });
+
+backgroundPanelContent.addEventListener("touchmove", event => {
+  if (!settingsTouchActive || event.touches.length !== 1) return;
+
+  const delta = event.touches[0].clientY - settingsTouchStartY;
+  if (delta <= 0) {
+    settingsTouchOffset = 0;
+    updateSettingsDragVisual(0);
+    return;
+  }
+
+  settingsTouchOffset = delta;
+  event.preventDefault();
+  updateSettingsDragVisual(settingsTouchOffset);
+}, { passive: false });
+
+function finishSettingsTouch(cancelled = false) {
+  if (!settingsTouchActive) return;
+  settingsTouchActive = false;
+
+  const shouldClose = !cancelled && settingsTouchOffset >= SETTINGS_DRAG_CLOSE_DISTANCE;
+  backgroundPanelContent.style.transition =
+    "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+  backgroundPanel.style.transition = "background-color 240ms ease";
+
+  const clearStyles = () => {
+    backgroundPanelContent.style.removeProperty("transform");
+    backgroundPanelContent.style.removeProperty("transition");
+    backgroundPanel.style.removeProperty("background-color");
+    backgroundPanel.style.removeProperty("transition");
+  };
+
+  if (shouldClose) {
+    const panelHeight = backgroundPanelContent.getBoundingClientRect().height;
+    const travelDistance = Math.max(
+      panelHeight + 40,
+      window.innerHeight * 0.5 + panelHeight * 0.5 + 24
+    );
+    backgroundPanelContent.style.transform =
+      "translate3d(0, " + travelDistance + "px, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0)";
+    const finish = event => {
+      if (event.target !== backgroundPanelContent || event.propertyName !== "transform") return;
+      backgroundPanelContent.removeEventListener("transitionend", finish);
+      backgroundPanel.hidden = true;
+      backgroundPanel.classList.remove("is-opening", "is-closing");
+      clearStyles();
+    };
+    backgroundPanelContent.addEventListener("transitionend", finish);
+    setTimeout(() => {
+      if (!backgroundPanel.hidden) {
+        backgroundPanel.hidden = true;
+        backgroundPanel.classList.remove("is-opening", "is-closing");
+        backgroundPanelContent.removeEventListener("transitionend", finish);
+        clearStyles();
+      }
+    }, 320);
+  } else {
+    backgroundPanelContent.style.transform = "translate3d(0, 0, 0)";
+    backgroundPanel.style.backgroundColor = "rgba(0, 0, 0, 0.20)";
+    const finish = event => {
+      if (event.target !== backgroundPanelContent || event.propertyName !== "transform") return;
+      backgroundPanelContent.removeEventListener("transitionend", finish);
+      clearStyles();
+    };
+    backgroundPanelContent.addEventListener("transitionend", finish);
+    setTimeout(() => {
+      backgroundPanelContent.removeEventListener("transitionend", finish);
+      clearStyles();
+    }, 320);
+  }
+}
+
+backgroundPanelContent.addEventListener("touchend", () => finishSettingsTouch(false), { passive: true });
+backgroundPanelContent.addEventListener("touchcancel", () => finishSettingsTouch(true), { passive: true });
+
+backgroundPanelContent.addEventListener("pointerup", event => {
+  finishSettingsDrag(event, false);
+});
+backgroundPanelContent.addEventListener("pointercancel", event => {
+  finishSettingsDrag(event, true);
+});
+
 backgroundPanel.addEventListener("animationend", event => {
+  // 面板入场动画使用 forwards 填充；必须在结束后移除 is-opening，
+  // 否则动画的 transform 会持续覆盖拖动时写入的内联 transform。
+  if (
+    event.target === backgroundPanelContent &&
+    event.animationName === "backgroundSettingsPanelIn"
+  ) {
+    backgroundPanel.classList.remove("is-opening");
+    return;
+  }
+
   if (
     event.target !== backgroundPanel ||
     event.animationName !== "backgroundSettingsOverlayOut"
@@ -3486,10 +3972,15 @@ const statusBarStyleMeta = document.querySelector(
 function updateThemeColor() {
   const isDarkMode = document.body.classList.contains("dark-mode");
 
+  document.documentElement.style.setProperty(
+    "--page-background",
+    isDarkMode ? "#000000" : "#f2f1f5"
+  );
+
   if (themeColorMeta) {
     themeColorMeta.setAttribute(
       "content",
-      isDarkMode ? "#000000" : "#ffffff"
+      isDarkMode ? "#000000" : "#f2f1f5"
     );
   }
 
